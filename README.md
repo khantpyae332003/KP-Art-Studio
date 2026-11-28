@@ -9,8 +9,8 @@ Native Java Android editor, no mandatory login, API key, network access or water
 Implemented in source: photo import/preview, brightness, four filters, preset center crop, rotation/flip, bottom-center multilingual text using Android fonts, three-step undo/redo, PNG/JPEG export and original icon. Build and device testing must be verified separately.
 
 ## Download / build
-Open [Actions](https://github.com/khantpyae332003/KP-Art-Studio/actions), select a successful Android APK run and download its debug artifact. Debug builds are for testing only. No stable release yet.
-Local build: JDK 17, Gradle 8.9, Android SDK 35; run `gradle :app:assembleDebug :app:lintDebug`. No Gradle wrapper yet. Target SDK 32 is for initial sideload testing, not Play Store submission.
+Open [Actions](https://github.com/khantpyae332003/KP-Art-Studio/actions), select a run with a successful Assemble debug APK and APK upload step, then download its debug artifact. Check the lint status separately. Debug builds are for testing only. No stable release yet.
+Local build: JDK 17, Gradle 8.9, Android SDK 35; run `gradle :app:assembleDebug :app:lintDebug`. No Gradle wrapper yet. Target SDK 35; debug APK is for sideload testing, not a production release.
 
 ## Roadmap
 1. Verify build, install and editing on Android 15 and other devices.

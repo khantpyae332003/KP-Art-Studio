@@ -25,14 +25,15 @@ public class MainActivity extends Activity {
     private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     private void scrollRow(LinearLayout parent,LinearLayout row){HorizontalScrollView s=new HorizontalScrollView(this);s.setHorizontalScrollBarEnabled(false);s.addView(row);parent.addView(s,new LinearLayout.LayoutParams(-1,-2));}
     @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(BG);root.setPadding(d(12),d(8),d(12),d(8));setContentView(root);
+        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);root.setPadding(d(12),d(8),d(12),d(8));setContentView(root);
+        if(android.os.Build.VERSION.SDK_INT>=35){root.setOnApplyWindowInsetsListener((view,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(d(12)+bars.left,d(8)+bars.top,d(12)+bars.right,d(8)+bars.bottom);return insets;});root.requestApplyInsets();}
         TextView name=label("KP  /  ART STUDIO",21,0xfff7f5ff);name.setTypeface(null,Typeface.BOLD);root.addView(name);
         info=label("OFFLINE EDITOR  ·  ALPHA 01",11,MUTED);root.addView(info);
         LinearLayout top=row();addButton(top,button("Open photo",this::pick));undoButton=button("Undo",this::undo);redoButton=button("Redo",this::redo);addButton(top,undoButton);addButton(top,redoButton);Button save=button("Export",this::exportMenu);save.setBackground(shape(0xff6347b0,12));addButton(top,save);scrollRow(root,top);
         FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(0xff0b0c12,16));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,0,1);fp.setMargins(0,d(10),0,d(10));root.addView(frame,fp);
         canvas=new ImageView(this);canvas.setScaleType(ImageView.ScaleType.FIT_CENTER);canvas.setContentDescription("Photo editing preview");frame.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
         TextView empty=label("+\nOpen a photo to create",22,MUTED);empty.setGravity(Gravity.CENTER);frame.addView(empty,new FrameLayout.LayoutParams(-1,-1));empty.setOnClickListener(v->pick());canvas.setTag(empty);
-        controls=new LinearLayout(this);controls.setOrientation(1);root.addView(controls);
+        controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);root.addView(controls);
         LinearLayout tools=row();addButton(tools,button("Adjust",this::adjust));addButton(tools,button("Filters",this::filters));addButton(tools,button("Crop",this::cropMenu));addButton(tools,button("Rotate",()->transform(false)));addButton(tools,button("Flip",()->transform(true)));addButton(tools,button("Text",this::textMenu));scrollRow(root,tools);
         root.addView(label("LOCAL PROCESSING  •  NO ACCOUNT REQUIRED",10,MUTED));refresh();
     }
