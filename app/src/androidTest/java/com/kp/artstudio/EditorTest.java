@@ -27,6 +27,34 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void quickImageResizesAndConvertsWithoutOverwritingOriginal() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        File source = File.createTempFile("quick-source", ".png", context.getCacheDir());
+        File destination = File.createTempFile("quick-target", ".jpg", context.getCacheDir());
+        try {
+            Bitmap original = Bitmap.createBitmap(160, 80, Bitmap.Config.ARGB_8888);
+            original.eraseColor(Color.RED);
+            try (java.io.OutputStream stream = new java.io.FileOutputStream(source)) {
+                assertTrue(original.compress(Bitmap.CompressFormat.PNG, 100, stream));
+            } finally {
+                original.recycle();
+            }
+            byte[] originalBytes = java.nio.file.Files.readAllBytes(source.toPath());
+            QuickImage.encode(source, destination, "image/jpeg", 48, 70);
+            Bitmap decoded = android.graphics.BitmapFactory.decodeFile(destination.getPath());
+            assertNotNull(decoded);
+            assertEquals(48, decoded.getWidth());
+            assertEquals(24, decoded.getHeight());
+            assertTrue(Color.red(decoded.getPixel(14, 12)) > 235);
+            decoded.recycle();
+            assertArrayEquals(originalBytes, java.nio.file.Files.readAllBytes(source.toPath()));
+            assertThrows(java.io.IOException.class, () -> QuickImage.encode(source, destination, "image/jpeg", 0, 70));
+        } finally {
+            source.delete();
+            destination.delete();
+        }
+    }
+
     @Test public void lassoCanEraseInsideOrKeepInsideWithoutChangingPhoto() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

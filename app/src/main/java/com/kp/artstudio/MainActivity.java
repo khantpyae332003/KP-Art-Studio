@@ -112,6 +112,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(navigation, R.string.collage, this::collage);
         add(navigation, R.string.templates, this::templates);
         add(navigation, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)));
+        add(navigation, R.string.quick_tools, () -> startActivity(new Intent(this, QuickActivity.class)));
         add(navigation, R.string.backup, this::bundleMenu);
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);

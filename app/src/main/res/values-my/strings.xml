@@ -173,4 +173,15 @@
     <string name="canvas_tools">ကင်းဗတ်</string>
     <string name="photo_tools">ဓာတ်ပုံ</string>
     <string name="design_tools">ဒီဇိုင်း</string>
+    <string name="quick_tools">အမြန် ကိရိယာများ</string>
+    <string name="batch_select">ဓာတ်ပုံများ ရွေးရန်</string>
+    <string name="batch_edge">အရှည်ဆုံး အနား (px)</string>
+    <string name="batch_folder">ဖိုင်ထုတ်မည့် ဖိုင်တွဲ ရွေးပြီး စတင်ရန်</string>
+    <string name="batch_limit">ဓာတ်ပုံ ၃၂ ပုံအထိ ရွေးပါ</string>
+    <string name="batch_selected">ဓာတ်ပုံ %1$d ပုံ ရွေးပြီး</string>
+    <string name="batch_progress">%2$d ပုံအနက် %1$d ပုံ ပြီးပါပြီ</string>
+    <string name="batch_item_ok">ဓာတ်ပုံ %1$d ထုတ်ပြီး</string>
+    <string name="batch_item_fail">ဓာတ်ပုံ %1$d ထုတ်၍မရ</string>
+    <string name="batch_cancelled">ရပ်ထားသည်၊ %1$d ပုံ ထုတ်ပြီး၊ %2$d ပုံ မအောင်မြင်</string>
+    <string name="batch_done">%1$d ပုံ ထုတ်ပြီး၊ %2$d ပုံ မအောင်မြင်</string>
 </resources>

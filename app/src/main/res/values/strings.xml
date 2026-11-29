@@ -173,4 +173,15 @@
     <string name="canvas_tools">Canvas</string>
     <string name="photo_tools">Photo</string>
     <string name="design_tools">Design</string>
+    <string name="quick_tools">Quick tools</string>
+    <string name="batch_select">Select images</string>
+    <string name="batch_edge">Maximum long edge (px)</string>
+    <string name="batch_folder">Choose output folder and start</string>
+    <string name="batch_limit">Select up to 32 images</string>
+    <string name="batch_selected">%1$d images selected</string>
+    <string name="batch_progress">Processed %1$d of %2$d</string>
+    <string name="batch_item_ok">Image %1$d exported</string>
+    <string name="batch_item_fail">Image %1$d failed</string>
+    <string name="batch_cancelled">Stopped: %1$d exported, %2$d failed</string>
+    <string name="batch_done">%1$d exported, %2$d failed</string>
 </resources>

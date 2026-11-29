@@ -173,4 +173,15 @@
     <string name="canvas_tools">ผ้าใบ</string>
     <string name="photo_tools">รูปภาพ</string>
     <string name="design_tools">ออกแบบ</string>
+    <string name="quick_tools">เครื่องมือด่วน</string>
+    <string name="batch_select">เลือกรูปภาพ</string>
+    <string name="batch_edge">ความยาวขอบด้านยาวสูงสุด (px)</string>
+    <string name="batch_folder">เลือกโฟลเดอร์ปลายทางแล้วเริ่ม</string>
+    <string name="batch_limit">เลือกได้สูงสุด 32 รูป</string>
+    <string name="batch_selected">เลือก %1$d รูป</string>
+    <string name="batch_progress">ประมวลผล %1$d จาก %2$d</string>
+    <string name="batch_item_ok">ส่งออกรูปที่ %1$d แล้ว</string>
+    <string name="batch_item_fail">ส่งออกรูปที่ %1$d ไม่สำเร็จ</string>
+    <string name="batch_cancelled">หยุดแล้ว ส่งออก %1$d รูป ไม่สำเร็จ %2$d รูป</string>
+    <string name="batch_done">ส่งออก %1$d รูป ไม่สำเร็จ %2$d รูป</string>
 </resources>
