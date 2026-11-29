@@ -124,12 +124,18 @@ final class SceneRenderer {
         }
         imagePaint.setColorFilter(new ColorMatrixColorFilter(filter));
         Rect source = layer.optBoolean("cover") ? coverSource(bitmap, bounds, layer) : null;
+        Matrix warp = PhotoWarp.matrix(bounds, layer);
+        if (warp != null) {
+            canvas.save();
+            canvas.concat(warp);
+        }
         canvas.drawBitmap(bitmap, source, bounds, imagePaint);
         if (personMask != null) {
             Paint alphaMask = new Paint(Paint.FILTER_BITMAP_FLAG);
             alphaMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
             canvas.drawBitmap(personMask, null, bounds, alphaMask);
         }
+        if (warp != null) canvas.restore();
         if (manualMask) PhotoMask.apply(canvas, bounds, mask);
         if (manualMask || personMask != null) canvas.restore();
         paint.setColorFilter(null);

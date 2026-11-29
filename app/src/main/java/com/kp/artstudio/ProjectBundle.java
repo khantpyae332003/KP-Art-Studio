@@ -128,6 +128,8 @@ final class ProjectBundle {
                     number(layer, "contrast", 1, 0, 2);
                     number(layer, "saturation", 1, 0, 2);
                     number(layer, "exposure", 0, -2, 2);
+                    number(layer, "perspective", 0, -.4, .4);
+                    number(layer, "skewX", 0, -.4, .4);
                     number(layer, "temperature", 0, -60, 60);
                     number(layer, "tint", 0, -60, 60);
                     number(layer, "fade", 0, 0, .75);

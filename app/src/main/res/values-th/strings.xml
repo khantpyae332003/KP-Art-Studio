@@ -233,4 +233,6 @@
     <string name="pdf_limit">เลือกได้สูงสุด 8 รูปเพื่อสร้าง PDF</string>
     <string name="pdf_saved">บันทึกไฟล์แล้ว</string>
     <string name="pdf_failed">บันทึกไม่สำเร็จ ตรวจสอบไฟล์หรือหมายเลขหน้า</string>
+    <string name="perspective">ปรับมุมมอง</string>
+    <string name="skew">เอียงแนวนอน</string>
 </resources>

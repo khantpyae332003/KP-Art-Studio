@@ -191,6 +191,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 });
                 add(tools, R.string.fit, canvas::reset);
                 add(tools, R.string.straighten, this::straighten);
+                add(tools, R.string.perspective, () -> {
+                    if (active("image")) slider(R.string.perspective, "perspective", -40, 40, 0, 100);
+                });
+                add(tools, R.string.skew, () -> {
+                    if (active("image")) slider(R.string.skew, "skewX", -40, 40, 0, 100);
+                });
                 add(tools, R.string.align_layer, this::alignLayer);
                 Button grid = add(tools, R.string.grid_snap, () -> {
                     canvasGrid = !canvasGrid;

@@ -233,4 +233,6 @@
     <string name="pdf_limit">PDF အတွက် ပုံ ၈ ပုံအထိ ရွေးပါ</string>
     <string name="pdf_saved">ဖိုင် သိမ်းပြီးပါပြီ</string>
     <string name="pdf_failed">သိမ်း၍ မရပါ။ ဖိုင် သို့မဟုတ် စာမျက်နှာ နံပါတ်ကို စစ်ပါ။</string>
+    <string name="perspective">ရှုထောင့် ပြောင်းရန်</string>
+    <string name="skew">အလျားလိုက် စောင်းရန်</string>
 </resources>

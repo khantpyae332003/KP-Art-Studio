@@ -27,6 +27,30 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void perspectiveAndSkewRenderSavedPhotoAsDifferentQuads() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Warp", 100, 100);
+        JSONObject photo = Scene.layer("image", "Source", 0, 0, 100, 100);
+        Scene.put(photo, "asset", asset(store, folder, Color.MAGENTA).getName());
+        scene.layers().put(photo);
+        Scene.put(photo, "perspective", .3);
+        store.save(folder, scene);
+        Bitmap keystone = SceneRenderer.render(folder, store.load(folder), false);
+        assertEquals(Color.TRANSPARENT, keystone.getPixel(10, 10));
+        assertEquals(Color.MAGENTA, keystone.getPixel(10, 95));
+        assertEquals(Color.TRANSPARENT, keystone.getPixel(90, 10));
+        keystone.recycle();
+        photo.remove("perspective");
+        Scene.put(photo, "skewX", .3);
+        Bitmap skewed = SceneRenderer.render(folder, scene, false);
+        assertEquals(Color.TRANSPARENT, skewed.getPixel(10, 10));
+        assertEquals(Color.MAGENTA, skewed.getPixel(90, 10));
+        assertEquals(Color.TRANSPARENT, skewed.getPixel(90, 95));
+        skewed.recycle();
+    }
+
     @Test public void pdfRoundTripPreservesImageAndChecksPageNumber() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
