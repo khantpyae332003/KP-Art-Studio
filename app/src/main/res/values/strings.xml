@@ -93,4 +93,27 @@
     <string name="custom_ratio">Custom ratio</string>
     <string name="invalid_ratio">Enter a positive ratio such as 3:2</string>
     <string name="flip_vertical">Flip vertically</string>
+    <string name="typography">Typography</string>
+    <string name="font">Font</string>
+    <string name="font_style">Font style</string>
+    <string name="font_size">Font size</string>
+    <string name="text_align">Text alignment</string>
+    <string name="line_spacing">Line spacing</string>
+    <string name="text_color">Text color (#RRGGBB)</string>
+    <string name="invalid_color">Enter a color such as #11AA77</string>
+    <string name="underline">Underline</string>
+    <string name="strike">Strikethrough</string>
+    <string name="font_sans">Sans serif</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Monospace</string>
+    <string name="font_bold">Bold</string>
+    <string name="font_italic">Italic</string>
+    <string name="font_bold_italic">Bold italic</string>
+    <string name="align_start">Start</string>
+    <string name="align_center">Center</string>
+    <string name="align_end">End</string>
+    <string name="exposure">Exposure</string>
+    <string name="temperature">Temperature</string>
+    <string name="tint">Tint</string>
+    <string name="fade">Fade</string>
 </resources>

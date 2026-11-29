@@ -133,6 +133,10 @@ final class EditorCanvas extends View {
                     layer.remove("brightness");
                     layer.remove("contrast");
                     layer.remove("saturation");
+                    layer.remove("exposure");
+                    layer.remove("temperature");
+                    layer.remove("tint");
+                    layer.remove("fade");
                     original.layers().put(layer);
                 }
             }

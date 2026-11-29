@@ -93,4 +93,27 @@
     <string name="custom_ratio">กำหนดอัตราส่วน</string>
     <string name="invalid_ratio">ใส่อัตราส่วนบวก เช่น 3:2</string>
     <string name="flip_vertical">พลิกแนวตั้ง</string>
+    <string name="typography">การจัดข้อความ</string>
+    <string name="font">แบบอักษร</string>
+    <string name="font_style">รูปแบบตัวอักษร</string>
+    <string name="font_size">ขนาดตัวอักษร</string>
+    <string name="text_align">จัดแนวข้อความ</string>
+    <string name="line_spacing">ระยะห่างบรรทัด</string>
+    <string name="text_color">สีข้อความ (#RRGGBB)</string>
+    <string name="invalid_color">ใส่สี เช่น #11AA77</string>
+    <string name="underline">ขีดเส้นใต้</string>
+    <string name="strike">ขีดทับ</string>
+    <string name="font_sans">ไม่มีเชิง</string>
+    <string name="font_serif">มีเชิง</string>
+    <string name="font_mono">ความกว้างคงที่</string>
+    <string name="font_bold">ตัวหนา</string>
+    <string name="font_italic">ตัวเอียง</string>
+    <string name="font_bold_italic">ตัวหนาเอียง</string>
+    <string name="align_start">ต้นบรรทัด</string>
+    <string name="align_center">กึ่งกลาง</string>
+    <string name="align_end">ท้ายบรรทัด</string>
+    <string name="exposure">ค่ารับแสง</string>
+    <string name="temperature">อุณหภูมิสี</string>
+    <string name="tint">โทนสี</string>
+    <string name="fade">สีจาง</string>
 </resources>

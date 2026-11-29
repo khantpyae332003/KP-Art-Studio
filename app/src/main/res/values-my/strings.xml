@@ -93,4 +93,27 @@
     <string name="custom_ratio">စိတ်ကြိုက် အချိုး</string>
     <string name="invalid_ratio">၃:၂ ကဲ့သို့ အချိုး ထည့်ပါ</string>
     <string name="flip_vertical">အပေါ်အောက် ပြောင်းပြန်လှန်ရန်</string>
+    <string name="typography">စာလုံးပုံစံ</string>
+    <string name="font">ဖောင့်</string>
+    <string name="font_style">ဖောင့် ပုံစံ</string>
+    <string name="font_size">ဖောင့် အရွယ်အစား</string>
+    <string name="text_align">စာသား ညှိရန်</string>
+    <string name="line_spacing">စာကြောင်း အကွာအဝေး</string>
+    <string name="text_color">စာသားအရောင် (#RRGGBB)</string>
+    <string name="invalid_color">#11AA77 ကဲ့သို့ အရောင် ထည့်ပါ</string>
+    <string name="underline">မျဉ်းသားရန်</string>
+    <string name="strike">ဖြတ်မျဉ်းသားရန်</string>
+    <string name="font_sans">ခြေမပါ</string>
+    <string name="font_serif">ခြေပါ</string>
+    <string name="font_mono">အကျယ်တူ</string>
+    <string name="font_bold">အထူ</string>
+    <string name="font_italic">အစောင်း</string>
+    <string name="font_bold_italic">အထူအစောင်း</string>
+    <string name="align_start">အစ</string>
+    <string name="align_center">အလယ်</string>
+    <string name="align_end">အဆုံး</string>
+    <string name="exposure">အလင်းထိတွေ့မှု</string>
+    <string name="temperature">အရောင်အပူချိန်</string>
+    <string name="tint">အရောင်သွေး</string>
+    <string name="fade">အရောင်မှိန်ရန်</string>
 </resources>

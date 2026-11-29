@@ -27,6 +27,51 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void exposureProducesExpectedPixelsWithoutChangingSource() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        JSONObject layer = Scene.layer("image", "Fixture", 0, 0, 12, 12);
+        Scene.put(layer, "asset", asset(store, folder, Color.rgb(40, 60, 80)).getName());
+        Scene scene = Scene.create("Exposure", 12, 12);
+        scene.layers().put(layer);
+        Scene.put(layer, "exposure", 1);
+        store.save(folder, scene);
+        Bitmap result = SceneRenderer.render(folder, store.load(folder), false);
+        assertEquals(Color.rgb(80, 120, 160), result.getPixel(5, 5));
+        result.recycle();
+        layer.remove("exposure");
+        Bitmap original = SceneRenderer.render(folder, scene, false);
+        assertEquals(Color.rgb(40, 60, 80), original.getPixel(5, 5));
+        original.recycle();
+    }
+
+    @Test public void styledMixedLanguageTextRendersInChosenColorAfterReopen() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Typography", 300, 100);
+        JSONObject layer = Scene.layer("text", "Text", 0, 0, 300, 100);
+        Scene.put(layer, "text", "မြန်မာ • น้ำ • Art");
+        Scene.put(layer, "color", Color.GREEN);
+        Scene.put(layer, "fontSize", 26);
+        Scene.put(layer, "fontStyle", 1);
+        Scene.put(layer, "alignment", "start");
+        scene.layers().put(layer);
+        store.save(folder, scene);
+        Bitmap bitmap = SceneRenderer.render(folder, store.load(folder), false);
+        int colored = 0;
+        for (int y = 0; y < 75; y++) {
+            for (int x = 0; x < 240; x++) {
+                int pixel = bitmap.getPixel(x, y);
+                if (Color.alpha(pixel) > 200 && Color.green(pixel) > 180) colored++;
+            }
+        }
+        assertTrue(colored > 100);
+        assertEquals(Color.TRANSPARENT, bitmap.getPixel(299, 99));
+        bitmap.recycle();
+    }
+
     @Test public void resizeHandleKeepsRotatedOppositeCornerAnchored() {
         android.graphics.RectF original = new android.graphics.RectF(10, 20, 110, 70);
         android.graphics.RectF resized = EditorCanvas.scaleFromCorner(original, 3, 90, -50, 100);

@@ -68,9 +68,18 @@ final class SceneRenderer {
         saturation.setSaturation(Scene.value(layer, "saturation", 1));
         filter.postConcat(saturation);
         float contrast = Scene.value(layer, "contrast", 1);
-        float offset = Scene.value(layer, "brightness", 0) + 127.5f * (1 - contrast);
+        float fade = Scene.value(layer, "fade", 0);
+        float exposure = (float) Math.pow(2, Scene.value(layer, "exposure", 0));
+        float temperature = Scene.value(layer, "temperature", 0);
+        float tint = Scene.value(layer, "tint", 0);
+        float gain = exposure * contrast * (1 - fade);
+        float offset = (Scene.value(layer, "brightness", 0) + 127.5f * (1 - contrast))
+                * (1 - fade) + fade * 127.5f;
         filter.postConcat(new ColorMatrix(new float[]{
-                contrast,0,0,0,offset, 0,contrast,0,0,offset, 0,0,contrast,0,offset, 0,0,0,1,0}));
+                gain,0,0,0,offset + temperature + tint / 2,
+                0,gain,0,0,offset - tint,
+                0,0,gain,0,offset - temperature + tint / 2,
+                0,0,0,1,0}));
         String mode = layer.optString("blend");
         if (android.os.Build.VERSION.SDK_INT >= 29 && "multiply".equals(mode)) {
             paint.setBlendMode(BlendMode.MULTIPLY);
@@ -100,10 +109,21 @@ final class SceneRenderer {
         paint.setColor(layer.optInt("color", Color.WHITE));
         paint.setAlpha(alpha);
         paint.setTextSize(Math.max(1, Scene.value(layer, "fontSize", 32)));
+        int style = layer.optInt("fontStyle", Typeface.NORMAL);
+        paint.setTypeface(Typeface.create(layer.optString("fontFamily", "sans-serif"), style));
+        paint.setUnderlineText(layer.optBoolean("underline"));
+        paint.setStrikeThruText(layer.optBoolean("strike"));
         paint.setShadowLayer(3, 1, 2, Color.BLACK);
+        Layout.Alignment alignment;
+        switch (layer.optString("alignment", "center")) {
+            case "start": alignment = Layout.Alignment.ALIGN_NORMAL; break;
+            case "end": alignment = Layout.Alignment.ALIGN_OPPOSITE; break;
+            default: alignment = Layout.Alignment.ALIGN_CENTER; break;
+        }
         StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint,
                         Math.max(1, Math.round(bounds.width())))
-                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setAlignment(alignment)
+                .setLineSpacing(0, Scene.value(layer, "lineSpacing", 1))
                 .setMaxLines(5)
                 .setEllipsize(android.text.TextUtils.TruncateAt.END)
                 .build();

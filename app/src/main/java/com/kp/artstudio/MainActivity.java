@@ -128,6 +128,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(tools, R.string.layers, this::layers);
         add(tools, R.string.add_photo, () -> { if (ready()) pick(ADD_IMAGE); });
         add(tools, R.string.text, this::addText);
+        add(tools, R.string.typography, this::typography);
         add(tools, R.string.draw, this::drawMode);
         add(tools, R.string.cutout, this::maskPanel);
         add(tools, R.string.adjust, this::adjust);
@@ -632,6 +633,64 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         });
     }
 
+    private void typography() {
+        if (!active("text")) return;
+        closePanel();
+        int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
+                R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike};
+        new AlertDialog.Builder(this).setTitle(R.string.typography).setItems(labels(entries), (dialog, item) -> {
+            switch (item) {
+                case 0:
+                    edit(R.string.text, scene.layer(selected).optString("text"),
+                            value -> change(layer -> Scene.put(layer, "text", value)));
+                    break;
+                case 1:
+                    textOption(R.string.font, "fontFamily",
+                            new String[]{"sans-serif", "serif", "monospace"},
+                            R.string.font_sans, R.string.font_serif, R.string.font_mono);
+                    break;
+                case 2:
+                    textOption(R.string.font_style, "fontStyle", new Integer[]{0, 1, 2, 3},
+                            R.string.normal, R.string.font_bold, R.string.font_italic, R.string.font_bold_italic);
+                    break;
+                case 3:
+                    slider(R.string.font_size, "fontSize", 1,
+                            Math.max(256, Math.round(Scene.value(scene.layer(selected), "fontSize", 32))), 32, 1);
+                    break;
+                case 4:
+                    textOption(R.string.text_align, "alignment", new String[]{"start", "center", "end"},
+                            R.string.align_start, R.string.align_center, R.string.align_end);
+                    break;
+                case 5:
+                    slider(R.string.line_spacing, "lineSpacing", 75, 200, 100, 100);
+                    break;
+                case 6:
+                    edit(R.string.text_color, String.format(java.util.Locale.ROOT, "#%06X",
+                            scene.layer(selected).optInt("color", -1) & 0xffffff), color -> {
+                        if (!color.matches("#[0-9a-fA-F]{6}")) {
+                            toast(R.string.invalid_color);
+                            return;
+                        }
+                        change(layer -> Scene.put(layer, "color", android.graphics.Color.parseColor(color)));
+                    });
+                    break;
+                case 7:
+                    change(layer -> Scene.put(layer, "underline", !layer.optBoolean("underline")));
+                    break;
+                case 8:
+                    change(layer -> Scene.put(layer, "strike", !layer.optBoolean("strike")));
+                    break;
+                default:
+                    break;
+            }
+        }).show();
+    }
+
+    private void textOption(int title, String key, Object[] values, int... names) {
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels(names),
+                (dialog, index) -> change(layer -> Scene.put(layer, key, values[index]))).show();
+    }
+
     private void drawMode() {
         if (!ready()) return;
         if (drawing) {
@@ -841,13 +900,15 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void adjust() {
         if (!active("image")) return;
-        new AlertDialog.Builder(this).setTitle(R.string.adjust)
-                .setItems(labels(R.string.brightness, R.string.contrast, R.string.saturation),
-                        (dialog, which) -> {
-                            if (which == 0) slider(R.string.brightness, "brightness", -100, 100, 0, 1);
-                            else if (which == 1) slider(R.string.contrast, "contrast", 0, 200, 100, 100);
-                            else slider(R.string.saturation, "saturation", 0, 200, 100, 100);
-                        }).show();
+        int[] names = {R.string.brightness, R.string.contrast, R.string.saturation, R.string.exposure,
+                R.string.temperature, R.string.tint, R.string.fade};
+        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade"};
+        int[][] ranges = {{-100, 100, 0, 1}, {0, 200, 100, 100}, {0, 200, 100, 100},
+                {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}};
+        new AlertDialog.Builder(this).setTitle(R.string.adjust).setItems(labels(names), (dialog, index) -> {
+            int[] range = ranges[index];
+            slider(names[index], keys[index], range[0], range[1], range[2], range[3]);
+        }).show();
     }
 
     private void slider(int label, String key, int min, int max, int neutral, int divisor) {

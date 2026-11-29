@@ -122,6 +122,10 @@ final class ProjectBundle {
                     number(layer, "brightness", 0, -100, 100);
                     number(layer, "contrast", 1, 0, 2);
                     number(layer, "saturation", 1, 0, 2);
+                    number(layer, "exposure", 0, -2, 2);
+                    number(layer, "temperature", 0, -60, 60);
+                    number(layer, "tint", 0, -60, 60);
+                    number(layer, "fade", 0, 0, .75);
                     String blend = layer.optString("blend", "normal");
                     if (!"normal".equals(blend) && !"screen".equals(blend) && !"multiply".equals(blend)) {
                         throw new IOException("Invalid blend");
@@ -133,6 +137,9 @@ final class ProjectBundle {
                 case "text":
                     if (layer.optString("text").length() > 500) throw new IOException("Text too long");
                     number(layer, "fontSize", 32, 1, 8192);
+                    number(layer, "fontStyle", 0, 0, 3);
+                    number(layer, "lineSpacing", 1, .75, 2);
+                    if (layer.optString("fontFamily").length() > 32) throw new IOException("Invalid font family");
                     break;
                 case "stroke":
                     JSONArray points = layer.optJSONArray("points");
