@@ -43,6 +43,12 @@ final class EditorCanvas extends View {
         brushSize = size;
     }
     private float dragAngle;
+    private boolean grid;
+
+    void setGrid(boolean enabled) {
+        grid = enabled;
+        invalidate();
+    }
 
     void setCrop(RectF bounds) {
         crop = bounds == null ? null : new RectF(bounds);
@@ -170,6 +176,7 @@ final class EditorCanvas extends View {
         SceneRenderer.draw(canvas, preview, images);
         canvas.restore();
         JSONObject active = preview.layer(selected);
+        if (grid && crop == null && !compare) drawGrid(canvas, scene, scale);
         if (crop != null) drawCrop(canvas, scale);
         if (crop == null && !compare && !drawing && active != null && !active.optBoolean("hidden")) {
             RectF rect = SceneRenderer.bounds(active);
@@ -251,6 +258,13 @@ final class EditorCanvas extends View {
                         moving = true;
                         deltaX = (x - startX) / scale();
                         deltaY = (y - startY) / scale();
+                        if (grid) {
+                            RectF bounds = visualBounds(layer);
+                            bounds.offset(deltaX, deltaY);
+                            float threshold = dp(10) / scale();
+                            deltaX += snap(bounds.left, bounds.right, scene.width(), threshold);
+                            deltaY += snap(bounds.top, bounds.bottom, scene.height(), threshold);
+                        }
                     } else if (layer == null) {
                         panX += x - lastX;
                         panY += y - lastY;
@@ -363,6 +377,32 @@ final class EditorCanvas extends View {
         paint.setColor(0xff64e6ca);
         for (int i = 0; i < 4; i++) {
             canvas.drawCircle(cornerX(r, i), cornerY(r, i), dp(5) / scale, paint);
+        }
+    }
+
+    static RectF visualBounds(JSONObject layer) {
+        RectF bounds = SceneRenderer.bounds(layer);
+        Matrix rotation = new Matrix();
+        rotation.setRotate(Scene.value(layer, "angle", 0), bounds.centerX(), bounds.centerY());
+        rotation.mapRect(bounds);
+        return bounds;
+    }
+
+    static float snap(float first, float last, float edge, float threshold) {
+        float center = edge / 2 - (first + last) / 2;
+        float end = edge - last;
+        float delta = Math.abs(first) < Math.abs(center) ? -first : center;
+        if (Math.abs(end) < Math.abs(delta)) delta = end;
+        return Math.abs(delta) <= threshold ? delta : 0;
+    }
+
+    private void drawGrid(Canvas canvas, Scene scene, float scale) {
+        paint.setColor(0x995be6cd);
+        paint.setStrokeWidth(dp(1) / scale);
+        for (int index = 1; index <= 2; index++) {
+            float x = scene.width() * index / 3f, y = scene.height() * index / 3f;
+            canvas.drawLine(x, 0, x, scene.height(), paint);
+            canvas.drawLine(0, y, scene.width(), y, paint);
         }
     }
 

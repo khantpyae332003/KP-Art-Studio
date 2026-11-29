@@ -149,6 +149,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         categories[1] = add(navigationTools, R.string.photo_tools, () -> showTools(1));
         categories[2] = add(navigationTools, R.string.design_tools, () -> showTools(2));
         tools = rail(editorTools);
+        canvasGrid = state != null && state.getBoolean("canvasGrid");
+        canvas.setGrid(canvasGrid);
         showTools(state == null ? 0 : state.getInt("toolGroup", 0));
         applyScene();
         if (state != null) {
@@ -165,6 +167,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private int toolGroup;
+    private boolean canvasGrid;
 
     private void showTools(int group) {
         toolGroup = Math.max(0, Math.min(categories.length - 1, group));
@@ -185,6 +188,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     change(layer -> Scene.put(layer, "flipY", !layer.optBoolean("flipY")));
                 });
                 add(tools, R.string.fit, canvas::reset);
+                add(tools, R.string.straighten, this::straighten);
+                add(tools, R.string.align_layer, this::alignLayer);
+                Button grid = add(tools, R.string.grid_snap, () -> {
+                    canvasGrid = !canvasGrid;
+                    canvas.setGrid(canvasGrid);
+                    tools.getChildAt(tools.getChildCount() - 1).setSelected(canvasGrid);
+                });
+                grid.setSelected(canvasGrid);
                 break;
             case 1:
                 add(tools, R.string.add_photo, () -> { if (ready()) pick(ADD_IMAGE); });
@@ -211,6 +222,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         super.onSaveInstanceState(state);
         state.putString("mime", exportMime);
         state.putInt("toolGroup", toolGroup);
+        state.putBoolean("canvasGrid", canvasGrid);
         state.putInt("outputWidth", outputWidth);
         state.putInt("outputHeight", outputHeight);
         state.putInt("outputQuality", outputQuality);
@@ -1468,6 +1480,30 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             }
             commit(next, selected < 0 ? 0 : selected + 1);
         });
+    }
+
+    private void straighten() {
+        if (!active("image")) return;
+        int angle = Math.round(Scene.value(scene.layer(selected), "angle", 0));
+        int quarter = Math.round(angle / 90f) * 90;
+        slider(R.string.straighten, "angle", quarter - 15, quarter + 15, quarter, 1);
+    }
+
+    private void alignLayer() {
+        if (!active(null)) return;
+        closePanel();
+        new AlertDialog.Builder(this).setTitle(R.string.align_layer).setItems(
+                labels(R.string.align_left, R.string.align_center, R.string.align_right,
+                        R.string.align_top, R.string.align_middle, R.string.align_bottom), (dialog, index) -> {
+                    change(layer -> {
+                        RectF bounds = EditorCanvas.visualBounds(layer);
+                        float[] delta = {-bounds.left, scene.width() / 2f - bounds.centerX(),
+                                scene.width() - bounds.right, -bounds.top,
+                                scene.height() / 2f - bounds.centerY(), scene.height() - bounds.bottom};
+                        String key = index < 3 ? "x" : "y";
+                        Scene.put(layer, key, Scene.value(layer, key, 0) + delta[index]);
+                    });
+                }).show();
     }
 
     private void transform(boolean rotate) {

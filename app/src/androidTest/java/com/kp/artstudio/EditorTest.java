@@ -27,6 +27,17 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void snappingUsesRotatedVisibleBoundsAndCanvasCenter() {
+        JSONObject layer = Scene.layer("image", "Image", 10, 20, 100, 50);
+        Scene.put(layer, "angle", 90);
+        android.graphics.RectF visual = EditorCanvas.visualBounds(layer);
+        assertEquals(35, visual.left, .001);
+        assertEquals(-5, visual.top, .001);
+        assertEquals(5, EditorCanvas.snap(visual.top, visual.bottom, 200, 6), .001);
+        assertEquals(0, EditorCanvas.snap(visual.left, visual.right, 200, 6), .001);
+        assertEquals(3, EditorCanvas.snap(43, 51, 100, 6), .001);
+    }
+
     @Test public void circleCropAndDifferenceBlendKeepTransparentCorners() throws Exception {
         org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT >= 29);
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();

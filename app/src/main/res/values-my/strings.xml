@@ -204,4 +204,12 @@
     <string name="project_search">ပရောဂျက် ရှာရန်</string>
     <string name="sort_recent">မကြာသေးမီက တည်းဖြတ်ခဲ့သည်</string>
     <string name="sort_title">အမည်အလိုက်</string>
+    <string name="straighten">တည့်မတ်ရန်</string>
+    <string name="align_layer">အလွှာ တန်းညှိရန်</string>
+    <string name="align_left">ဘယ်</string>
+    <string name="align_right">ညာ</string>
+    <string name="align_top">အပေါ်</string>
+    <string name="align_middle">အလယ်တည့်တည့်</string>
+    <string name="align_bottom">အောက်</string>
+    <string name="grid_snap">ဇယားကွက်နှင့် တန်းညှိချက်</string>
 </resources>

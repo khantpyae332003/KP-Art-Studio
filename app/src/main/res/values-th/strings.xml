@@ -204,4 +204,12 @@
     <string name="project_search">ค้นหาโปรเจกต์</string>
     <string name="sort_recent">แก้ไขล่าสุด</string>
     <string name="sort_title">ตามชื่อ</string>
+    <string name="straighten">ปรับให้ตรง</string>
+    <string name="align_layer">จัดแนวเลเยอร์</string>
+    <string name="align_left">ซ้าย</string>
+    <string name="align_right">ขวา</string>
+    <string name="align_top">บน</string>
+    <string name="align_middle">กึ่งกลางแนวตั้ง</string>
+    <string name="align_bottom">ล่าง</string>
+    <string name="grid_snap">เส้นตารางและจัดแนวอัตโนมัติ</string>
 </resources>
