@@ -251,4 +251,13 @@
     <string name="g2_import_preset">Import preset JSON</string>
     <string name="g2_export_preset">Export preset JSON</string>
     <string name="g2_invalid_preset">Invalid preset JSON</string>
+    <string name="g2_letter_spacing">Letter spacing</string>
+    <string name="g2_text_outline">Text outline width</string>
+    <string name="g2_text_outline_color">Outline color</string>
+    <string name="g2_text_bg">Background pill color</string>
+    <string name="g2_text_bg_clear">Clear background pill</string>
+    <string name="g2_pencil">Pencil</string>
+    <string name="g2_ink">Ink</string>
+    <string name="g2_airbrush">Airbrush</string>
+    <string name="g2_neon_brush">Neon glow</string>
 </resources>
