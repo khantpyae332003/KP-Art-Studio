@@ -160,4 +160,12 @@
     <string name="remove_model">Remove model</string>
     <string name="model_removed">Model removed</string>
     <string name="person_cutout_collage">Select a photo outside a collage frame</string>
+    <string name="cool">Cool</string>
+    <string name="film">Faded film</string>
+    <string name="sepia">Sepia</string>
+    <string name="filter_intensity">Filter intensity</string>
+    <string name="output_width">Width (px)</string>
+    <string name="output_height">Height (px)</string>
+    <string name="output_quality">JPEG/WebP quality (1–100)</string>
+    <string name="invalid_output">Use 1–4096 px and quality 1–100</string>
 </resources>

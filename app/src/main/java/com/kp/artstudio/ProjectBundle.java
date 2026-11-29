@@ -131,6 +131,7 @@ final class ProjectBundle {
                     number(layer, "temperature", 0, -60, 60);
                     number(layer, "tint", 0, -60, 60);
                     number(layer, "fade", 0, 0, .75);
+                    number(layer, "filterIntensity", 1, 0, 1);
                     String blend = layer.optString("blend", "normal");
                     if (!"normal".equals(blend) && !"screen".equals(blend) && !"multiply".equals(blend)) {
                         throw new IOException("Invalid blend");

@@ -63,8 +63,28 @@ final class SceneRenderer {
             case "invert":
                 filter.set(new float[]{-1,0,0,0,255, 0,-1,0,0,255, 0,0,-1,0,255, 0,0,0,1,0});
                 break;
+            case "cool":
+                filter.set(new float[]{.9f,0,0,0,0, 0,1,0,0,1, 0,0,1.12f,0,8, 0,0,0,1,0});
+                break;
+            case "film":
+                filter.setSaturation(.72f);
+                filter.postConcat(new ColorMatrix(new float[]{.92f,0,0,0,20, 0,.9f,0,0,12,
+                        0,0,.82f,0,20, 0,0,0,1,0}));
+                break;
+            case "sepia":
+                filter.set(new float[]{.393f,.769f,.189f,0,0, .349f,.686f,.168f,0,0,
+                        .272f,.534f,.131f,0,0, 0,0,0,1,0});
+                break;
             default:
                 break;
+        }
+        float intensity = Scene.value(layer, "filterIntensity", 1);
+        if (intensity != 1) {
+            float[] weights = filter.getArray();
+            for (int i = 0; i < weights.length; i++) {
+                float neutral = i % 6 == 0 ? 1 : 0;
+                weights[i] = neutral + (weights[i] - neutral) * intensity;
+            }
         }
         ColorMatrix saturation = new ColorMatrix();
         saturation.setSaturation(Scene.value(layer, "saturation", 1));
@@ -179,9 +199,18 @@ final class SceneRenderer {
     }
 
     static Bitmap render(File project, Scene scene, boolean opaque) throws IOException {
-        Bitmap output = Bitmap.createBitmap(scene.width(), scene.height(), Bitmap.Config.ARGB_8888);
+        return render(project, scene, opaque, scene.width(), scene.height());
+    }
+
+    static Bitmap render(File project, Scene scene, boolean opaque, int width, int height) throws IOException {
+        if (width < 1 || height < 1 || width > ProjectStore.MAX_EDGE || height > ProjectStore.MAX_EDGE) {
+            throw new IOException("Invalid output dimensions");
+        }
+        Bitmap output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         try {
             Canvas canvas = new Canvas(output);
+            float scaleX = width / (float) scene.width(), scaleY = height / (float) scene.height();
+            canvas.scale(scaleX, scaleY);
             for (int i = 0; i < scene.layers().length(); i++) {
                 JSONObject layer = scene.layer(i);
                 if (layer.optBoolean("hidden")) continue;
@@ -190,7 +219,7 @@ final class SceneRenderer {
                 if ("image".equals(layer.optString("type"))) {
                     String id = layer.optString("asset");
                     int edge = Math.max(1, Math.min(ProjectStore.MAX_EDGE,
-                            Math.round(Math.max(Scene.value(layer, "w", 1), Scene.value(layer, "h", 1)))));
+                            Math.round(Math.max(Scene.value(layer, "w", 1) * scaleX, Scene.value(layer, "h", 1) * scaleY))));
                     Bitmap image = ProjectStore.decode(ProjectStore.asset(project, id), edge);
                     Bitmap mask = null;
                     try {

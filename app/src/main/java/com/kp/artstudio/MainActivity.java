@@ -61,6 +61,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private int brushSize = 8;
     private String brush = "pen";
     private String exportMime = "image/png";
+    private int outputWidth, outputHeight, outputQuality = 100;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -153,7 +154,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(tools, R.string.fit, canvas::reset);
         add(tools, R.string.compare, this::compare);
         applyScene();
-        if (state != null) exportMime = state.getString("mime", "image/png");
+        if (state != null) {
+            exportMime = state.getString("mime", "image/png");
+            outputWidth = state.getInt("outputWidth");
+            outputHeight = state.getInt("outputHeight");
+            outputQuality = state.getInt("outputQuality", 100);
+        }
         File recent = store.find(getPreferences(MODE_PRIVATE).getString("project", null));
         if (recent != null) {
             restoring = true;
@@ -164,6 +170,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("mime", exportMime);
+        state.putInt("outputWidth", outputWidth);
+        state.putInt("outputHeight", outputHeight);
+        state.putInt("outputQuality", outputQuality);
     }
 
     @Override public void onBackPressed() {
@@ -1197,11 +1206,20 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void filters() {
         if (!active("image")) return;
         closePanel();
-        String[] presets = {"", "mono", "vivid", "warm", "invert"};
+        String[] presets = {"", "mono", "vivid", "warm", "invert", "cool", "film", "sepia"};
         new AlertDialog.Builder(this).setTitle(R.string.filters)
-                .setItems(labels(R.string.normal, R.string.mono, R.string.vivid, R.string.warm, R.string.invert),
-                        (dialog, index) -> change(layer -> Scene.put(layer, "filter", presets[index])))
-                .show();
+                .setItems(labels(R.string.normal, R.string.mono, R.string.vivid, R.string.warm, R.string.invert,
+                        R.string.cool, R.string.film, R.string.sepia, R.string.filter_intensity),
+                        (dialog, index) -> {
+                            if (index == presets.length) {
+                                slider(R.string.filter_intensity, "filterIntensity", 0, 100, 100, 100);
+                            } else {
+                                change(layer -> {
+                                    Scene.put(layer, "filter", presets[index]);
+                                    layer.remove("filterIntensity");
+                                });
+                            }
+                        }).show();
     }
 
     private void crop() {
@@ -1326,32 +1344,88 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void exportMenu() {
         if (!ready()) return;
         closePanel();
-        new AlertDialog.Builder(this).setTitle(R.string.export)
-                .setItems(labels(R.string.png, R.string.jpeg, R.string.webp), (dialog, index) -> {
-                    exportMime = new String[]{"image/png", "image/jpeg", "image/webp"}[index];
-                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                    intent.setType(exportMime);
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.putExtra(Intent.EXTRA_TITLE, "KP-Art-" + System.currentTimeMillis()
-                            + new String[]{".png", ".jpg", ".webp"}[index]);
-                    startActivityForResult(intent, EXPORT);
-                }).show();
+        LinearLayout options = new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dp(20), dp(8), dp(20), dp(8));
+        android.widget.Spinner format = new android.widget.Spinner(this);
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, labels(R.string.png, R.string.jpeg, R.string.webp));
+        format.setAdapter(adapter);
+        options.addView(format);
+        EditText width = exportNumber(options, R.string.output_width, scene.width());
+        EditText height = exportNumber(options, R.string.output_height, scene.height());
+        EditText quality = exportNumber(options, R.string.output_quality, 95);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.export).setView(options)
+                .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.export, null).create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                int w = Integer.parseInt(width.getText().toString());
+                int h = Integer.parseInt(height.getText().toString());
+                int q = Integer.parseInt(quality.getText().toString());
+                if (w < 1 || h < 1 || w > ProjectStore.MAX_EDGE || h > ProjectStore.MAX_EDGE || q < 1 || q > 100) {
+                    throw new NumberFormatException();
+                }
+                int index = format.getSelectedItemPosition();
+                outputWidth = w;
+                outputHeight = h;
+                outputQuality = q;
+                exportMime = new String[]{"image/png", "image/jpeg", "image/webp"}[index];
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(exportMime)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .putExtra(Intent.EXTRA_TITLE, "KP-Art-" + System.currentTimeMillis()
+                                + new String[]{".png", ".jpg", ".webp"}[index]);
+                dialog.dismiss();
+                startActivityForResult(intent, EXPORT);
+            } catch (NumberFormatException error) {
+                toast(R.string.invalid_output);
+            }
+        }));
+        dialog.show();
+    }
+
+    private EditText exportNumber(LinearLayout options, int label, int initial) {
+        TextView caption = new TextView(this);
+        caption.setText(label);
+        options.addView(caption);
+        EditText field = new EditText(this);
+        field.setContentDescription(getText(label));
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        field.setText(Integer.toString(initial));
+        options.addView(field);
+        return field;
     }
 
     private void exportImage(Uri uri) {
         Scene snapshot = scene;
         File folder = project;
         String mime = exportMime;
+        int width = outputWidth > 0 ? outputWidth : snapshot.width();
+        int height = outputHeight > 0 ? outputHeight : snapshot.height();
+        int quality = outputQuality;
         runJob(() -> {
-            Bitmap bitmap = SceneRenderer.render(folder, snapshot, "image/jpeg".equals(mime));
-            try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
-                Bitmap.CompressFormat format = Bitmap.CompressFormat.PNG;
-                if ("image/jpeg".equals(mime)) format = Bitmap.CompressFormat.JPEG;
-                if ("image/webp".equals(mime)) format = Build.VERSION.SDK_INT >= 30
-                        ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP;
-                if (output == null || !bitmap.compress(format, 95, output)) throw new IOException("Export");
+            File encoded = File.createTempFile("export-", ".image", getCacheDir());
+            try {
+                Bitmap bitmap = SceneRenderer.render(folder, snapshot, "image/jpeg".equals(mime), width, height);
+                try (OutputStream temp = new java.io.FileOutputStream(encoded)) {
+                    Bitmap.CompressFormat format = Bitmap.CompressFormat.PNG;
+                    if ("image/jpeg".equals(mime)) format = Bitmap.CompressFormat.JPEG;
+                    if ("image/webp".equals(mime)) format = Build.VERSION.SDK_INT >= 30
+                            ? (quality == 100 ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP_LOSSY)
+                            : Bitmap.CompressFormat.WEBP;
+                    if (!bitmap.compress(format, quality, temp)) throw new IOException("Export encoding failed");
+                } finally {
+                    bitmap.recycle();
+                }
+                android.graphics.BitmapFactory.Options metadata = new android.graphics.BitmapFactory.Options();
+                metadata.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeFile(encoded.getPath(), metadata);
+                if (metadata.outWidth != width || metadata.outHeight != height) throw new IOException("Invalid output");
+                try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (output == null) throw new IOException("Unable to open export destination");
+                    java.nio.file.Files.copy(encoded.toPath(), output);
+                }
             } finally {
-                bitmap.recycle();
+                encoded.delete();
             }
             return null;
         }, unused -> toast(R.string.exported));

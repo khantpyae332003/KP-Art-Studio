@@ -27,6 +27,30 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void sizedExportAndFilterIntensityPreservePixelContract() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Sized", 24, 24);
+        JSONObject photo = Scene.layer("image", "Source", 0, 0, 12, 12);
+        Scene.put(photo, "asset", asset(store, folder, Color.rgb(40, 60, 80)).getName());
+        Scene.put(photo, "filter", "invert");
+        Scene.put(photo, "filterIntensity", .5);
+        scene.layers().put(photo);
+        store.save(folder, scene);
+        Bitmap output = SceneRenderer.render(folder, store.load(folder), false, 48, 36);
+        assertEquals(48, output.getWidth());
+        assertEquals(36, output.getHeight());
+        assertEquals(Color.TRANSPARENT, output.getPixel(40, 30));
+        int pixel = output.getPixel(10, 10);
+        assertTrue(Math.abs(Color.red(pixel) - 128) <= 1);
+        assertTrue(Math.abs(Color.green(pixel) - 128) <= 1);
+        assertTrue(Math.abs(Color.blue(pixel) - 128) <= 1);
+        assertEquals(255, Color.alpha(pixel));
+        output.recycle();
+        assertThrows(java.io.IOException.class, () -> SceneRenderer.render(folder, scene, false, 4097, 36));
+    }
+
     @Test public void installedModelRunsLocalInferenceAndProducesAReopenableMask() throws Exception {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();

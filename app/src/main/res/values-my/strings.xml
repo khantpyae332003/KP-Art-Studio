@@ -160,4 +160,12 @@
     <string name="remove_model">မော်ဒယ် ဖယ်ရှားရန်</string>
     <string name="model_removed">မော်ဒယ် ဖယ်ရှားပြီးပါပြီ</string>
     <string name="person_cutout_collage">ကော်လာ့ဂ်ဘောင် မပါသော ဓာတ်ပုံ ရွေးပါ</string>
+    <string name="cool">အရောင်အေး</string>
+    <string name="film">ဖလင် အရောင်မှိန်</string>
+    <string name="sepia">အညိုရောင်</string>
+    <string name="filter_intensity">စစ်ထုတ်မှု အား</string>
+    <string name="output_width">အကျယ် (px)</string>
+    <string name="output_height">အမြင့် (px)</string>
+    <string name="output_quality">JPEG/WebP အရည်အသွေး (၁–၁၀၀)</string>
+    <string name="invalid_output">1–4096 px နှင့် အရည်အသွေး 1–100 သုံးပါ</string>
 </resources>

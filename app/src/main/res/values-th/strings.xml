@@ -160,4 +160,12 @@
     <string name="remove_model">ลบโมเดล</string>
     <string name="model_removed">ลบโมเดลแล้ว</string>
     <string name="person_cutout_collage">เลือกรูปภาพที่อยู่นอกกรอบภาพปะติด</string>
+    <string name="cool">โทนเย็น</string>
+    <string name="film">ฟิล์มสีจาง</string>
+    <string name="sepia">ซีเปีย</string>
+    <string name="filter_intensity">ความเข้มฟิลเตอร์</string>
+    <string name="output_width">ความกว้าง (px)</string>
+    <string name="output_height">ความสูง (px)</string>
+    <string name="output_quality">คุณภาพ JPEG/WebP (1–100)</string>
+    <string name="invalid_output">ใช้ขนาด 1–4096 px และคุณภาพ 1–100</string>
 </resources>
