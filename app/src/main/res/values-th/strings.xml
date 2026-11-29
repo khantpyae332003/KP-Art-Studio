@@ -139,4 +139,16 @@
     <string name="template_story">สตอรี่แนวตั้ง</string>
     <string name="template_heading">หัวข้อของคุณ</string>
     <string name="template_caption">เพิ่มข้อความของคุณ</string>
+    <string name="video_studio">วิดีโอ</string>
+    <string name="video_open">เปิดวิดีโอ</string>
+    <string name="video_play">เล่น</string>
+    <string name="video_pause">หยุดชั่วคราว</string>
+    <string name="video_export">ส่งออก MP4</string>
+    <string name="video_preview">ตัวอย่างวิดีโอ</string>
+    <string name="video_start">จุดเริ่มตัด</string>
+    <string name="video_end">จุดสิ้นสุดการตัด</string>
+    <string name="video_range">%1$.2f วิ – %2$.2f วิ</string>
+    <string name="video_keyframe">MP4 เริ่มที่คีย์เฟรมถัดไป รองรับวิดีโอ H.264 หรือ HEVC และเสียง AAC</string>
+    <string name="video_saved">บันทึก MP4 แล้ว เริ่มจาก %1$.2f วินาทีของต้นฉบับ</string>
+    <string name="video_failed">ส่งออกไม่สำเร็จ ตรวจสอบโคเดกหรือเลือกช่วงที่ยาวขึ้น</string>
 </resources>

@@ -27,6 +27,42 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void keyframeTrimProducesPlayableVideoWithAudio() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        File input = File.createTempFile("trim-input", ".mp4", context.getCacheDir());
+        File output = File.createTempFile("trim-output", ".mp4", context.getCacheDir());
+        try {
+            try (java.io.InputStream fixture = instrumentation.getContext().getAssets().open("trim-fixture.mp4");
+                 java.io.OutputStream file = new java.io.FileOutputStream(input)) {
+                byte[] buffer = new byte[4096];
+                int read;
+                while ((read = fixture.read(buffer)) != -1) file.write(buffer, 0, read);
+            }
+            long start = VideoTrim.write(context, android.net.Uri.fromFile(input), output,
+                    450_000, 2_200_000, () -> false);
+            assertEquals(1_000_000, start);
+            android.media.MediaMetadataRetriever metadata = new android.media.MediaMetadataRetriever();
+            try {
+                metadata.setDataSource(output.getPath());
+                assertEquals("yes", metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO));
+                int duration = Integer.parseInt(metadata.extractMetadata(
+                        android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+                assertTrue(duration >= 1_000 && duration < 1_400);
+                Bitmap decoded = metadata.getFrameAtTime(0);
+                assertNotNull(decoded);
+                assertEquals(128, decoded.getWidth());
+                assertEquals(96, decoded.getHeight());
+                decoded.recycle();
+            } finally {
+                metadata.release();
+            }
+        } finally {
+            input.delete();
+            output.delete();
+        }
+    }
+
     @Test public void collageCellsAndTemplatesSurviveProjectReopen() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

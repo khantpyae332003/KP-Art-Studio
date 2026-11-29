@@ -139,4 +139,16 @@
     <string name="template_story">Vertical story</string>
     <string name="template_heading">Your headline</string>
     <string name="template_caption">Add your message</string>
+    <string name="video_studio">Video</string>
+    <string name="video_open">Open video</string>
+    <string name="video_play">Play</string>
+    <string name="video_pause">Pause</string>
+    <string name="video_export">Export MP4</string>
+    <string name="video_preview">Video preview</string>
+    <string name="video_start">Start trim</string>
+    <string name="video_end">End trim</string>
+    <string name="video_range">%1$.2f s – %2$.2f s</string>
+    <string name="video_keyframe">MP4 starts at the next keyframe. H.264 or HEVC video, AAC audio.</string>
+    <string name="video_saved">MP4 saved. Source start: %1$.2f s</string>
+    <string name="video_failed">Could not export. Check the codec or select a longer range.</string>
 </resources>

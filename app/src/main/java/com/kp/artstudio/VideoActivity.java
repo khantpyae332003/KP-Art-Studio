@@ -1,0 +1,257 @@
+package com.kp.artstudio;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.VideoView;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+
+public final class VideoActivity extends Activity {
+    private static final int OPEN_CLIP = 1, SAVE_CLIP = 2;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable stopAtEnd = this::checkPlayback;
+    private VideoView video;
+    private SeekBar start, end;
+    private TextView range, status;
+    private Button play, export;
+    private Uri source;
+    private int currentStart, currentEnd = -1;
+    private volatile boolean cancelExport;
+    private boolean ready, busy;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xff121a26);
+        int padding = Math.round(12 * getResources().getDisplayMetrics().density);
+        root.setPadding(padding, padding, padding, padding);
+        if (Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout());
+                view.setPadding(padding + safe.left, padding + safe.top,
+                        padding + safe.right, padding + safe.bottom);
+                return insets;
+            });
+        }
+        setContentView(root);
+        root.requestApplyInsets();
+
+        LinearLayout actions = new LinearLayout(this);
+        root.addView(actions);
+        button(actions, R.string.video_open, this::pickClip);
+        play = button(actions, R.string.video_play, this::togglePlayback);
+        export = button(actions, R.string.video_export, this::pickOutput);
+        video = new VideoView(this);
+        video.setContentDescription(getText(R.string.video_preview));
+        root.addView(video, new LinearLayout.LayoutParams(-1, 0, 1));
+        range = new TextView(this);
+        range.setTextColor(Color.WHITE);
+        root.addView(range);
+        start = slider(root, R.string.video_start, true);
+        end = slider(root, R.string.video_end, false);
+        status = new TextView(this);
+        status.setTextColor(0xffa7c6ce);
+        status.setText(R.string.video_keyframe);
+        root.addView(status);
+        refresh();
+        video.setOnPreparedListener(player -> {
+            int duration = video.getDuration();
+            if (duration <= 0) {
+                status.setText(R.string.failed);
+                return;
+            }
+            currentStart = Math.max(0, Math.min(currentStart, duration - 1));
+            currentEnd = currentEnd < 0 ? duration : Math.min(duration, Math.max(currentStart + 1, currentEnd));
+            start.setMax(duration);
+            end.setMax(duration);
+            start.setProgress(currentStart);
+            end.setProgress(currentEnd);
+            ready = true;
+            video.seekTo(currentStart);
+            refresh();
+        });
+        video.setOnErrorListener((player, what, extra) -> {
+            ready = false;
+            status.setText(R.string.failed);
+            refresh();
+            return true;
+        });
+        video.setOnCompletionListener(player -> refresh());
+        if (state != null) {
+            String uri = state.getString("source");
+            if (uri != null) {
+                source = Uri.parse(uri);
+                currentStart = state.getInt("start");
+                currentEnd = state.getInt("end", -1);
+                video.setVideoURI(source);
+            }
+        }
+    }
+
+    private Button button(LinearLayout row, int label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setOnClickListener(view -> action.run());
+        row.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
+        return button;
+    }
+
+    private SeekBar slider(LinearLayout root, int label, boolean startHandle) {
+        TextView caption = new TextView(this);
+        caption.setText(label);
+        root.addView(caption);
+        SeekBar slider = new SeekBar(this);
+        slider.setContentDescription(getText(label));
+        root.addView(slider);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar bar) { video.pause(); }
+            @Override public void onStopTrackingTouch(SeekBar bar) { refresh(); }
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                if (!fromUser || !ready || busy) return;
+                if (startHandle) currentStart = Math.min(value, currentEnd - 1);
+                else currentEnd = Math.max(currentStart + 1, value);
+                int applied = startHandle ? currentStart : currentEnd;
+                if (applied != value) bar.setProgress(applied);
+                video.seekTo(applied);
+                refresh();
+            }
+        });
+        return slider;
+    }
+
+    private void refresh() {
+        play.setEnabled(ready && !busy);
+        play.setText(video.isPlaying() ? R.string.video_pause : R.string.video_play);
+        export.setEnabled(ready && !busy);
+        start.setEnabled(ready && !busy);
+        end.setEnabled(ready && !busy);
+        if (ready) range.setText(getString(R.string.video_range, currentStart / 1000.0, currentEnd / 1000.0));
+    }
+
+    private void checkPlayback() {
+        if (!video.isPlaying()) return;
+        if (video.getCurrentPosition() >= currentEnd) {
+            video.pause();
+            video.seekTo(currentStart);
+            refresh();
+        } else {
+            handler.postDelayed(stopAtEnd, 70);
+        }
+    }
+
+    private void togglePlayback() {
+        handler.removeCallbacks(stopAtEnd);
+        if (video.isPlaying()) {
+            video.pause();
+        } else {
+            int position = video.getCurrentPosition();
+            if (position < currentStart || position >= currentEnd) video.seekTo(currentStart);
+            video.start();
+            handler.postDelayed(stopAtEnd, 70);
+        }
+        refresh();
+    }
+
+    private void pickClip() {
+        if (busy) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*")
+                .addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(intent, OPEN_CLIP);
+    }
+
+    private void pickOutput() {
+        if (!ready || busy) return;
+        video.pause();
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "KP-Trim.mp4");
+        startActivityForResult(intent, SAVE_CLIP);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result != RESULT_OK || data == null || data.getData() == null || busy) return;
+        Uri uri = data.getData();
+        if (request == OPEN_CLIP) {
+            source = uri;
+            currentStart = 0;
+            currentEnd = -1;
+            ready = false;
+            status.setText(R.string.video_keyframe);
+            video.setVideoURI(source);
+            refresh();
+        } else if (request == SAVE_CLIP && source != null && currentEnd > currentStart) {
+            saveTrim(uri);
+        }
+    }
+
+    private void saveTrim(Uri destination) {
+        Uri input = source;
+        long from = currentStart * 1000L, to = currentEnd * 1000L;
+        busy = true;
+        cancelExport = false;
+        status.setText(R.string.working);
+        refresh();
+        new Thread(() -> {
+            File temporary = null;
+            boolean delivered = false;
+            long actualStart = 0;
+            try {
+                temporary = File.createTempFile("video-trim-", ".mp4", getCacheDir());
+                actualStart = VideoTrim.write(this, input, temporary, from, to, () -> cancelExport);
+                if (cancelExport) throw new IOException("Export canceled");
+                try (OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
+                    if (output == null) throw new IOException("Unable to open video destination");
+                    java.nio.file.Files.copy(temporary.toPath(), output);
+                }
+                delivered = true;
+            } catch (IOException | RuntimeException failure) {
+                android.util.Log.w("KPVideo", "Video trim failed: " + failure.getClass().getSimpleName());
+            } finally {
+                if (temporary != null) temporary.delete();
+            }
+            final boolean success = delivered;
+            final long startTime = actualStart;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                busy = false;
+                status.setText(success ? getString(R.string.video_saved, startTime / 1_000_000.0)
+                        : getString(R.string.video_failed));
+                refresh();
+            });
+        }, "kp-video-export").start();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        if (source != null) state.putString("source", source.toString());
+        state.putInt("start", currentStart);
+        state.putInt("end", currentEnd);
+    }
+
+    @Override protected void onPause() {
+        handler.removeCallbacks(stopAtEnd);
+        video.pause();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        cancelExport = true;
+        super.onDestroy();
+    }
+}
