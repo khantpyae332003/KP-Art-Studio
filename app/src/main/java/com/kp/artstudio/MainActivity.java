@@ -27,7 +27,6 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Executors;
@@ -37,11 +36,10 @@ import java.util.function.Consumer;
 public final class MainActivity extends Activity implements EditorCanvas.Listener {
     private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
             BACKUP_PROJECT = 14;
-    private static final int MAX_HISTORY = 100;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
-    private final ArrayDeque<Scene> undo = new ArrayDeque<>();
-    private final ArrayDeque<Scene> redo = new ArrayDeque<>();
+    private final SceneHistory undo = new SceneHistory();
+    private final SceneHistory redo = new SceneHistory();
     private final LruCache<String, Bitmap> previews = new LruCache<String, Bitmap>(24 * 1024 * 1024) {
         @Override protected int sizeOf(String key, Bitmap bitmap) {
             return bitmap.getAllocationByteCount();
@@ -306,7 +304,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             }
             try {
                 int[] dimensions = new int[2];
-                Bitmap preview = ProjectStore.decode(asset, 448, dimensions);
+                Bitmap preview = ProjectStore.preview(asset, dimensions);
                 float reduction = Math.min(1, ProjectStore.MAX_EDGE / (float) Math.max(dimensions[0], dimensions[1]));
                 int width = Math.max(1, Math.round(dimensions[0] * reduction));
                 int height = Math.max(1, Math.round(dimensions[1] * reduction));
@@ -464,7 +462,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             String asset = layer.optString("asset");
             if (!"image".equals(layer.optString("type")) || images.containsKey(asset)) continue;
             Bitmap image = existing.get(asset);
-            images.put(asset, image == null ? ProjectStore.decode(ProjectStore.asset(folder, asset), 448) : image);
+            images.put(asset, image == null ? ProjectStore.preview(ProjectStore.asset(folder, asset), null) : image);
         }
         return images;
     }
@@ -525,9 +523,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void commit(Scene next, int selection) {
-        if (scene.data.toString().equals(next.data.toString())) return;
-        undo.push(scene);
-        while (undo.size() > MAX_HISTORY) undo.removeLast();
+        String current = scene.data.toString();
+        String updated = next.data.toString();
+        if (current.equals(updated)) return;
+        if (updated.length() > ProjectStore.MAX_MANIFEST_BYTES / 3) {
+            toast(R.string.scene_limit);
+            return;
+        }
+        undo.push(current);
         redo.clear();
         scene = next;
         selected = selection;
@@ -555,11 +558,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         });
     }
 
-    private void history(ArrayDeque<Scene> source, ArrayDeque<Scene> destination) {
+    private void history(SceneHistory source, SceneHistory destination) {
         if (!ready() || source.isEmpty()) return;
         closePanel();
         String id = scene.layer(selected) == null ? "" : scene.layer(selected).optString("id");
-        destination.push(scene);
+        destination.push(scene.data.toString());
         scene = source.pop();
         selected = -1;
         for (int i = 0; i < scene.layers().length(); i++) {

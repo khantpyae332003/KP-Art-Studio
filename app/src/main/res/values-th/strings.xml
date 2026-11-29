@@ -88,4 +88,5 @@
     <string name="delete_project">ลบถาวร</string>
     <string name="confirm_delete">ลบโปรเจกต์ในเครื่องและสำเนาภาพต้นฉบับอย่างถาวรหรือไม่</string>
     <string name="project_copy">%1$s (สำเนา)</string>
+    <string name="scene_limit">โปรเจกต์นี้มีข้อมูลแก้ไขถึงขีดจำกัดแล้ว</string>
 </resources>

@@ -88,4 +88,5 @@
     <string name="delete_project">Delete permanently</string>
     <string name="confirm_delete">Delete this local project and its source copies permanently?</string>
     <string name="project_copy">%1$s (copy)</string>
+    <string name="scene_limit">This project reached its editable data limit</string>
 </resources>

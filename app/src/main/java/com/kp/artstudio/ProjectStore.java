@@ -20,6 +20,7 @@ import java.util.UUID;
 
 final class ProjectStore {
     static final int MAX_EDGE = 4096;
+    private static final int PREVIEW_EDGE = 384;
     static final int MAX_LAYERS = 32;
     static final long MAX_ASSET_BYTES = 64L * 1024 * 1024;
     static final long MAX_MANIFEST_BYTES = 8L * 1024 * 1024;
@@ -176,6 +177,19 @@ final class ProjectStore {
             asset.delete();
             throw error;
         }
+    }
+
+    static Bitmap preview(File image, int[] dimensions) throws IOException {
+        Bitmap bitmap = decode(image, PREVIEW_EDGE, dimensions);
+        if (bitmap.getConfig() == Bitmap.Config.ARGB_8888) return bitmap;
+        Bitmap rgba;
+        try {
+            rgba = bitmap.copy(Bitmap.Config.ARGB_8888, false);
+        } finally {
+            bitmap.recycle();
+        }
+        if (rgba == null) throw new IOException("Could not convert preview");
+        return rgba;
     }
 
     static Bitmap decode(File image, int edge) throws IOException {

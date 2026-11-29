@@ -22,8 +22,12 @@ final class Scene {
     }
 
     Scene copy() {
+        return parse(data.toString());
+    }
+
+    static Scene parse(String snapshot) {
         try {
-            return new Scene(new JSONObject(data.toString()));
+            return new Scene(new JSONObject(snapshot));
         } catch (JSONException error) {
             throw new IllegalStateException(error);
         }

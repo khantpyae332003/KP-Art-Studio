@@ -6,6 +6,17 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public class SceneTest {
+    @Test public void lightweightHistoryKeepsTheLatestHundredOperations() {
+        SceneHistory history = new SceneHistory();
+        for (int i = 0; i < 110; i++) {
+            history.push(Scene.create("Edit " + i, 10, 10).data.toString());
+        }
+        for (int i = 109; i >= 10; i--) {
+            assertEquals("Edit " + i, history.pop().data.optString("title"));
+        }
+        assertTrue(history.isEmpty());
+    }
+
     @Test public void copiedSceneIsIndependentOfHistory() {
         Scene original = Scene.create("Project", 800, 600);
         JSONObject text = Scene.layer("text", "Text", 6, 7, 70, 30);
