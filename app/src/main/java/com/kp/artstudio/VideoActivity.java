@@ -20,13 +20,14 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 public final class VideoActivity extends Activity {
-    private static final int OPEN_CLIP = 1, SAVE_CLIP = 2;
+    private static final int OPEN_CLIP = 1, SAVE_CLIP = 2, SAVE_FRAME = 3;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable stopAtEnd = this::checkPlayback;
     private VideoView video;
     private SeekBar start, end;
     private TextView range, status;
-    private Button play, export;
+    private Button play, export, thumbnail, cancel;
+    private long thumbnailPosition;
     private Uri source;
     private int currentStart, currentEnd = -1;
     private volatile boolean cancelExport;
@@ -64,6 +65,13 @@ public final class VideoActivity extends Activity {
         root.addView(range);
         start = slider(root, R.string.video_start, true);
         end = slider(root, R.string.video_end, false);
+        LinearLayout outputActions = new LinearLayout(this);
+        root.addView(outputActions);
+        thumbnail = button(outputActions, R.string.video_thumbnail, this::pickThumbnail);
+        cancel = button(outputActions, R.string.cancel, () -> {
+            cancelExport = true;
+            cancel.setEnabled(false);
+        });
         status = new TextView(this);
         status.setTextColor(0xffa7c6ce);
         status.setText(R.string.video_keyframe);
@@ -93,6 +101,7 @@ public final class VideoActivity extends Activity {
         });
         video.setOnCompletionListener(player -> refresh());
         if (state != null) {
+            thumbnailPosition = state.getLong("thumbnailPosition");
             String uri = state.getString("source");
             if (uri != null) {
                 source = Uri.parse(uri);
@@ -139,6 +148,8 @@ public final class VideoActivity extends Activity {
         play.setEnabled(ready && !busy);
         play.setText(video.isPlaying() ? R.string.video_pause : R.string.video_play);
         export.setEnabled(ready && !busy);
+        thumbnail.setEnabled(ready && !busy);
+        cancel.setEnabled(busy && !cancelExport);
         start.setEnabled(ready && !busy);
         end.setEnabled(ready && !busy);
         if (ready) range.setText(getString(R.string.video_range, currentStart / 1000.0, currentEnd / 1000.0));
@@ -183,6 +194,15 @@ public final class VideoActivity extends Activity {
         startActivityForResult(intent, SAVE_CLIP);
     }
 
+    private void pickThumbnail() {
+        if (!ready || busy) return;
+        thumbnailPosition = video.getCurrentPosition() * 1000L;
+        video.pause();
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "KP-Video-Frame.png");
+        startActivityForResult(intent, SAVE_FRAME);
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (result != RESULT_OK || data == null || data.getData() == null || busy) return;
@@ -196,13 +216,15 @@ public final class VideoActivity extends Activity {
             video.setVideoURI(source);
             refresh();
         } else if (request == SAVE_CLIP && source != null && currentEnd > currentStart) {
-            saveTrim(uri);
+            saveOutput(uri, false);
+        } else if (request == SAVE_FRAME && source != null) {
+            saveOutput(uri, true);
         }
     }
 
-    private void saveTrim(Uri destination) {
+    private void saveOutput(Uri destination, boolean frame) {
         Uri input = source;
-        long from = currentStart * 1000L, to = currentEnd * 1000L;
+        long from = currentStart * 1000L, to = currentEnd * 1000L, frameAt = thumbnailPosition;
         busy = true;
         cancelExport = false;
         status.setText(R.string.working);
@@ -212,26 +234,40 @@ public final class VideoActivity extends Activity {
             boolean delivered = false;
             long actualStart = 0;
             try {
-                temporary = File.createTempFile("video-trim-", ".mp4", getCacheDir());
-                actualStart = VideoTrim.write(this, input, temporary, from, to, () -> cancelExport);
+                temporary = File.createTempFile("video-export-", frame ? ".png" : ".mp4", getCacheDir());
+                if (frame) VideoTrim.thumbnail(this, input, temporary, frameAt);
+                else actualStart = VideoTrim.write(this, input, temporary, from, to, () -> cancelExport);
                 if (cancelExport) throw new IOException("Export canceled");
                 try (OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
                     if (output == null) throw new IOException("Unable to open video destination");
-                    java.nio.file.Files.copy(temporary.toPath(), output);
+                    try (java.io.InputStream encoded = new java.io.FileInputStream(temporary)) {
+                        byte[] buffer = new byte[32768];
+                        int count;
+                        while (!cancelExport && (count = encoded.read(buffer)) != -1) output.write(buffer, 0, count);
+                    }
+                    if (cancelExport) throw new IOException("Export canceled");
                 }
                 delivered = true;
             } catch (IOException | RuntimeException failure) {
                 android.util.Log.w("KPVideo", "Video trim failed: " + failure.getClass().getSimpleName());
             } finally {
                 if (temporary != null) temporary.delete();
+                if (!delivered) {
+                    try {
+                        android.provider.DocumentsContract.deleteDocument(getContentResolver(), destination);
+                    } catch (IOException | RuntimeException ignored) {
+                        // Some document providers cannot delete an unfinished file.
+                    }
+                }
             }
             final boolean success = delivered;
             final long startTime = actualStart;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 busy = false;
-                status.setText(success ? getString(R.string.video_saved, startTime / 1_000_000.0)
-                        : getString(R.string.video_failed));
+                if (success) status.setText(frame ? getString(R.string.exported)
+                        : getString(R.string.video_saved, startTime / 1_000_000.0));
+                else status.setText(cancelExport ? R.string.video_cancelled : R.string.video_failed);
                 refresh();
             });
         }, "kp-video-export").start();
@@ -242,6 +278,7 @@ public final class VideoActivity extends Activity {
         if (source != null) state.putString("source", source.toString());
         state.putInt("start", currentStart);
         state.putInt("end", currentEnd);
+        state.putLong("thumbnailPosition", thumbnailPosition);
     }
 
     @Override protected void onPause() {

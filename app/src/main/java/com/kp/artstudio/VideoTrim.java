@@ -86,5 +86,42 @@ final class VideoTrim {
         }
     }
 
+    static void thumbnail(Context context, Uri source, File output, long position) throws IOException {
+        android.media.MediaMetadataRetriever metadata = new android.media.MediaMetadataRetriever();
+        android.graphics.Bitmap bitmap = null;
+        try {
+            metadata.setDataSource(context, source);
+            int mode = android.media.MediaMetadataRetriever.OPTION_CLOSEST;
+            if (android.os.Build.VERSION.SDK_INT >= 27) {
+                int width = Integer.parseInt(metadata.extractMetadata(
+                        android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                int height = Integer.parseInt(metadata.extractMetadata(
+                        android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                if (width < 1 || height < 1) throw new IOException("Invalid video dimensions");
+                String rotation = metadata.extractMetadata(
+                        android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
+                if ("90".equals(rotation) || "270".equals(rotation)) {
+                    int originalWidth = width;
+                    width = height;
+                    height = originalWidth;
+                }
+                float scale = Math.min(1, 1280f / Math.max(width, height));
+                bitmap = metadata.getScaledFrameAtTime(position, mode,
+                        Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+            } else {
+                bitmap = metadata.getFrameAtTime(position, mode);
+            }
+            if (bitmap == null) throw new IOException("Video frame unavailable");
+            try (java.io.FileOutputStream file = new java.io.FileOutputStream(output)) {
+                if (!bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, file)) {
+                    throw new IOException("Frame encoding failed");
+                }
+            }
+        } finally {
+            if (bitmap != null) bitmap.recycle();
+            metadata.release();
+        }
+    }
+
     private VideoTrim() {}
 }

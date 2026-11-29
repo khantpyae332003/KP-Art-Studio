@@ -224,4 +224,6 @@
     <string name="color_key">အရောင်ဖြင့် ဖြတ်ရန်</string>
     <string name="color_key_prompt">ဖယ်ရှားမည့် အရောင် (#RRGGBB)</string>
     <string name="color_key_tolerance">အရောင် ကွာဟမှု</string>
+    <string name="video_thumbnail">ဗီဒီယိုပုံကို PNG သိမ်းရန်</string>
+    <string name="video_cancelled">ဗီဒီယို ဖိုင်ထုတ်မှု ပယ်ဖျက်ပြီး</string>
 </resources>

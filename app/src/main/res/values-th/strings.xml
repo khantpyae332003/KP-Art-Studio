@@ -224,4 +224,6 @@
     <string name="color_key">คีย์สี</string>
     <string name="color_key_prompt">สีที่จะลบ (#RRGGBB)</string>
     <string name="color_key_tolerance">ค่าความคลาดเคลื่อนของสี</string>
+    <string name="video_thumbnail">บันทึกเฟรมเป็น PNG</string>
+    <string name="video_cancelled">ยกเลิกการส่งออกวิดีโอแล้ว</string>
 </resources>

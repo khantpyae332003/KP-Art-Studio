@@ -240,6 +240,17 @@ public class EditorTest {
                 int read;
                 while ((read = fixture.read(buffer)) != -1) file.write(buffer, 0, read);
             }
+            File still = File.createTempFile("trim-still", ".png", context.getCacheDir());
+            try {
+                VideoTrim.thumbnail(context, android.net.Uri.fromFile(input), still, 500_000);
+                Bitmap frame = android.graphics.BitmapFactory.decodeFile(still.getPath());
+                assertNotNull(frame);
+                assertEquals(128, frame.getWidth());
+                assertEquals(96, frame.getHeight());
+                frame.recycle();
+            } finally {
+                still.delete();
+            }
             long start = VideoTrim.write(context, android.net.Uri.fromFile(input), output,
                     450_000, 2_200_000, () -> false);
             assertEquals(1_000_000, start);
