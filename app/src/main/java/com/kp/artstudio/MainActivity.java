@@ -195,6 +195,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 add(tools, R.string.draw, this::drawMode);
                 add(tools, R.string.shapes, this::shapes);
                 add(tools, R.string.stickers, this::stickers);
+                add(tools, R.string.canvas_background, this::canvasBackground);
                 break;
             default:
                 break;
@@ -1204,14 +1205,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void blend() {
-        boolean supportsMultiply = Build.VERSION.SDK_INT >= 29;
-        String[] modes = supportsMultiply
-                ? new String[]{"normal", "screen", "multiply"} : new String[]{"normal", "screen"};
-        String[] names = supportsMultiply ? labels(R.string.normal, R.string.screen, R.string.multiply)
-                : labels(R.string.normal, R.string.screen);
+        int[] entries = {R.string.normal, R.string.screen, R.string.multiply, R.string.overlay,
+                R.string.darken, R.string.lighten, R.string.difference, R.string.add_blend, R.string.exclusion,
+                R.string.soft_light, R.string.hard_light, R.string.color_dodge, R.string.color_burn,
+                R.string.hue_blend, R.string.saturation, R.string.color_blend, R.string.luminosity};
         new AlertDialog.Builder(this).setTitle(R.string.blend)
-                .setItems(names,
-                        (dialog, index) -> change(layer -> Scene.put(layer, "blend", modes[index])))
+                .setItems(labels(java.util.Arrays.copyOf(entries, LayerBlend.supportedCount())),
+                        (dialog, index) -> change(layer -> Scene.put(layer, "blend", LayerBlend.MODES[index])))
                 .show();
     }
 
@@ -1291,10 +1291,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         float[] ratios = {1, .8f, 16f / 9, 9f / 16};
         new AlertDialog.Builder(this).setTitle(R.string.crop)
                 .setItems(labels(R.string.ratio_square, R.string.ratio_portrait,
-                        R.string.ratio_wide, R.string.ratio_story, R.string.free_crop, R.string.custom_ratio),
+                        R.string.ratio_wide, R.string.ratio_story, R.string.free_crop, R.string.custom_ratio,
+                        R.string.ellipse_crop),
                         (dialog, index) -> {
                             if (index == 4) startCrop(new RectF(0, 0, scene.width(), scene.height()));
                             else if (index == 5) customRatio();
+                            else if (index == 6) applyCrop(centeredCrop(1), "ellipse");
                             else cropTo(ratios[index]);
                         })
                 .show();
@@ -1337,7 +1339,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void applyCrop(RectF bounds) {
+        applyCrop(bounds, "rectangle");
+    }
+
+    private void applyCrop(RectF bounds, String shape) {
         Scene next = scene.copy();
+        if ("ellipse".equals(shape)) Scene.put(next.data, "canvasShape", shape);
+        else next.data.remove("canvasShape");
         int dx = Math.round(bounds.left), dy = Math.round(bounds.top);
         int width = Math.max(1, Math.round(bounds.right) - dx);
         int height = Math.max(1, Math.round(bounds.bottom) - dy);
@@ -1351,6 +1359,37 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         }
         commit(next, selected);
         canvas.reset();
+    }
+
+    private void canvasBackground() {
+        if (!ready()) return;
+        closePanel();
+        JSONObject bottom = scene.layer(0);
+        int initial = bottom != null && bottom.optBoolean("canvasBackground")
+                ? bottom.optInt("color", -1) : -1;
+        pickColor(initial, color -> {
+            Scene next = scene.copy();
+            JSONObject background = next.layer(0);
+            if (background != null && background.optBoolean("canvasBackground")) {
+                Scene.put(background, "color", color);
+                commit(next, selected);
+                return;
+            }
+            if (next.layers().length() >= ProjectStore.MAX_LAYERS) {
+                toast(R.string.layer_limit);
+                return;
+            }
+            JSONObject fill = StudioLayout.shape(getString(R.string.canvas_background), "rectangle",
+                    0, 0, next.width(), next.height(), color);
+            Scene.put(fill, "canvasBackground", true);
+            try {
+                for (int i = next.layers().length(); i > 0; i--) next.layers().put(i, next.layer(i - 1));
+                next.layers().put(0, fill);
+            } catch (org.json.JSONException error) {
+                throw new IllegalStateException(error);
+            }
+            commit(next, selected < 0 ? 0 : selected + 1);
+        });
     }
 
     private void transform(boolean rotate) {

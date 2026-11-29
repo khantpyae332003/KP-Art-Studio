@@ -184,4 +184,19 @@
     <string name="batch_item_fail">ส่งออกรูปที่ %1$d ไม่สำเร็จ</string>
     <string name="batch_cancelled">หยุดแล้ว ส่งออก %1$d รูป ไม่สำเร็จ %2$d รูป</string>
     <string name="batch_done">ส่งออก %1$d รูป ไม่สำเร็จ %2$d รูป</string>
+    <string name="ellipse_crop">ครอบตัดวงกลม</string>
+    <string name="canvas_background">สีพื้นหลัง</string>
+    <string name="overlay">โอเวอร์เลย์</string>
+    <string name="darken">ทำให้มืด</string>
+    <string name="lighten">ทำให้สว่าง</string>
+    <string name="difference">ผลต่าง</string>
+    <string name="add_blend">บวก</string>
+    <string name="exclusion">เอ็กซ์คลูชัน</string>
+    <string name="soft_light">แสงนุ่ม</string>
+    <string name="hard_light">แสงแข็ง</string>
+    <string name="color_dodge">คัลเลอร์ดอดจ์</string>
+    <string name="color_burn">คัลเลอร์เบิร์น</string>
+    <string name="hue_blend">เฉดสี</string>
+    <string name="color_blend">สี</string>
+    <string name="luminosity">ความส่องสว่าง</string>
 </resources>

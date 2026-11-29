@@ -15,6 +15,11 @@ final class SceneRenderer {
     static void draw(Canvas canvas, Scene scene, Map<String, Bitmap> images) {
         canvas.save();
         canvas.clipRect(0, 0, scene.width(), scene.height());
+        if ("ellipse".equals(scene.data.optString("canvasShape"))) {
+            Path oval = new Path();
+            oval.addOval(0, 0, scene.width(), scene.height(), Path.Direction.CW);
+            canvas.clipPath(oval);
+        }
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         for (int i = 0; i < scene.layers().length(); i++) {
             JSONObject layer = scene.layer(i);
@@ -102,12 +107,7 @@ final class SceneRenderer {
                 0,gain,0,0,offset - tint,
                 0,0,gain,0,offset - temperature + tint / 2,
                 0,0,0,1,0}));
-        String mode = layer.optString("blend");
-        if (android.os.Build.VERSION.SDK_INT >= 29 && "multiply".equals(mode)) {
-            paint.setBlendMode(BlendMode.MULTIPLY);
-        } else if ("screen".equals(mode)) {
-            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
-        }
+        LayerBlend.apply(paint, layer.optString("blend", "normal"));
         org.json.JSONArray mask = layer.optJSONArray("mask");
         Paint imagePaint = paint;
         boolean manualMask = mask != null && mask.length() > 0;
@@ -215,6 +215,9 @@ final class SceneRenderer {
                 JSONObject layer = scene.layer(i);
                 if (layer.optBoolean("hidden")) continue;
                 Scene single = Scene.create("", scene.width(), scene.height());
+                if (scene.data.has("canvasShape")) {
+                    Scene.put(single.data, "canvasShape", scene.data.optString("canvasShape"));
+                }
                 single.layers().put(layer);
                 if ("image".equals(layer.optString("type"))) {
                     String id = layer.optString("asset");

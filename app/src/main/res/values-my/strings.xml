@@ -184,4 +184,19 @@
     <string name="batch_item_fail">ဓာတ်ပုံ %1$d ထုတ်၍မရ</string>
     <string name="batch_cancelled">ရပ်ထားသည်၊ %1$d ပုံ ထုတ်ပြီး၊ %2$d ပုံ မအောင်မြင်</string>
     <string name="batch_done">%1$d ပုံ ထုတ်ပြီး၊ %2$d ပုံ မအောင်မြင်</string>
+    <string name="ellipse_crop">စက်ဝိုင်း ဖြတ်ရန်</string>
+    <string name="canvas_background">နောက်ခံအရောင်</string>
+    <string name="overlay">ထပ်တင်ခြင်း</string>
+    <string name="darken">မှောင်ရန်</string>
+    <string name="lighten">လင်းရန်</string>
+    <string name="difference">ကွာခြားချက်</string>
+    <string name="add_blend">ပေါင်းရန်</string>
+    <string name="exclusion">ဖယ်ထုတ်ခြင်း</string>
+    <string name="soft_light">အလင်းပျော့</string>
+    <string name="hard_light">အလင်းပြင်း</string>
+    <string name="color_dodge">အရောင်လင်း</string>
+    <string name="color_burn">အရောင်နက်</string>
+    <string name="hue_blend">အရောင်မျိုး</string>
+    <string name="color_blend">အရောင်</string>
+    <string name="luminosity">အလင်းအား</string>
 </resources>

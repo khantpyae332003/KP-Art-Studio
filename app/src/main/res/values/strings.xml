@@ -184,4 +184,19 @@
     <string name="batch_item_fail">Image %1$d failed</string>
     <string name="batch_cancelled">Stopped: %1$d exported, %2$d failed</string>
     <string name="batch_done">%1$d exported, %2$d failed</string>
+    <string name="ellipse_crop">Circle crop</string>
+    <string name="canvas_background">Background color</string>
+    <string name="overlay">Overlay</string>
+    <string name="darken">Darken</string>
+    <string name="lighten">Lighten</string>
+    <string name="difference">Difference</string>
+    <string name="add_blend">Add</string>
+    <string name="exclusion">Exclusion</string>
+    <string name="soft_light">Soft light</string>
+    <string name="hard_light">Hard light</string>
+    <string name="color_dodge">Color dodge</string>
+    <string name="color_burn">Color burn</string>
+    <string name="hue_blend">Hue</string>
+    <string name="color_blend">Color</string>
+    <string name="luminosity">Luminosity</string>
 </resources>

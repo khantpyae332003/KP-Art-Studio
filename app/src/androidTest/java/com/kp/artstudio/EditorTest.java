@@ -27,6 +27,26 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void circleCropAndDifferenceBlendKeepTransparentCorners() throws Exception {
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT >= 29);
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Circle", 100, 100);
+        Scene.put(scene.data, "canvasShape", "ellipse");
+        JSONObject base = StudioLayout.shape("Background", "rectangle", 0, 0, 100, 100, Color.RED);
+        JSONObject photo = Scene.layer("image", "Image", 0, 0, 100, 100);
+        Scene.put(photo, "asset", asset(store, folder, Color.GREEN).getName());
+        Scene.put(photo, "blend", "difference");
+        scene.layers().put(base);
+        scene.layers().put(photo);
+        store.save(folder, scene);
+        Bitmap output = SceneRenderer.render(folder, store.load(folder), false);
+        assertEquals(Color.YELLOW, output.getPixel(50, 50));
+        assertEquals(Color.TRANSPARENT, output.getPixel(1, 1));
+        output.recycle();
+    }
+
     @Test public void quickImageResizesAndConvertsWithoutOverwritingOriginal() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         File source = File.createTempFile("quick-source", ".png", context.getCacheDir());

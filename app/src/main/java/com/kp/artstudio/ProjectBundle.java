@@ -133,12 +133,7 @@ final class ProjectBundle {
                     number(layer, "fade", 0, 0, .75);
                     number(layer, "filterIntensity", 1, 0, 1);
                     String blend = layer.optString("blend", "normal");
-                    if (!"normal".equals(blend) && !"screen".equals(blend) && !"multiply".equals(blend)) {
-                        throw new IOException("Invalid blend");
-                    }
-                    if ("multiply".equals(blend) && android.os.Build.VERSION.SDK_INT < 29) {
-                        throw new IOException("Multiply requires Android 10 or newer");
-                    }
+                    if (!LayerBlend.supports(blend)) throw new IOException("Unsupported blend mode");
                     break;
                 case "text":
                     if (layer.optString("text").length() > 500) throw new IOException("Text too long");
