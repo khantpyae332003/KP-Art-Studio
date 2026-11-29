@@ -106,63 +106,11 @@ final class SceneRenderer {
     }
 
     private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        String text = layer.optString("text");
-        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(layer.optInt("color", Color.WHITE));
-        paint.setAlpha(alpha);
-        paint.setTextSize(Math.max(1, Scene.value(layer, "fontSize", 32)));
-        int style = layer.optInt("fontStyle", Typeface.NORMAL);
-        paint.setTypeface(Typeface.create(layer.optString("fontFamily", "sans-serif"), style));
-        paint.setUnderlineText(layer.optBoolean("underline"));
-        paint.setStrikeThruText(layer.optBoolean("strike"));
-        paint.setShadowLayer(3, 1, 2, Color.BLACK);
-        Layout.Alignment alignment;
-        switch (layer.optString("alignment", "center")) {
-            case "start": alignment = Layout.Alignment.ALIGN_NORMAL; break;
-            case "end": alignment = Layout.Alignment.ALIGN_OPPOSITE; break;
-            default: alignment = Layout.Alignment.ALIGN_CENTER; break;
-        }
-        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint,
-                        Math.max(1, Math.round(bounds.width())))
-                .setAlignment(alignment)
-                .setLineSpacing(0, Scene.value(layer, "lineSpacing", 1))
-                .setMaxLines(5)
-                .setEllipsize(android.text.TextUtils.TruncateAt.END)
-                .build();
-        canvas.translate(bounds.left, bounds.top);
-        canvas.clipRect(0, 0, bounds.width(), bounds.height());
-        layout.draw(canvas);
+        com.kp.artstudio.creative.text.TypographyEngine.draw(canvas, bounds, layer, alpha, null);
     }
 
     private static void drawStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        org.json.JSONArray points = layer.optJSONArray("points");
-        if (points == null || points.length() < 2) return;
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(layer.optInt("color", Color.WHITE));
-        paint.setAlpha(alpha);
-        paint.setStrokeWidth(Scene.value(layer, "strokeWidth", 8));
-        if ("marker".equals(layer.optString("brush"))) {
-            paint.setAlpha(Math.round(alpha * .45f));
-            paint.setStrokeCap(Paint.Cap.SQUARE);
-        } else {
-            paint.setStrokeCap(Paint.Cap.ROUND);
-        }
-        paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStyle(Paint.Style.STROKE);
-        Path path = new Path();
-        float firstX = bounds.left + (float) points.optDouble(0) * bounds.width();
-        float firstY = bounds.top + (float) points.optDouble(1) * bounds.height();
-        path.moveTo(firstX, firstY);
-        if (points.length() == 2) {
-            paint.setStyle(Paint.Style.FILL);
-            canvas.drawCircle(firstX, firstY, paint.getStrokeWidth() / 2, paint);
-            return;
-        }
-        for (int i = 2; i + 1 < points.length(); i += 2) {
-            path.lineTo(bounds.left + (float) points.optDouble(i) * bounds.width(),
-                    bounds.top + (float) points.optDouble(i + 1) * bounds.height());
-        }
-        canvas.drawPath(path, paint);
+        com.kp.artstudio.creative.brush.BrushEngine.draw(canvas, bounds, layer, alpha);
     }
 
     static Bitmap render(File project, Scene scene, boolean opaque) throws IOException {
