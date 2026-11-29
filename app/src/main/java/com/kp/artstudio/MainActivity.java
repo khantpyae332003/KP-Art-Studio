@@ -726,7 +726,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 Bitmap image = existing.get(asset);
                 if (image == null) {
                     File file = ProjectStore.asset(folder, asset);
-                    image = "asset".equals(key) ? ProjectStore.preview(file, null) : ProjectStore.decode(file, 384);
+                    image = "asset".equals(key) ? ProjectStore.preview(file, null) : ProjectStore.decode(file, 192);
                 }
                 images.put(asset, image);
             }
@@ -1149,10 +1149,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 if (!mask.compress(Bitmap.CompressFormat.PNG, 100, bytes)) throw new IOException("Mask encoding failed");
                 File asset = store.importAsset(folder, new java.io.ByteArrayInputStream(bytes.toByteArray()));
                 Scene.put(layer, "personMask", asset.getName());
-                return new Loaded(folder, next, java.util.Collections.singletonMap(asset.getName(), mask));
-            } catch (Exception | OutOfMemoryError error) {
+                Bitmap preview = ProjectStore.decode(asset, 192);
+                return new Loaded(folder, next, java.util.Collections.singletonMap(asset.getName(), preview));
+            } finally {
                 mask.recycle();
-                throw error;
             }
         }, result -> {
             cache(result.assets);
