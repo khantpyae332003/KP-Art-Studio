@@ -607,7 +607,27 @@ public class EditorTest {
                 Button blank = findButton(activity.getWindow().getDecorView(),
                         context.getString(R.string.blank));
                 assertNotNull(blank);
+                assertTrue("Blank canvas must be on the visible home page", blank.isShown());
+                Button export = findButton(activity.getWindow().getDecorView(), context.getString(R.string.export));
+                assertNotNull(export);
+                assertFalse("Export must not appear before a project exists", export.isShown());
                 assertTrue(blank.performClick());
+            });
+            awaitDimensions(instrumentation, activity);
+            instrumentation.runOnMainSync(() -> {
+                View root = activity.getWindow().getDecorView();
+                Button export = findButton(root, context.getString(R.string.export));
+                assertTrue("Export must appear inside the editor", export.isShown());
+                assertFalse(findButton(root, context.getString(R.string.blank)).isShown());
+                activity.onBackPressed();
+                assertTrue("Back returns to home without deleting project",
+                        findButton(root, context.getString(R.string.blank)).isShown());
+                assertFalse(export.isShown());
+                Button resume = findButton(root, context.getString(R.string.canvas));
+                assertNotNull(resume);
+                assertTrue(resume.isShown());
+                assertTrue(resume.performClick());
+                assertTrue(export.isShown());
             });
             awaitDimensions(instrumentation, activity);
         } finally {
