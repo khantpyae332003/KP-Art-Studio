@@ -1,0 +1,161 @@
+package com.kp.artstudio;
+
+import android.graphics.*;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.Map;
+
+final class SceneRenderer {
+    static void draw(Canvas canvas, Scene scene, Map<String, Bitmap> images) {
+        canvas.save();
+        canvas.clipRect(0, 0, scene.width(), scene.height());
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        for (int i = 0; i < scene.layers().length(); i++) {
+            JSONObject layer = scene.layer(i);
+            if (layer == null || layer.optBoolean("hidden")) continue;
+            RectF bounds = bounds(layer);
+            canvas.save();
+            canvas.rotate(Scene.value(layer, "angle", 0), bounds.centerX(), bounds.centerY());
+            if (layer.optBoolean("flip")) canvas.scale(-1, 1, bounds.centerX(), bounds.centerY());
+            paint.setAlpha(Math.round(255 * Scene.value(layer, "opacity", 1)));
+            String type = layer.optString("type");
+            if ("image".equals(type)) {
+                Bitmap bitmap = images.get(layer.optString("asset"));
+                if (bitmap != null) drawImage(canvas, bitmap, bounds, layer, paint);
+            } else if ("text".equals(type)) {
+                drawText(canvas, bounds, layer, paint.getAlpha());
+            } else if ("stroke".equals(type)) {
+                drawStroke(canvas, bounds, layer, paint.getAlpha());
+            }
+            canvas.restore();
+        }
+        canvas.restore();
+    }
+
+    static RectF bounds(JSONObject layer) {
+        float x = Scene.value(layer, "x", 0);
+        float y = Scene.value(layer, "y", 0);
+        return new RectF(x, y, x + Scene.value(layer, "w", 1), y + Scene.value(layer, "h", 1));
+    }
+
+    private static void drawImage(Canvas canvas, Bitmap bitmap, RectF bounds,
+                                  JSONObject layer, Paint paint) {
+        ColorMatrix filter = new ColorMatrix();
+        switch (layer.optString("filter")) {
+            case "mono":
+                filter.setSaturation(0);
+                break;
+            case "vivid":
+                filter.setSaturation(1.6f);
+                break;
+            case "warm":
+                filter.set(new float[]{1.1f,0,0,0,8, 0,1,0,0,0, 0,0,.88f,0,0, 0,0,0,1,0});
+                break;
+            case "invert":
+                filter.set(new float[]{-1,0,0,0,255, 0,-1,0,0,255, 0,0,-1,0,255, 0,0,0,1,0});
+                break;
+            default:
+                break;
+        }
+        ColorMatrix saturation = new ColorMatrix();
+        saturation.setSaturation(Scene.value(layer, "saturation", 1));
+        filter.postConcat(saturation);
+        float contrast = Scene.value(layer, "contrast", 1);
+        float offset = Scene.value(layer, "brightness", 0) + 127.5f * (1 - contrast);
+        filter.postConcat(new ColorMatrix(new float[]{
+                contrast,0,0,0,offset, 0,contrast,0,0,offset, 0,0,contrast,0,offset, 0,0,0,1,0}));
+        paint.setColorFilter(new ColorMatrixColorFilter(filter));
+        String mode = layer.optString("blend");
+        if (android.os.Build.VERSION.SDK_INT >= 29 && "multiply".equals(mode)) {
+            paint.setBlendMode(BlendMode.MULTIPLY);
+        } else if ("screen".equals(mode)) {
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
+        }
+        canvas.drawBitmap(bitmap, null, bounds, paint);
+        paint.setColorFilter(null);
+        paint.setXfermode(null);
+    }
+
+    private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        String text = layer.optString("text");
+        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(layer.optInt("color", Color.WHITE));
+        paint.setAlpha(alpha);
+        paint.setTextSize(Math.max(1, Scene.value(layer, "fontSize", 32)));
+        paint.setShadowLayer(3, 1, 2, Color.BLACK);
+        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint,
+                        Math.max(1, Math.round(bounds.width())))
+                .setAlignment(Layout.Alignment.ALIGN_CENTER)
+                .setMaxLines(5)
+                .setEllipsize(android.text.TextUtils.TruncateAt.END)
+                .build();
+        canvas.translate(bounds.left, bounds.top);
+        canvas.clipRect(0, 0, bounds.width(), bounds.height());
+        layout.draw(canvas);
+    }
+
+    private static void drawStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        org.json.JSONArray points = layer.optJSONArray("points");
+        if (points == null || points.length() < 2) return;
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(layer.optInt("color", Color.WHITE));
+        paint.setAlpha(alpha);
+        paint.setStrokeWidth(Scene.value(layer, "strokeWidth", 8));
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeJoin(Paint.Join.ROUND);
+        paint.setStyle(Paint.Style.STROKE);
+        Path path = new Path();
+        float firstX = bounds.left + (float) points.optDouble(0) * bounds.width();
+        float firstY = bounds.top + (float) points.optDouble(1) * bounds.height();
+        path.moveTo(firstX, firstY);
+        if (points.length() == 2) {
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(firstX, firstY, paint.getStrokeWidth() / 2, paint);
+            return;
+        }
+        for (int i = 2; i + 1 < points.length(); i += 2) {
+            path.lineTo(bounds.left + (float) points.optDouble(i) * bounds.width(),
+                    bounds.top + (float) points.optDouble(i + 1) * bounds.height());
+        }
+        canvas.drawPath(path, paint);
+    }
+
+    static Bitmap render(File project, Scene scene, boolean opaque) throws IOException {
+        Bitmap output = Bitmap.createBitmap(scene.width(), scene.height(), Bitmap.Config.ARGB_8888);
+        try {
+            Canvas canvas = new Canvas(output);
+            canvas.drawColor(opaque ? Color.WHITE : Color.TRANSPARENT);
+            canvas.saveLayer(0, 0, scene.width(), scene.height(), null);
+            for (int i = 0; i < scene.layers().length(); i++) {
+                JSONObject layer = scene.layer(i);
+                if (layer.optBoolean("hidden")) continue;
+                Scene single = Scene.create("", scene.width(), scene.height());
+                single.layers().put(layer);
+                if ("image".equals(layer.optString("type"))) {
+                    String id = layer.optString("asset");
+                    int edge = Math.max(1, Math.min(ProjectStore.MAX_EDGE,
+                            Math.round(Math.max(Scene.value(layer, "w", 1), Scene.value(layer, "h", 1)))));
+                    Bitmap image = ProjectStore.decode(ProjectStore.asset(project, id), edge);
+                    try {
+                        draw(canvas, single, java.util.Collections.singletonMap(id, image));
+                    } finally {
+                        image.recycle();
+                    }
+                } else {
+                    draw(canvas, single, java.util.Collections.emptyMap());
+                }
+            }
+            canvas.restore();
+            return output;
+        } catch (IOException | RuntimeException | OutOfMemoryError error) {
+            output.recycle();
+            throw error;
+        }
+    }
+}

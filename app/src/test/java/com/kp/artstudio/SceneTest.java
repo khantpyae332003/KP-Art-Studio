@@ -1,0 +1,27 @@
+package com.kp.artstudio;
+
+import static org.junit.Assert.*;
+
+import org.json.JSONObject;
+import org.junit.Test;
+
+public class SceneTest {
+    @Test public void copiedSceneIsIndependentOfHistory() {
+        Scene original = Scene.create("Project", 800, 600);
+        JSONObject text = Scene.layer("text", "Text", 6, 7, 70, 30);
+        Scene.put(text, "text", "မြန်မာ · ภาษาไทย · English");
+        original.layers().put(text);
+
+        Scene edited = original.copy();
+        Scene.put(edited.layer(0), "x", 22);
+        Scene.put(edited.layer(0), "text", "Edited");
+        edited.layers().put(Scene.layer("image", "Photo", 0, 0, 40, 20));
+
+        assertEquals(6, Scene.value(original.layer(0), "x", -1), 0);
+        assertEquals("မြန်မာ · ภาษาไทย · English", original.layer(0).optString("text"));
+        assertEquals(1, original.layers().length());
+        assertEquals(2, edited.layers().length());
+        assertEquals(original.layer(0).optString("id"), edited.layer(0).optString("id"));
+        assertNotEquals(edited.layer(0).optString("id"), edited.layer(1).optString("id"));
+    }
+}
