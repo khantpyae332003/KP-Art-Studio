@@ -226,4 +226,11 @@
     <string name="color_key_tolerance">Color tolerance</string>
     <string name="video_thumbnail">Save frame as PNG</string>
     <string name="video_cancelled">Video export cancelled</string>
+    <string name="images_to_pdf">Save selected images as PDF</string>
+    <string name="pdf_to_png">Convert PDF page to PNG</string>
+    <string name="pdf_page">PDF page number</string>
+    <string name="pdf_invalid_page">Enter a page number greater than zero</string>
+    <string name="pdf_limit">Select up to 8 images for PDF</string>
+    <string name="pdf_saved">File saved</string>
+    <string name="pdf_failed">Could not save. Check the file or page number.</string>
 </resources>

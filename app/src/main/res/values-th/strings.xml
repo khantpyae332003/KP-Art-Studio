@@ -226,4 +226,11 @@
     <string name="color_key_tolerance">ค่าความคลาดเคลื่อนของสี</string>
     <string name="video_thumbnail">บันทึกเฟรมเป็น PNG</string>
     <string name="video_cancelled">ยกเลิกการส่งออกวิดีโอแล้ว</string>
+    <string name="images_to_pdf">บันทึกรูปที่เลือกเป็น PDF</string>
+    <string name="pdf_to_png">แปลงหน้า PDF เป็น PNG</string>
+    <string name="pdf_page">หมายเลขหน้า PDF</string>
+    <string name="pdf_invalid_page">ใส่หมายเลขหน้าที่มากกว่าศูนย์</string>
+    <string name="pdf_limit">เลือกได้สูงสุด 8 รูปเพื่อสร้าง PDF</string>
+    <string name="pdf_saved">บันทึกไฟล์แล้ว</string>
+    <string name="pdf_failed">บันทึกไม่สำเร็จ ตรวจสอบไฟล์หรือหมายเลขหน้า</string>
 </resources>

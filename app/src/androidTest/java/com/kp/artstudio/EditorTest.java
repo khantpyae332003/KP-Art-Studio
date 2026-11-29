@@ -27,6 +27,25 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void pdfRoundTripPreservesImageAndChecksPageNumber() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        File red = asset(store, folder, Color.RED);
+        File green = asset(store, folder, Color.GREEN);
+        File pdf = new File(folder, "test.pdf");
+        File page = new File(folder, "page.png");
+        PdfTools.write(java.util.Arrays.asList(red, green), pdf);
+        PdfTools.renderPage(pdf, 2, page);
+        Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(page.getPath());
+        assertNotNull(bitmap);
+        assertEquals(24, bitmap.getWidth());
+        assertTrue(Color.green(bitmap.getPixel(10, 10)) > 235);
+        assertTrue(Color.red(bitmap.getPixel(10, 10)) < 20);
+        bitmap.recycle();
+        assertThrows(java.io.IOException.class, () -> PdfTools.renderPage(pdf, 3, page));
+    }
+
     @Test public void colorKeyPreservesUnrelatedPixelsAndSoftensTolerantEdges() {
         Bitmap image = Bitmap.createBitmap(new int[]{Color.GREEN, Color.rgb(0, 230, 20), Color.RED},
                 3, 1, Bitmap.Config.ARGB_8888);

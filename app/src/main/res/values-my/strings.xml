@@ -226,4 +226,11 @@
     <string name="color_key_tolerance">အရောင် ကွာဟမှု</string>
     <string name="video_thumbnail">ဗီဒီယိုပုံကို PNG သိမ်းရန်</string>
     <string name="video_cancelled">ဗီဒီယို ဖိုင်ထုတ်မှု ပယ်ဖျက်ပြီး</string>
+    <string name="images_to_pdf">ရွေးထားသော ပုံများကို PDF သိမ်းရန်</string>
+    <string name="pdf_to_png">PDF စာမျက်နှာကို PNG ပြောင်းရန်</string>
+    <string name="pdf_page">PDF စာမျက်နှာ နံပါတ်</string>
+    <string name="pdf_invalid_page">သုညထက် ကြီးသော စာမျက်နှာနံပါတ် ထည့်ပါ</string>
+    <string name="pdf_limit">PDF အတွက် ပုံ ၈ ပုံအထိ ရွေးပါ</string>
+    <string name="pdf_saved">ဖိုင် သိမ်းပြီးပါပြီ</string>
+    <string name="pdf_failed">သိမ်း၍ မရပါ။ ဖိုင် သို့မဟုတ် စာမျက်နှာ နံပါတ်ကို စစ်ပါ။</string>
 </resources>

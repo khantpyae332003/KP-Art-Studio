@@ -24,11 +24,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class QuickActivity extends Activity {
-    private static final int SELECT = 1, DESTINATION = 2, MAX_IMAGES = 32;
+    private static final int SELECT = 1, DESTINATION = 2, MAX_IMAGES = 32, SAVE_PDF = 3, SELECT_PDF = 4, SAVE_PDF_PAGE = 5;
     private final ArrayList<Uri> sources = new ArrayList<>();
     private static final String[] MIMES = {"image/png", "image/jpeg", "image/webp"};
     private static final String[] SUFFIXES = {".png", ".jpg", ".webp"};
-    private Button choose, begin, cancel;
+    private Button choose, begin, cancel, makePdf, openPdf;
+    private Uri pdf;
+    private int pdfPage = 1;
     private Spinner format;
     private TextView progress, results;
     private EditText edge, quality;
@@ -68,6 +70,16 @@ public final class QuickActivity extends Activity {
         edge = number(root, R.string.batch_edge, ProjectStore.MAX_EDGE);
         quality = number(root, R.string.output_quality, 95);
         begin = button(root, R.string.batch_folder, this::chooseFolder);
+        makePdf = button(root, R.string.images_to_pdf, () -> {
+            if (sources.size() > PdfTools.MAX_IMAGES) {
+                progress.setText(R.string.pdf_limit);
+                return;
+            }
+            pickPdfOutput(false);
+        });
+        openPdf = button(root, R.string.pdf_to_png, () -> startActivityForResult(
+                new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf")
+                        .addCategory(Intent.CATEGORY_OPENABLE), SELECT_PDF));
         cancel = button(root, R.string.cancel, () -> stopped = true);
         progress = text(root, 0);
         results = text(root, 0);
@@ -77,6 +89,9 @@ public final class QuickActivity extends Activity {
             requestedEdge = state.getInt("edge", ProjectStore.MAX_EDGE);
             requestedQuality = state.getInt("quality", 95);
             requestedFormat = state.getInt("format");
+            String document = state.getString("pdf");
+            if (document != null) pdf = Uri.parse(document);
+            pdfPage = state.getInt("pdfPage", 1);
         }
         updateControls();
     }
@@ -148,6 +163,13 @@ public final class QuickActivity extends Activity {
             progress.setText(getString(R.string.batch_selected, sources.size()));
             results.setText("");
             updateControls();
+        } else if (request == SELECT_PDF && data.getData() != null) {
+            pdf = data.getData();
+            askPdfPage();
+        } else if (request == SAVE_PDF && data.getData() != null && !sources.isEmpty()) {
+            processPdf(data.getData(), false);
+        } else if (request == SAVE_PDF_PAGE && data.getData() != null && pdf != null) {
+            processPdf(data.getData(), true);
         } else if (request == DESTINATION && data.getData() != null && !sources.isEmpty()) {
             runBatch(data.getData());
         }
@@ -159,7 +181,90 @@ public final class QuickActivity extends Activity {
         edge.setEnabled(!busy);
         quality.setEnabled(!busy);
         begin.setEnabled(!busy && !sources.isEmpty());
+        makePdf.setEnabled(!busy && !sources.isEmpty());
+        openPdf.setEnabled(!busy);
         cancel.setEnabled(busy);
+    }
+
+    private void askPdfPage() {
+        EditText input = new EditText(this);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setText("1");
+        input.setContentDescription(getText(R.string.pdf_page));
+        android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.pdf_page).setView(input)
+                .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.apply, null).create();
+        dialog.setOnShowListener(unused -> dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(view -> {
+                    try {
+                        pdfPage = Integer.parseInt(input.getText().toString());
+                        if (pdfPage < 1) throw new NumberFormatException();
+                        dialog.dismiss();
+                        pickPdfOutput(true);
+                    } catch (NumberFormatException error) {
+                        input.setError(getText(R.string.pdf_invalid_page));
+                    }
+                }));
+        dialog.show();
+    }
+
+    private void pickPdfOutput(boolean image) {
+        Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(image ? "image/png" : "application/pdf")
+                .putExtra(Intent.EXTRA_TITLE, image ? "KP-Page-" + pdfPage + ".png" : "KP-Images.pdf");
+        startActivityForResult(picker, image ? SAVE_PDF_PAGE : SAVE_PDF);
+    }
+
+    private void processPdf(Uri destination, boolean renderPage) {
+        List<Uri> items = renderPage ? java.util.Collections.singletonList(pdf) : new ArrayList<>(sources);
+        int page = pdfPage;
+        stopped = false;
+        busy = true;
+        progress.setText(R.string.working);
+        results.setText("");
+        updateControls();
+        new Thread(() -> {
+            List<File> inputs = new ArrayList<>();
+            File output = null;
+            boolean sent = false;
+            try {
+                for (Uri uri : items) {
+                    File input = File.createTempFile("pdf-input-", ".tmp", getCacheDir());
+                    inputs.add(input);
+                    copyInput(uri, input);
+                    if (stopped) throw new IOException("Canceled");
+                }
+                output = File.createTempFile("pdf-output-", ".tmp", getCacheDir());
+                if (renderPage) PdfTools.renderPage(inputs.get(0), page, output);
+                else PdfTools.write(inputs, output);
+                if (stopped) throw new IOException("Canceled");
+                try (OutputStream stream = getContentResolver().openOutputStream(destination, "wt")) {
+                    if (stream == null) throw new IOException("Output unavailable");
+                    java.nio.file.Files.copy(output.toPath(), stream);
+                }
+                sent = true;
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                android.util.Log.w("KPPdf", "Processing failed: " + error.getClass().getSimpleName());
+            } finally {
+                for (File input : inputs) input.delete();
+                if (output != null) output.delete();
+                if (!sent) {
+                    try {
+                        DocumentsContract.deleteDocument(getContentResolver(), destination);
+                    } catch (IOException | RuntimeException ignored) {
+                        // Some document providers cannot delete an unfinished file.
+                    }
+                }
+            }
+            boolean success = sent;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                busy = false;
+                updateControls();
+                progress.setText(success ? R.string.pdf_saved : R.string.pdf_failed);
+            });
+        }, "kp-pdf-export").start();
     }
 
     private void runBatch(Uri tree) {
@@ -248,6 +353,8 @@ public final class QuickActivity extends Activity {
         state.putInt("edge", requestedEdge);
         state.putInt("quality", requestedQuality);
         state.putInt("format", requestedFormat);
+        if (pdf != null) state.putString("pdf", pdf.toString());
+        state.putInt("pdfPage", pdfPage);
     }
 
     @Override protected void onDestroy() {
