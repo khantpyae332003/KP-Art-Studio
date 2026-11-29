@@ -1228,6 +1228,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(row, R.string.scale, this::scaleLayer);
         add(row, R.string.duplicate, this::duplicateLayer);
         if ("image".equals(layer.optString("type"))) add(row, R.string.blend, this::blend);
+        if (layer.optBoolean("cover")) add(row, R.string.photo_frame, this::frameSettings);
         if ("shape".equals(layer.optString("type")) || "stroke".equals(layer.optString("type"))) {
             add(row, R.string.color, () -> pickColor(layer.optInt("color", 0xff64e6ca),
                     color -> change(item -> Scene.put(item, "color", color))));
@@ -1242,6 +1243,16 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             commit(next, Math.min(selected, next.layers().length() - 1));
             closePanel();
         });
+    }
+
+    private void frameSettings() {
+        int[] names = {R.string.frame_zoom, R.string.frame_x, R.string.frame_y, R.string.frame_round};
+        String[] keys = {"frameZoom", "frameX", "frameY", "frameRound"};
+        int[][] ranges = {{100, 300, 100}, {-100, 100, 0}, {-100, 100, 0}, {0, 50, 0}};
+        new AlertDialog.Builder(this).setTitle(R.string.photo_frame).setItems(labels(names), (dialog, index) -> {
+            int[] range = ranges[index];
+            slider(names[index], keys[index], range[0], range[1], range[2], 100);
+        }).show();
     }
 
     private void duplicateLayer() {

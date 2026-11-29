@@ -108,6 +108,12 @@ final class SceneRenderer {
                 0,0,gain,0,offset - temperature + tint / 2,
                 0,0,0,1,0}));
         LayerBlend.apply(paint, layer.optString("blend", "normal"));
+        float rounding = Scene.value(layer, "frameRound", 0) * Math.min(bounds.width(), bounds.height());
+        if (rounding > 0) {
+            Path clip = new Path();
+            clip.addRoundRect(bounds, rounding, rounding, Path.Direction.CW);
+            canvas.clipPath(clip);
+        }
         org.json.JSONArray mask = layer.optJSONArray("mask");
         Paint imagePaint = paint;
         boolean manualMask = mask != null && mask.length() > 0;
@@ -117,7 +123,7 @@ final class SceneRenderer {
             imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         }
         imagePaint.setColorFilter(new ColorMatrixColorFilter(filter));
-        Rect source = layer.optBoolean("cover") ? coverSource(bitmap, bounds) : null;
+        Rect source = layer.optBoolean("cover") ? coverSource(bitmap, bounds, layer) : null;
         canvas.drawBitmap(bitmap, source, bounds, imagePaint);
         if (personMask != null) {
             Paint alphaMask = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -130,11 +136,13 @@ final class SceneRenderer {
         paint.setXfermode(null);
     }
 
-    private static Rect coverSource(Bitmap bitmap, RectF bounds) {
+    static Rect coverSource(Bitmap bitmap, RectF bounds, JSONObject layer) {
         float ratio = bounds.width() / bounds.height();
-        int w = Math.min(bitmap.getWidth(), Math.max(1, Math.round(bitmap.getHeight() * ratio)));
-        int h = Math.min(bitmap.getHeight(), Math.max(1, Math.round(bitmap.getWidth() / ratio)));
-        int x = (bitmap.getWidth() - w) / 2, y = (bitmap.getHeight() - h) / 2;
+        float zoom = Scene.value(layer, "frameZoom", 1);
+        int w = Math.max(1, Math.round(Math.min(bitmap.getWidth(), bitmap.getHeight() * ratio) / zoom));
+        int h = Math.max(1, Math.round(Math.min(bitmap.getHeight(), bitmap.getWidth() / ratio) / zoom));
+        int x = Math.round((bitmap.getWidth() - w) * (1 + Scene.value(layer, "frameX", 0)) / 2);
+        int y = Math.round((bitmap.getHeight() - h) * (1 + Scene.value(layer, "frameY", 0)) / 2);
         return new Rect(x, y, x + w, y + h);
     }
 

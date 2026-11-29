@@ -212,4 +212,9 @@
     <string name="align_middle">กึ่งกลางแนวตั้ง</string>
     <string name="align_bottom">ล่าง</string>
     <string name="grid_snap">เส้นตารางและจัดแนวอัตโนมัติ</string>
+    <string name="photo_frame">กรอบรูป</string>
+    <string name="frame_zoom">ซูมภายในกรอบ</string>
+    <string name="frame_x">ตำแหน่งครอบตัดแนวนอน</string>
+    <string name="frame_y">ตำแหน่งครอบตัดแนวตั้ง</string>
+    <string name="frame_round">ความมนมุม</string>
 </resources>

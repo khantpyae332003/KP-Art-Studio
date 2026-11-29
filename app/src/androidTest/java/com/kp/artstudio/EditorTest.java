@@ -27,6 +27,23 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void collageFrameCropUsesIndependentZoomAndPan() {
+        Bitmap image = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888);
+        try {
+            JSONObject layer = Scene.layer("image", "Frame", 0, 0, 100, 100);
+            android.graphics.RectF bounds = new android.graphics.RectF(0, 0, 100, 100);
+            assertEquals(new android.graphics.Rect(100, 0, 300, 200),
+                    SceneRenderer.coverSource(image, bounds, layer));
+            Scene.put(layer, "frameZoom", 2);
+            Scene.put(layer, "frameX", 1);
+            Scene.put(layer, "frameY", -1);
+            assertEquals(new android.graphics.Rect(300, 0, 400, 100),
+                    SceneRenderer.coverSource(image, bounds, layer));
+        } finally {
+            image.recycle();
+        }
+    }
+
     @Test public void snappingUsesRotatedVisibleBoundsAndCanvasCenter() {
         JSONObject layer = Scene.layer("image", "Image", 10, 20, 100, 50);
         Scene.put(layer, "angle", 90);

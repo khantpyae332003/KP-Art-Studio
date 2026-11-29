@@ -132,6 +132,10 @@ final class ProjectBundle {
                     number(layer, "tint", 0, -60, 60);
                     number(layer, "fade", 0, 0, .75);
                     number(layer, "filterIntensity", 1, 0, 1);
+                    number(layer, "frameZoom", 1, 1, 3);
+                    number(layer, "frameX", 0, -1, 1);
+                    number(layer, "frameY", 0, -1, 1);
+                    number(layer, "frameRound", 0, 0, .5);
                     String blend = layer.optString("blend", "normal");
                     if (!LayerBlend.supports(blend)) throw new IOException("Unsupported blend mode");
                     break;

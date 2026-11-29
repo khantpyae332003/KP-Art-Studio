@@ -212,4 +212,9 @@
     <string name="align_middle">Middle</string>
     <string name="align_bottom">Bottom</string>
     <string name="grid_snap">Grid and snap</string>
+    <string name="photo_frame">Photo frame</string>
+    <string name="frame_zoom">Zoom within frame</string>
+    <string name="frame_x">Horizontal crop offset</string>
+    <string name="frame_y">Vertical crop offset</string>
+    <string name="frame_round">Corner rounding</string>
 </resources>

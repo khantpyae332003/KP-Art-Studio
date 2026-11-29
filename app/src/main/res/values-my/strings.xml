@@ -212,4 +212,9 @@
     <string name="align_middle">အလယ်တည့်တည့်</string>
     <string name="align_bottom">အောက်</string>
     <string name="grid_snap">ဇယားကွက်နှင့် တန်းညှိချက်</string>
+    <string name="photo_frame">ဓာတ်ပုံဘောင်</string>
+    <string name="frame_zoom">ဘောင်အတွင်း ချဲ့ရန်</string>
+    <string name="frame_x">အလျားလိုက် နေရာ</string>
+    <string name="frame_y">ဒေါင်လိုက် နေရာ</string>
+    <string name="frame_round">ထောင့် ဝိုင်းရန်</string>
 </resources>
