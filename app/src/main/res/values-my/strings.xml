@@ -78,4 +78,14 @@
     <string name="restore_mask">ဧရိယာ ပြန်ဖော်ရန်</string>
     <string name="clear_mask">ဖြတ်ထုတ်မှု မူလအတိုင်းထားရန်</string>
     <string name="mask_limit">ဖြတ်ထုတ်ရန် မျဉ်းအရေအတွက် ပြည့်သွားပါပြီ</string>
+    <string name="project_options">ပရောဂျက် ရွေးချယ်မှုများ</string>
+    <string name="duplicate_project">ပရောဂျက် ပုံတူပွားရန်</string>
+    <string name="move_trash">အမှိုက်ပုံးသို့ ရွှေ့ရန်</string>
+    <string name="trash">အမှိုက်ပုံး</string>
+    <string name="projects_empty">သိမ်းထားသော ပရောဂျက် မရှိပါ</string>
+    <string name="trash_empty">အမှိုက်ပုံး ရှင်းနေပါသည်</string>
+    <string name="restore_project">ပရောဂျက် ပြန်ယူရန်</string>
+    <string name="delete_project">အပြီးတိုင် ဖျက်ရန်</string>
+    <string name="confirm_delete">ဤစက်ရှိ ပရောဂျက်နှင့် မူရင်းပုံ မိတ္တူများကို အပြီးတိုင် ဖျက်မည်လား။</string>
+    <string name="project_copy">%1$s (မိတ္တူ)</string>
 </resources>

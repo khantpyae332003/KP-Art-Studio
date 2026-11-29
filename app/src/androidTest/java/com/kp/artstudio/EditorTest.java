@@ -101,11 +101,40 @@ public class EditorTest {
             zip.write(1);
             zip.closeEntry();
         }
-        int visible = store.list().length;
+        int visible = store.list(false).length;
         assertThrows(java.io.IOException.class, () ->
                 ProjectBundle.read(store, new ByteArrayInputStream(malformed.toByteArray())));
-        assertEquals(visible, store.list().length);
+        assertEquals(visible, store.list(false).length);
         assertFalse(new File(restored.getParentFile(), "fixture.image").exists());
+    }
+
+    @Test public void duplicatedProjectKeepsAssetsAndCanBeTrashedAndRestored() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File original = store.create();
+        Scene scene = Scene.create("Original", 12, 12);
+        JSONObject photo = Scene.layer("image", "Photo", 0, 0, 12, 12);
+        Scene.put(photo, "asset", asset(store, original, Color.CYAN).getName());
+        scene.layers().put(photo);
+        store.save(original, scene);
+
+        Scene copy = scene.copy();
+        Scene.put(copy.data, "title", "Copy");
+        File duplicate = store.duplicate(original, copy);
+        assertNotEquals(original, duplicate);
+        assertEquals("Original", store.load(original).data.optString("title"));
+        assertEquals("Copy", store.load(duplicate).data.optString("title"));
+        store.trash(duplicate);
+        assertEquals(1, store.list(false).length);
+        assertEquals(1, store.list(true).length);
+        assertEquals(duplicate, store.restore(store.list(true)[0]));
+        Bitmap reopened = SceneRenderer.render(duplicate, store.load(duplicate), false);
+        assertEquals(Color.CYAN, reopened.getPixel(6, 6));
+        reopened.recycle();
+        store.trash(duplicate);
+        store.deleteTrashed(store.list(true)[0]);
+        assertEquals(1, store.list(false).length);
+        assertEquals(0, store.list(true).length);
     }
 
     @Test public void cutoutStrokesSurviveReopenAndRestorePixels() throws Exception {
@@ -160,6 +189,58 @@ public class EditorTest {
         }
     }
 
+    @Test public void exportSyntheticTwoAndTwelveMegapixelScenes() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        int[][] dimensions = {{1920, 1080}, {4000, 3000}};
+        for (int[] size : dimensions) {
+            int width = size[0], height = size[1];
+            File directory = store.create();
+            Bitmap primary = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            primary.eraseColor(Color.BLUE);
+            File original = new File(context.getCacheDir(), "fixture-" + System.nanoTime() + ".png");
+            try (java.io.OutputStream output = new java.io.FileOutputStream(original)) {
+                assertTrue(primary.compress(Bitmap.CompressFormat.PNG, 100, output));
+            } finally {
+                primary.recycle();
+            }
+            File image;
+            try (java.io.InputStream input = new java.io.FileInputStream(original)) {
+                image = store.importAsset(directory, input);
+            } finally {
+                assertTrue(original.delete());
+            }
+
+            Scene scene = Scene.create("Synthetic scene", width, height);
+            JSONObject background = Scene.layer("image", "Background", 0, 0, width, height);
+            Scene.put(background, "asset", image.getName());
+            scene.layers().put(background);
+            JSONObject square = Scene.layer("image", "Overlay", 0, 0, 64, 64);
+            Scene.put(square, "asset", asset(store, directory, Color.GREEN).getName());
+            scene.layers().put(square);
+
+            long before = android.os.SystemClock.elapsedRealtime();
+            Bitmap result = SceneRenderer.render(directory, scene, false);
+            File encoded = new File(context.getCacheDir(), "export-" + System.nanoTime() + ".png");
+            try {
+                assertEquals(width, result.getWidth());
+                assertEquals(height, result.getHeight());
+                assertEquals(Color.GREEN, result.getPixel(25, 25));
+                assertEquals(Color.BLUE, result.getPixel(width - 1, height - 1));
+                try (java.io.OutputStream output = new java.io.FileOutputStream(encoded)) {
+                    assertTrue(result.compress(Bitmap.CompressFormat.PNG, 100, output));
+                }
+                android.util.Log.i("KPExportTest", width + "x" + height
+                        + " render+PNG_ms=" + (android.os.SystemClock.elapsedRealtime() - before)
+                        + " size_bytes=" + encoded.length());
+            } finally {
+                result.recycle();
+                assertTrue(encoded.delete());
+            }
+        }
+    }
+
+    @androidx.test.filters.SdkSuppress(minSdkVersion = 29)
     @Test public void editImportedPhotoUndoRedoAndExportThroughActivity() throws Exception {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();

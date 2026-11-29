@@ -48,18 +48,71 @@ final class ProjectStore {
     }
 
     void discardStage(File stage) {
-        File[] files = stage.listFiles();
-        if (files != null) for (File file : files) file.delete();
-        stage.delete();
+        try {
+            deleteFiles(stage);
+        } catch (IOException ignored) {
+            // A hidden staging directory does not affect the visible project list.
+        }
+    }
+
+    File duplicate(File project, Scene scene) throws IOException {
+        File staged = stage();
+        try {
+            for (String name : ProjectBundle.validate(scene)) {
+                File source = asset(project, name);
+                File destination = asset(staged, name);
+                java.nio.file.Files.copy(source.toPath(), destination.toPath());
+            }
+            save(staged, scene);
+            return publish(staged);
+        } finally {
+            discardStage(staged);
+        }
+    }
+
+    void trash(File project) throws IOException {
+        File destination = new File(root, ".trash-" + project.getName());
+        rename(project, destination);
+    }
+
+    File restore(File project) throws IOException {
+        File destination = find(project.getName().substring(".trash-".length()));
+        if (destination == null) throw new IOException("Invalid trash ID");
+        rename(project, destination);
+        return destination;
+    }
+
+    void deleteTrashed(File project) throws IOException {
+        if (!project.getName().matches("[.]trash-[0-9a-f-]{36}")) throw new IOException("Invalid trash ID");
+        // Hide the item before removing files so a partial deletion cannot be restored.
+        File staged = new File(root, ".delete-" + UUID.randomUUID());
+        rename(project, staged);
+        deleteFiles(staged);
+    }
+
+    private static void rename(File source, File destination) throws IOException {
+        if (destination.exists() || !source.renameTo(destination)) throw new IOException("Project move failed");
+    }
+
+    private static void deleteFiles(File directory) throws IOException {
+        File[] files = directory.listFiles();
+        if (files == null) return;
+        for (File file : files) {
+            if (!file.delete()) throw new IOException("Could not remove project file");
+        }
+        if (!directory.delete()) throw new IOException("Could not remove project directory");
     }
 
     File find(String id) {
         return id != null && id.matches("[0-9a-f-]{36}") ? new File(root, id) : null;
     }
 
-    File[] list() {
-        File[] projects = root.listFiles(file -> !file.getName().startsWith(".")
-                && (new File(file, "scene.json").isFile() || new File(file, "scene.json.bak").isFile()));
+    File[] list(boolean trashed) {
+        File[] projects = root.listFiles(file -> {
+            String name = file.getName();
+            boolean validId = trashed ? name.matches("[.]trash-[0-9a-f-]{36}") : name.matches("[0-9a-f-]{36}");
+            return validId && (new File(file, "scene.json").isFile() || new File(file, "scene.json.bak").isFile());
+        });
         if (projects == null) return new File[0];
         Arrays.sort(projects, Comparator.comparingLong(ProjectStore::modified).reversed());
         return projects;

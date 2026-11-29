@@ -78,4 +78,14 @@
     <string name="restore_mask">Restore area</string>
     <string name="clear_mask">Reset cutout</string>
     <string name="mask_limit">Cutout stroke limit reached</string>
+    <string name="project_options">Project options</string>
+    <string name="duplicate_project">Duplicate project</string>
+    <string name="move_trash">Move to trash</string>
+    <string name="trash">Trash</string>
+    <string name="projects_empty">No saved projects</string>
+    <string name="trash_empty">Trash is empty</string>
+    <string name="restore_project">Restore project</string>
+    <string name="delete_project">Delete permanently</string>
+    <string name="confirm_delete">Delete this local project and its source copies permanently?</string>
+    <string name="project_copy">%1$s (copy)</string>
 </resources>

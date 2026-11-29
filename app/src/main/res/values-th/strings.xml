@@ -78,4 +78,14 @@
     <string name="restore_mask">คืนพื้นที่</string>
     <string name="clear_mask">รีเซ็ตการตัด</string>
     <string name="mask_limit">จำนวนเส้นตัดถึงขีดจำกัดแล้ว</string>
+    <string name="project_options">ตัวเลือกโปรเจกต์</string>
+    <string name="duplicate_project">ทำสำเนาโปรเจกต์</string>
+    <string name="move_trash">ย้ายไปถังขยะ</string>
+    <string name="trash">ถังขยะ</string>
+    <string name="projects_empty">ไม่มีโปรเจกต์ที่บันทึกไว้</string>
+    <string name="trash_empty">ถังขยะว่าง</string>
+    <string name="restore_project">กู้คืนโปรเจกต์</string>
+    <string name="delete_project">ลบถาวร</string>
+    <string name="confirm_delete">ลบโปรเจกต์ในเครื่องและสำเนาภาพต้นฉบับอย่างถาวรหรือไม่</string>
+    <string name="project_copy">%1$s (สำเนา)</string>
 </resources>

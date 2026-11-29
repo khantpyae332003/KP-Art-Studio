@@ -347,9 +347,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void projects() {
+        projectList(false);
+    }
+
+    private void projectList(boolean trash) {
         if (busy) return;
         runJob(() -> {
-            File[] files = store.list();
+            File[] files = store.list(trash);
             String[] names = new String[files.length];
             for (int i = 0; i < files.length; i++) {
                 try {
@@ -361,10 +365,76 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 }
             }
             return new ProjectList(files, names);
-        }, list -> new AlertDialog.Builder(this).setTitle(R.string.projects)
-                .setItems(list.names, (dialog, index) -> open(list.files[index]))
-                .setNeutralButton(R.string.rename, (dialog, index) -> rename())
-                .setNegativeButton(R.string.cancel, null).show());
+        }, list -> {
+            AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(trash ? R.string.trash : R.string.projects)
+                    .setNegativeButton(R.string.cancel, null);
+            if (list.names.length == 0) dialog.setMessage(trash ? R.string.trash_empty : R.string.projects_empty);
+            else dialog.setItems(list.names, (menu, index) -> {
+                if (trash) manageTrashed(list.files[index]);
+                else open(list.files[index]);
+            });
+            if (!trash) dialog.setNeutralButton(R.string.project_options, (menu, index) -> projectOptions());
+            dialog.show();
+        });
+    }
+
+    private void projectOptions() {
+        boolean hasProject = project != null;
+        int[] actions = hasProject
+                ? new int[]{R.string.rename, R.string.duplicate_project, R.string.move_trash, R.string.trash}
+                : new int[]{R.string.trash};
+        new AlertDialog.Builder(this).setTitle(R.string.project_options)
+                .setItems(labels(actions), (dialog, index) -> {
+                    int action = actions[index];
+                    if (action == R.string.rename) rename();
+                    else if (action == R.string.duplicate_project) duplicateProject();
+                    else if (action == R.string.move_trash) trashProject();
+                    else projectList(true);
+                }).show();
+    }
+
+    private void duplicateProject() {
+        File folder = project;
+        Scene copy = scene.copy();
+        String original = scene.data.optString("title");
+        String title = original.substring(0, original.offsetByCodePoints(0, Math.min(225,
+                original.codePointCount(0, original.length()))));
+        Scene.put(copy.data, "title", getString(R.string.project_copy, title));
+        runJob(() -> loadProject(store.duplicate(folder, copy)), this::install);
+    }
+
+    private void trashProject() {
+        File folder = project;
+        runJob(() -> {
+            store.trash(folder);
+            return null;
+        }, unused -> {
+            closePanel();
+            project = null;
+            scene = null;
+            selected = -1;
+            revision++;
+            saveFailed = false;
+            undo.clear();
+            redo.clear();
+            previews.evictAll();
+            getPreferences(MODE_PRIVATE).edit().remove("project").apply();
+            applyScene();
+        });
+    }
+
+    private void manageTrashed(File folder) {
+        new AlertDialog.Builder(this).setTitle(R.string.trash)
+                .setItems(labels(R.string.restore_project, R.string.delete_project), (dialog, index) -> {
+                    if (index == 0) runJob(() -> loadProject(store.restore(folder)), this::install);
+                    else new AlertDialog.Builder(this).setTitle(R.string.delete_project)
+                            .setMessage(R.string.confirm_delete)
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.delete_project, (confirm, button) -> runJob(() -> {
+                                store.deleteTrashed(folder);
+                                return null;
+                            }, unused -> projectList(true))).show();
+                }).setNegativeButton(R.string.cancel, null).show();
     }
 
     private static final class ProjectList {
