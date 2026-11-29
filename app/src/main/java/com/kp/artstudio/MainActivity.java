@@ -49,7 +49,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private File project;
     private Scene scene;
     private EditorCanvas canvas;
-    private LinearLayout root, tools, panel, editorTools;
+    private LinearLayout root, tools, panel, editorTools, editorHeader;
+    private View editorStage, homePage;
+    private Button resumeButton;
+    private TextView homeStatus;
+    private boolean homeShowing;
     private final Button[] categories = new Button[3];
     private TextView title, status, empty;
     private Button undoButton, redoButton;
@@ -73,7 +77,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         store = new ProjectStore(getFilesDir());
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xff121a26);
+        root.setBackgroundColor(0xff101218);
         root.setPadding(dp(12), dp(8), dp(12), dp(8));
         setContentView(root);
         if (Build.VERSION.SDK_INT >= 35) {
@@ -87,14 +91,22 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             root.requestApplyInsets();
         }
         LinearLayout header = new LinearLayout(this);
+        editorHeader = header;
         header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         root.addView(header);
+        Button home = add(header, R.string.app_name, this::goHome);
+        home.setText("");
+        home.setContentDescription(getString(R.string.app_name));
+        home.setCompoundDrawables(null, null, null, null);
+        home.setCompoundDrawablesWithIntrinsicBounds(new StudioIcon("back", dp(24)), null, null, null);
+        home.setMinWidth(dp(48));
+        home.setPadding(dp(12), 0, dp(12), 0);
         LinearLayout projectLabel = new LinearLayout(this);
         projectLabel.setOrientation(LinearLayout.VERTICAL);
         projectLabel.setPadding(dp(4), 0, dp(8), 0);
         header.addView(projectLabel, new LinearLayout.LayoutParams(0, -2, 1));
         title = new TextView(this);
-        title.setTextSize(22);
+        title.setTextSize(17);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -107,23 +119,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         export.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff64e6ca));
         export.setTextColor(0xff102b29);
 
-        LinearLayout navigation = rail(root);
-        add(navigation, R.string.projects, this::projects);
-        add(navigation, R.string.open_photo, () -> pick(OPEN));
-        Button blankCanvas = add(navigation, R.string.blank, this::blank);
-        blankCanvas.setOnLongClickListener(view -> {
-            customBlank();
-            return true;
-        });
-        add(navigation, R.string.custom_canvas, this::customBlank);
-        add(navigation, R.string.collage, this::collage);
-        add(navigation, R.string.templates, this::templates);
-        add(navigation, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)));
-        add(navigation, R.string.quick_tools, () -> startActivity(new Intent(this, QuickActivity.class)));
-        add(navigation, R.string.backup, this::bundleMenu);
-        add(navigation, R.string.about, this::about);
-
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
+        editorStage = stage;
         LinearLayout.LayoutParams canvasSpace = new LinearLayout.LayoutParams(-1, 0, 1);
         canvasSpace.setMargins(0, dp(6), 0, dp(6));
         root.addView(stage, canvasSpace);
@@ -144,14 +141,25 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         editorTools = new LinearLayout(this);
         editorTools.setOrientation(LinearLayout.VERTICAL);
         root.addView(editorTools);
-        LinearLayout navigationTools = rail(editorTools);
+        LinearLayout navigationTools = new LinearLayout(this);
+        editorTools.addView(navigationTools, new LinearLayout.LayoutParams(-1, -2));
         undoButton = add(navigationTools, R.string.undo, () -> history(undo, redo));
         redoButton = add(navigationTools, R.string.redo, () -> history(redo, undo));
         add(navigationTools, R.string.layers, this::layers);
-        categories[0] = add(navigationTools, R.string.canvas_tools, () -> showTools(0));
-        categories[1] = add(navigationTools, R.string.photo_tools, () -> showTools(1));
-        categories[2] = add(navigationTools, R.string.design_tools, () -> showTools(2));
+
+        for (int i = 0; i < navigationTools.getChildCount(); i++) {
+            equalWidth((Button) navigationTools.getChildAt(i));
+        }
+        LinearLayout groupBar = new LinearLayout(this);
+        editorTools.addView(groupBar, new LinearLayout.LayoutParams(-1, -2));
+        categories[0] = add(groupBar, R.string.canvas_tools, () -> showTools(0));
+        categories[1] = add(groupBar, R.string.photo_tools, () -> showTools(1));
+        categories[2] = add(groupBar, R.string.design_tools, () -> showTools(2));
+        for (Button category : categories) equalWidth(category);
         tools = rail(editorTools);
+        homePage = createHome();
+        root.addView(homePage, new LinearLayout.LayoutParams(-1, 0, 1));
+        homeShowing = state != null && state.getBoolean("homeShowing");
         canvasGrid = state != null && state.getBoolean("canvasGrid");
         canvas.setGrid(canvasGrid);
         showTools(state == null ? 0 : state.getInt("toolGroup", 0));
@@ -167,6 +175,95 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             restoring = true;
             open(recent);
         }
+    }
+
+    private View createHome() {
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(8), dp(16), dp(8), dp(24));
+        scroll.addView(content, new android.widget.ScrollView.LayoutParams(-1, -2));
+        TextView brand = new TextView(this);
+        brand.setText(R.string.app_name);
+        brand.setTextColor(0xfff7f7fc);
+        brand.setTextSize(30);
+        brand.setTypeface(null, android.graphics.Typeface.BOLD);
+        content.addView(brand);
+        homeStatus = new TextView(this);
+        homeStatus.setText(R.string.local);
+        homeStatus.setTextColor(0xffa7aabb);
+        homeStatus.setTextSize(14);
+        content.addView(homeStatus);
+        Button hero = add(content, R.string.open_photo, () -> pick(OPEN));
+        hero.setTextSize(20);
+        hero.setTypeface(null, android.graphics.Typeface.BOLD);
+        hero.setTextColor(0xff161321);
+        hero.setBackground(cardBackground(0xffb6a1ff));
+        hero.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("photo", dp(36), 0xff161321), null, null);
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(138));
+        heroParams.setMargins(0, dp(24), 0, dp(12));
+        hero.setLayoutParams(heroParams);
+        resumeButton = add(content, R.string.canvas, () -> {
+            if (scene != null) { homeShowing = false; updatePage(); }
+        });
+        resumeButton.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        homeRow(content, R.string.blank, this::blank, R.string.custom_canvas, this::customBlank);
+        homeRow(content, R.string.collage, this::collage, R.string.templates, this::templates);
+        homeRow(content, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)),
+                R.string.quick_tools, () -> startActivity(new Intent(this, QuickActivity.class)));
+        homeRow(content, R.string.projects, this::projects, R.string.backup, this::bundleMenu);
+        Button about = add(content, R.string.about, this::about);
+        about.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+        return scroll;
+    }
+
+    private void homeRow(LinearLayout parent, int left, Runnable leftAction, int right, Runnable rightAction) {
+        LinearLayout row = new LinearLayout(this);
+        parent.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        for (Button button : new Button[]{add(row, left, leftAction), add(row, right, rightAction)}) {
+            equalWidth(button);
+            button.setMinHeight(dp(96));
+            button.setPadding(dp(8), dp(12), dp(8), dp(12));
+            button.setTextSize(14);
+            button.setGravity(android.view.Gravity.CENTER);
+        }
+    }
+
+    private void equalWidth(Button button) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1);
+        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+        button.setLayoutParams(params);
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(dp(4), dp(7), dp(4), dp(7));
+        button.setMaxLines(2);
+    }
+
+    private android.graphics.drawable.Drawable cardBackground(int color) {
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(color);
+        bg.setCornerRadius(dp(18));
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33ffffff), bg, null);
+    }
+
+    private void goHome() {
+        if (busy) { toast(R.string.working); return; }
+        closePanel();
+        homeShowing = true;
+        updatePage();
+    }
+
+    private void updatePage() {
+        boolean editing = scene != null && !homeShowing;
+        editorHeader.setVisibility(editing ? View.VISIBLE : View.GONE);
+        editorStage.setVisibility(editing ? View.VISIBLE : View.GONE);
+        panel.setVisibility(editing ? View.VISIBLE : View.GONE);
+        editorTools.setVisibility(editing ? View.VISIBLE : View.GONE);
+        homePage.setVisibility(editing ? View.GONE : View.VISIBLE);
+        resumeButton.setVisibility(scene == null ? View.GONE : View.VISIBLE);
     }
 
     private int toolGroup;
@@ -233,6 +330,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         super.onSaveInstanceState(state);
         state.putString("mime", exportMime);
         state.putInt("toolGroup", toolGroup);
+        state.putBoolean("homeShowing", homeShowing);
         state.putBoolean("canvasGrid", canvasGrid);
         state.putInt("outputWidth", outputWidth);
         state.putInt("outputHeight", outputHeight);
@@ -240,8 +338,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     @Override public void onBackPressed() {
-        if (panel.getChildCount() > 0 || drawing || comparing) closePanel();
-        else super.onBackPressed();
+        if (busy) { toast(R.string.working); return; }
+        if (!homeShowing && scene != null) {
+            if (panel.getChildCount() > 0 || drawing || comparing) closePanel();
+            else goHome();
+        } else super.onBackPressed();
     }
 
     private int dp(int size) {
@@ -250,6 +351,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private LinearLayout rail(LinearLayout parent) {
         HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(true);
+        scroll.setFillViewport(false);
         LinearLayout row = new LinearLayout(this);
         scroll.addView(row);
         parent.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
@@ -261,20 +364,110 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         button.setText(label);
         button.setAllCaps(false);
         button.setMinHeight(dp(48));
-        button.setPadding(dp(12), dp(6), dp(12), dp(6));
+        button.setMinWidth(dp(60));
+        button.setTextSize(12);
+        button.setGravity(android.view.Gravity.CENTER);
+        button.setPadding(dp(10), dp(7), dp(10), dp(7));
+        String icon = iconFor(label);
+        if (icon != null) {
+            button.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon(icon, dp(24)), null, null);
+            button.setCompoundDrawablePadding(dp(4));
+        }
         int[][] states = {{-android.R.attr.state_enabled}, {android.R.attr.state_selected}, {}};
-        int[] colors = {0xff657083, 0xff64e6ca, 0xffeef7f6};
+        int[] colors = {0xff657083, 0xffc5b4ff, 0xffeef0f8};
         button.setTextColor(new android.content.res.ColorStateList(states, colors));
         android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
         background.setCornerRadius(dp(12));
-        background.setColor(0xff243244);
+        background.setColor(0xff20232e);
         button.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x3364e6ca), background, null));
+                android.content.res.ColorStateList.valueOf(0x33b6a1ff), background, null));
         button.setOnClickListener(view -> action.run());
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
         params.setMargins(dp(2), dp(2), dp(2), dp(2));
         row.addView(button, params);
         return button;
+    }
+
+
+    private String iconFor(int label) {
+        if (label == R.string.open_photo || label == R.string.add_photo || label == R.string.photo_tools) return "photo";
+        if (label == R.string.blank || label == R.string.custom_canvas || label == R.string.canvas || label == R.string.canvas_tools || label == R.string.fit) return "frame";
+        if (label == R.string.collage || label == R.string.templates || label == R.string.grid_snap) return "grid";
+        if (label == R.string.video_studio) return "video";
+        if (label == R.string.quick_tools || label == R.string.design_tools || label == R.string.filters) return "spark";
+        if (label == R.string.projects || label == R.string.backup) return "folder";
+        if (label == R.string.about) return "info";
+        if (label == R.string.undo) return "undo";
+        if (label == R.string.redo) return "redo";
+        if (label == R.string.layers) return "layers";
+        if (label == R.string.crop) return "crop";
+        if (label == R.string.rotate || label == R.string.straighten) return "rotate";
+        if (label == R.string.flip || label == R.string.flip_vertical || label == R.string.compare) return "flip";
+        if (label == R.string.adjust || label == R.string.perspective || label == R.string.skew || label == R.string.align_layer) return "sliders";
+        if (label == R.string.text || label == R.string.typography) return "text";
+        if (label == R.string.draw) return "pen";
+        if (label == R.string.cutout || label == R.string.person_cutout || label == R.string.color_key) return "cut";
+        if (label == R.string.shapes || label == R.string.stickers || label == R.string.canvas_background || label == R.string.flatten) return "shapes";
+        return null;
+    }
+
+    private static final class StudioIcon extends android.graphics.drawable.Drawable {
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final String type;
+        private final int size;
+        StudioIcon(String type, int size) { this(type, size, 0xffe3dafa); }
+        StudioIcon(String type, int size, int color) {
+            this.type = type; this.size = size;
+            paint.setColor(color);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(1.7f);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+        }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) { paint.setColorFilter(filter); invalidateSelf(); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        private void path(android.graphics.Canvas c, float... xy) {
+            android.graphics.Path p = new android.graphics.Path();
+            p.moveTo(xy[0], xy[1]);
+            for (int i = 2; i < xy.length; i += 2) p.lineTo(xy[i], xy[i + 1]);
+            c.drawPath(p, paint);
+        }
+        @Override public void draw(android.graphics.Canvas c) {
+            c.save();
+            c.translate(getBounds().left, getBounds().top);
+            c.scale(getBounds().width()/24f, getBounds().height()/24f);
+            switch (type) {
+                case "back": path(c, 14,5,7,12,14,19); path(c,7,12,21,12); break;
+                case "photo":
+                    c.drawRoundRect(3,4,21,20,2,2,paint); c.drawCircle(8,9,1.7f,paint);
+                    path(c,4,18,10,12,14,16,17,13,21,17); break;
+                case "frame": c.drawRoundRect(4,4,20,20,2,2,paint); path(c,8,12,16,12);path(c,12,8,12,16);break;
+                case "grid": c.drawRoundRect(3,3,21,21,2,2,paint);path(c,12,3,12,21);path(c,3,12,21,12);break;
+                case "video": c.drawRoundRect(3,5,21,19,2,2,paint);path(c,10,9,16,12,10,15,10,9);break;
+                case "spark": path(c,12,2,14,9,21,12,14,15,12,22,10,15,3,12,10,9,12,2);break;
+                case "folder": path(c,3,7,3,19,21,19,21,8,12,8,9,5,3,5,3,7);break;
+                case "undo": case "redo":
+                    if ("redo".equals(type)) { c.translate(24,0); c.scale(-1,1); }
+                    path(c,8,5,3,10,8,15);c.drawArc(3,10,21,22,-90,150,false,paint);break;
+                case "layers":
+                    path(c,12,3,22,9,12,15,2,9,12,3);path(c,2,13,12,19,22,13);path(c,2,17,12,23,22,17);break;
+                case "crop":path(c,6,2,6,18,22,18);path(c,2,6,18,6,18,22);break;
+                case "rotate":c.drawArc(4,4,20,20,-80,285,false,paint);path(c,17,3,21,4,20,9);break;
+                case "flip":path(c,12,3,12,21);path(c,9,5,3,18,9,18,9,5);path(c,15,5,21,18,15,18,15,5);break;
+                case "sliders":
+                    path(c,3,6,21,6);path(c,3,12,21,12);path(c,3,18,21,18);
+                    c.drawCircle(8,6,2,paint);c.drawCircle(16,12,2,paint);c.drawCircle(10,18,2,paint);break;
+                case "text":path(c,4,5,20,5);path(c,12,5,12,20);path(c,8,20,16,20);break;
+                case "pen":path(c,4,20,5,14,16,3,21,8,10,19,4,20);path(c,13,6,18,11);break;
+                case "cut": c.drawCircle(6,6,3,paint);c.drawCircle(6,18,3,paint);path(c,8,8,21,21);path(c,8,16,21,3);break;
+                case "shapes":c.drawRect(3,3,11,11,paint);c.drawCircle(16,16,5,paint);break;
+                default: c.drawCircle(12,12,9,paint);path(c,12,10,12,17);c.drawCircle(12,7,.5f,paint);break;
+            }
+            c.restore();
+        }
     }
 
     private void toast(int label) {
@@ -749,6 +942,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void install(Loaded loaded) {
         closePanel();
+        if (!restoring) homeShowing = false;
         project = loaded.project;
         scene = loaded.scene;
         previews.evictAll();
@@ -765,7 +959,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void applyScene() {
-        editorTools.setVisibility(scene == null ? View.GONE : View.VISIBLE);
+        updatePage();
         title.setText(scene == null ? getString(R.string.app_name) : scene.data.optString("title"));
         empty.setVisibility(scene == null ? View.VISIBLE : View.GONE);
         undoButton.setEnabled(!undo.isEmpty());
@@ -775,6 +969,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void refreshStatus() {
+        if (homeStatus != null) homeStatus.setText(busy ? R.string.working : R.string.local);
         if (busy) status.setText(R.string.working);
         else if (saveFailed) status.setText(R.string.save_failed);
         else if (scene == null) status.setText(R.string.local);
