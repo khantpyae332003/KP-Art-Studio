@@ -235,4 +235,7 @@
     <string name="pdf_failed">သိမ်း၍ မရပါ။ ဖိုင် သို့မဟုတ် စာမျက်နှာ နံပါတ်ကို စစ်ပါ။</string>
     <string name="perspective">ရှုထောင့် ပြောင်းရန်</string>
     <string name="skew">အလျားလိုက် စောင်းရန်</string>
+    <string name="about">အကြောင်း</string>
+    <string name="licenses">Open-source လိုင်စင်များ</string>
+    <string name="about_editor">သင့်ပရောဂျက်နှင့် တည်းဖြတ်မှုများကို ဤစက်တွင် သိမ်းထားသည်။ လူပုံ ဖြတ်ထုတ်သည့် မော်ဒယ်ကို လိုမှ ထည့်နိုင်သည်။ Build ပြောင်းမီ ပရောဂျက်များ အရန်သိမ်းပါ။</string>
 </resources>

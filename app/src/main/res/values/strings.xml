@@ -235,4 +235,7 @@
     <string name="pdf_failed">Could not save. Check the file or page number.</string>
     <string name="perspective">Perspective</string>
     <string name="skew">Horizontal skew</string>
+    <string name="about">About</string>
+    <string name="licenses">Open-source licenses</string>
+    <string name="about_editor">Your projects and edits stay on this device. The person cutout model is optional. Back up editable projects before changing builds.</string>
 </resources>

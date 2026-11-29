@@ -121,6 +121,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(navigation, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)));
         add(navigation, R.string.quick_tools, () -> startActivity(new Intent(this, QuickActivity.class)));
         add(navigation, R.string.backup, this::bundleMenu);
+        add(navigation, R.string.about, this::about);
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
         LinearLayout.LayoutParams canvasSpace = new LinearLayout.LayoutParams(-1, 0, 1);
@@ -1615,6 +1616,29 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             Scene.put(layer, "flip", !layer.optBoolean("flip"));
         }
         commit(next, selected);
+    }
+
+    private void about() {
+        new AlertDialog.Builder(this).setTitle(R.string.app_name).setMessage(R.string.about_editor)
+                .setNeutralButton(R.string.licenses, (dialog, index) -> licenseMenu())
+                .setPositiveButton(R.string.done, null).show();
+    }
+
+    private void licenseMenu() {
+        String[] names = {"KP Art Studio · GPL-3.0", "ONNX Runtime · MIT", "ONNX Runtime · Notices"};
+        String[] assets = {"KP-Art-Studio-LICENSE.txt", "onnxruntime-LICENSE.txt", "onnxruntime-ThirdPartyNotices.txt"};
+        new AlertDialog.Builder(this).setTitle(R.string.licenses).setItems(names, (dialog, index) -> {
+            runJob(() -> {
+                try (InputStream input = getAssets().open("licenses/" + assets[index]);
+                     java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                    return new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }, license -> new AlertDialog.Builder(this).setTitle(names[index]).setMessage(license)
+                    .setPositiveButton(R.string.done, null).show());
+        }).show();
     }
 
     private void bundleMenu() {

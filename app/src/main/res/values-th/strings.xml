@@ -235,4 +235,7 @@
     <string name="pdf_failed">บันทึกไม่สำเร็จ ตรวจสอบไฟล์หรือหมายเลขหน้า</string>
     <string name="perspective">ปรับมุมมอง</string>
     <string name="skew">เอียงแนวนอน</string>
+    <string name="about">เกี่ยวกับ</string>
+    <string name="licenses">สัญญาอนุญาตโอเพนซอร์ส</string>
+    <string name="about_editor">โปรเจกต์และการแก้ไขอยู่บนอุปกรณ์นี้ โมเดลตัดภาพบุคคลเป็นตัวเลือก สำรองโปรเจกต์ก่อนเปลี่ยนบิลด์</string>
 </resources>
