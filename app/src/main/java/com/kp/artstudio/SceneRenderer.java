@@ -130,8 +130,6 @@ final class SceneRenderer {
         Bitmap output = Bitmap.createBitmap(scene.width(), scene.height(), Bitmap.Config.ARGB_8888);
         try {
             Canvas canvas = new Canvas(output);
-            canvas.drawColor(opaque ? Color.WHITE : Color.TRANSPARENT);
-            canvas.saveLayer(0, 0, scene.width(), scene.height(), null);
             for (int i = 0; i < scene.layers().length(); i++) {
                 JSONObject layer = scene.layer(i);
                 if (layer.optBoolean("hidden")) continue;
@@ -151,7 +149,7 @@ final class SceneRenderer {
                     draw(canvas, single, java.util.Collections.emptyMap());
                 }
             }
-            canvas.restore();
+            if (opaque) canvas.drawColor(Color.WHITE, PorterDuff.Mode.DST_OVER);
             return output;
         } catch (IOException | RuntimeException | OutOfMemoryError error) {
             output.recycle();

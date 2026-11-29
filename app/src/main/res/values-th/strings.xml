@@ -69,4 +69,8 @@
     <string name="duplicate">ทำสำเนาเลเยอร์</string>
     <string name="contrast">คอนทราสต์</string>
     <string name="saturation">ความอิ่มสี</string>
+    <string name="backup">สำรองโปรเจกต์</string>
+    <string name="import_project">นำเข้าโปรเจกต์ที่แก้ไขได้</string>
+    <string name="export_project">ส่งออกโปรเจกต์ที่แก้ไขได้</string>
+    <string name="project_exported">ส่งออกโปรเจกต์ที่แก้ไขได้แล้ว</string>
 </resources>

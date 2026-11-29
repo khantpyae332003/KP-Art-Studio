@@ -20,8 +20,9 @@ import java.util.UUID;
 
 final class ProjectStore {
     static final int MAX_EDGE = 4096;
-    private static final long MAX_ASSET_BYTES = 64L * 1024 * 1024;
-    private static final long MAX_MANIFEST_BYTES = 8L * 1024 * 1024;
+    static final int MAX_LAYERS = 32;
+    static final long MAX_ASSET_BYTES = 64L * 1024 * 1024;
+    static final long MAX_MANIFEST_BYTES = 8L * 1024 * 1024;
     private final File root;
 
     ProjectStore(File files) {
@@ -34,13 +35,31 @@ final class ProjectStore {
         return directory;
     }
 
+    File stage() throws IOException {
+        File directory = new File(root, ".incoming-" + UUID.randomUUID());
+        if (!directory.mkdirs()) throw new IOException("Bundle directory");
+        return directory;
+    }
+
+    File publish(File stage) throws IOException {
+        File directory = new File(root, UUID.randomUUID().toString());
+        if (!stage.renameTo(directory)) throw new IOException("Could not publish project");
+        return directory;
+    }
+
+    void discardStage(File stage) {
+        File[] files = stage.listFiles();
+        if (files != null) for (File file : files) file.delete();
+        stage.delete();
+    }
+
     File find(String id) {
         return id != null && id.matches("[0-9a-f-]{36}") ? new File(root, id) : null;
     }
 
     File[] list() {
-        File[] projects = root.listFiles(file -> new File(file, "scene.json").isFile()
-                || new File(file, "scene.json.bak").isFile());
+        File[] projects = root.listFiles(file -> !file.getName().startsWith(".")
+                && (new File(file, "scene.json").isFile() || new File(file, "scene.json.bak").isFile()));
         if (projects == null) return new File[0];
         Arrays.sort(projects, Comparator.comparingLong(ProjectStore::modified).reversed());
         return projects;
@@ -63,11 +82,7 @@ final class ProjectStore {
                 bytes.write(buffer, 0, count);
             }
             Scene scene = new Scene(new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8)));
-            if (scene.data.optInt("schema") != 1 || scene.layers() == null
-                    || scene.width() < 1 || scene.height() < 1
-                    || scene.width() > MAX_EDGE || scene.height() > MAX_EDGE) {
-                throw new IOException("Invalid project manifest");
-            }
+            ProjectBundle.validate(scene);
             return scene;
         }
     }
@@ -119,6 +134,9 @@ final class ProjectStore {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(image), (decoder, info, source) -> {
                 int width = info.getSize().getWidth();
                 int height = info.getSize().getHeight();
+                if ((long) width * height > 120_000_000) {
+                    throw new IllegalArgumentException("Image exceeds pixel limit");
+                }
                 if (dimensions != null) {
                     dimensions[0] = width;
                     dimensions[1] = height;
@@ -133,7 +151,10 @@ final class ProjectStore {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(image.getPath(), options);
-        if (options.outWidth < 1 || options.outHeight < 1) throw new IOException("Invalid image");
+        if (options.outWidth < 1 || options.outHeight < 1
+                || (long) options.outWidth * options.outHeight > 120_000_000) {
+            throw new IOException("Invalid image dimensions");
+        }
         if (dimensions != null) {
             dimensions[0] = options.outWidth;
             dimensions[1] = options.outHeight;
@@ -149,8 +170,12 @@ final class ProjectStore {
         return bitmap;
     }
 
+    static boolean assetName(String name) {
+        return name.matches("[0-9a-f-]{36}\\.image");
+    }
+
     static File asset(File directory, String name) throws IOException {
-        if (!name.matches("[0-9a-f-]{36}\\.image")) throw new IOException("Invalid asset ID");
+        if (!assetName(name)) throw new IOException("Invalid asset ID");
         return new File(directory, name);
     }
 }

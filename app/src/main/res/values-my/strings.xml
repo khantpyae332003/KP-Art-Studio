@@ -69,4 +69,8 @@
     <string name="duplicate">အလွှာပုံတူပွားရန်</string>
     <string name="contrast">အလင်းအမှောင် ကွာဟမှု</string>
     <string name="saturation">အရောင်ပြည့်ဝမှု</string>
+    <string name="backup">ပရောဂျက် အရန်သိမ်းရန်</string>
+    <string name="import_project">တည်းဖြတ်နိုင်သော ပရောဂျက် သွင်းရန်</string>
+    <string name="export_project">တည်းဖြတ်နိုင်သော ပရောဂျက် ထုတ်ရန်</string>
+    <string name="project_exported">တည်းဖြတ်နိုင်သော ပရောဂျက် ထုတ်ပြီးပါပြီ</string>
 </resources>

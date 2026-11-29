@@ -35,8 +35,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.function.Consumer;
 
 public final class MainActivity extends Activity implements EditorCanvas.Listener {
-    private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12;
-    private static final int MAX_LAYERS = 32;
+    private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
+            BACKUP_PROJECT = 14;
     private static final int MAX_HISTORY = 100;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
@@ -57,7 +57,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private int selected = -1;
     private int revision;
     private boolean busy, drawing, comparing, saveFailed;
-    private Uri pendingExport;
+    private Runnable afterRestore;
+    private boolean restoring;
     private String exportMime = "image/png";
 
     @Override public void onCreate(Bundle state) {
@@ -91,6 +92,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(navigation, R.string.open_photo, () -> pick(OPEN));
         add(navigation, R.string.blank, this::blank);
         add(navigation, R.string.export, this::exportMenu);
+        add(navigation, R.string.backup, this::bundleMenu);
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -125,7 +127,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         applyScene();
         if (state != null) exportMime = state.getString("mime", "image/png");
         File recent = store.find(getPreferences(MODE_PRIVATE).getString("project", null));
-        if (recent != null) open(recent);
+        if (recent != null) {
+            restoring = true;
+            open(recent);
+        }
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -199,22 +204,33 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         super.onActivityResult(request, result, data);
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
-        if (request == EXPORT) {
-            if (scene != null) exportImage(uri);
-            else if (busy) pendingExport = uri;
-        } else if (request == OPEN || request == ADD_IMAGE) {
-            if (request == ADD_IMAGE && scene == null) {
-                File recent = store.find(getPreferences(MODE_PRIVATE).getString("project", null));
-                if (recent != null) {
-                    runJob(() -> loadProject(recent), loaded -> {
-                        install(loaded);
-                        importPhoto(uri, true);
-                    });
+        if (restoring) afterRestore = () -> handlePicker(request, uri);
+        else handlePicker(request, uri);
+    }
+
+    private void handlePicker(int request, Uri uri) {
+        if (request == IMPORT_PROJECT) {
+            runJob(() -> {
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    if (input == null) throw new IOException("Missing project bundle");
+                    return loadProject(ProjectBundle.read(store, input));
                 }
-            } else {
-                importPhoto(uri, request == ADD_IMAGE);
-            }
+            }, this::install);
+        } else if (request == BACKUP_PROJECT && scene != null) {
+            exportBundle(uri);
+        } else if (request == EXPORT && scene != null) {
+            exportImage(uri);
+        } else if (request == OPEN || request == ADD_IMAGE) {
+            importPhoto(uri, request == ADD_IMAGE);
         }
+    }
+
+    private void finishRestore() {
+        if (!restoring) return;
+        restoring = false;
+        Runnable deferred = afterRestore;
+        afterRestore = null;
+        if (deferred != null) deferred.run();
     }
 
     private interface Job<T> { T run() throws Exception; }
@@ -229,12 +245,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     if (isDestroyed() || isFinishing()) return;
                     busy = false;
                     complete.accept(result);
+                    finishRestore();
                     refreshStatus();
                 });
             } catch (Exception | OutOfMemoryError error) {
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing()) return;
                     busy = false;
+                    finishRestore();
                     refreshStatus();
                     toast(R.string.failed);
                 });
@@ -255,7 +273,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void importPhoto(Uri uri, boolean addLayer) {
-        if (addLayer && (scene == null || scene.layers().length() >= MAX_LAYERS)) {
+        if (addLayer && (scene == null || scene.layers().length() >= ProjectStore.MAX_LAYERS)) {
             toast(R.string.layer_limit);
             return;
         }
@@ -386,11 +404,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         canvas.reset();
         applyScene();
         getPreferences(MODE_PRIVATE).edit().putString("project", project.getName()).apply();
-        if (pendingExport != null) {
-            Uri destination = pendingExport;
-            pendingExport = null;
-            exportImage(destination);
-        }
+
     }
 
     private void applyScene() {
@@ -509,7 +523,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void addText() {
         if (!ready()) return;
         closePanel();
-        if (scene.layers().length() >= MAX_LAYERS) {
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
             toast(R.string.layer_limit);
             return;
         }
@@ -558,14 +572,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     @Override public void move(float x, float y) {
         if (panel.getChildCount() > 0 || !active(null)) return;
         change(layer -> {
-            Scene.put(layer, "x", Scene.value(layer, "x", 0) + x);
-            Scene.put(layer, "y", Scene.value(layer, "y", 0) + y);
+            Scene.put(layer, "x", Math.max(-30000, Math.min(30000, Scene.value(layer, "x", 0) + x)));
+            Scene.put(layer, "y", Math.max(-30000, Math.min(30000, Scene.value(layer, "y", 0) + y)));
         });
     }
 
     @Override public void stroke(JSONArray points) {
         if (!drawing || !ready()) return;
-        if (scene.layers().length() >= MAX_LAYERS) {
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
             toast(R.string.layer_limit);
             return;
         }
@@ -627,7 +641,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void duplicateLayer() {
-        if (scene.layers().length() >= MAX_LAYERS) {
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
             toast(R.string.layer_limit);
             return;
         }
@@ -657,7 +671,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     Scene.put(layer, "w", width);
                     Scene.put(layer, "h", height);
                     if ("text".equals(layer.optString("type"))) {
-                        Scene.put(layer, "fontSize", Math.max(1, Scene.value(layer, "fontSize", 32) * width / bounds.width()));
+                        Scene.put(layer, "fontSize", Math.max(1, Math.min(8192, Scene.value(layer, "fontSize", 32) * width / bounds.width())));
                     }
                 })).show();
     }
@@ -795,6 +809,33 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             Scene.put(layer, "flip", !layer.optBoolean("flip"));
         }
         commit(next, selected);
+    }
+
+    private void bundleMenu() {
+        if (busy) return;
+        new AlertDialog.Builder(this).setTitle(R.string.backup)
+                .setItems(scene == null ? labels(R.string.import_project)
+                                : labels(R.string.import_project, R.string.export_project),
+                        (dialog, index) -> {
+                            boolean export = index == 1;
+                            Intent intent = new Intent(export ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+                            intent.addCategory(Intent.CATEGORY_OPENABLE);
+                            intent.setType(export ? "application/zip" : "*/*");
+                            if (export) intent.putExtra(Intent.EXTRA_TITLE, "KP-Project-" + System.currentTimeMillis() + ".zip");
+                            startActivityForResult(intent, export ? BACKUP_PROJECT : IMPORT_PROJECT);
+                        }).show();
+    }
+
+    private void exportBundle(Uri uri) {
+        File folder = project;
+        Scene snapshot = scene;
+        runJob(() -> {
+            try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
+                if (output == null) throw new IOException("Project export");
+                ProjectBundle.write(folder, snapshot, output);
+            }
+            return null;
+        }, unused -> toast(R.string.project_exported));
     }
 
     private void exportMenu() {

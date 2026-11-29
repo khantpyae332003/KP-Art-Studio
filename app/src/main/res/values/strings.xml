@@ -69,4 +69,8 @@
     <string name="duplicate">Duplicate layer</string>
     <string name="contrast">Contrast</string>
     <string name="saturation">Saturation</string>
+    <string name="backup">Project backup</string>
+    <string name="import_project">Import editable project</string>
+    <string name="export_project">Export editable project</string>
+    <string name="project_exported">Editable project exported</string>
 </resources>

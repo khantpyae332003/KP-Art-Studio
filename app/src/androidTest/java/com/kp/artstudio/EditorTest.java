@@ -77,6 +77,37 @@ public class EditorTest {
         }
     }
 
+    @Test public void editableBundleRoundTripsAndRejectsParentPaths() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File directory = store.create();
+        Scene scene = Scene.create("Bundle", 12, 12);
+        File asset = asset(store, directory, Color.GREEN);
+        JSONObject layer = Scene.layer("image", "Photo", 0, 0, 12, 12);
+        Scene.put(layer, "asset", asset.getName());
+        scene.layers().put(layer);
+        ByteArrayOutputStream encoded = new ByteArrayOutputStream();
+        ProjectBundle.write(directory, scene, encoded);
+        File restored = ProjectBundle.read(store, new ByteArrayInputStream(encoded.toByteArray()));
+        Scene reopened = store.load(restored);
+        assertEquals(layer.optString("id"), reopened.layer(0).optString("id"));
+        Bitmap rendered = SceneRenderer.render(restored, reopened, false);
+        assertEquals(Color.GREEN, rendered.getPixel(4, 4));
+        rendered.recycle();
+
+        ByteArrayOutputStream malformed = new ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(malformed)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("../fixture.image"));
+            zip.write(1);
+            zip.closeEntry();
+        }
+        int visible = store.list().length;
+        assertThrows(java.io.IOException.class, () ->
+                ProjectBundle.read(store, new ByteArrayInputStream(malformed.toByteArray())));
+        assertEquals(visible, store.list().length);
+        assertFalse(new File(restored.getParentFile(), "fixture.image").exists());
+    }
+
     @Test public void createBlankAndReopenFromActivity() throws Exception {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
