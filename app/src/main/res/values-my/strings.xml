@@ -251,4 +251,13 @@
     <string name="g2_import_preset">Preset JSON ထည့်သွင်းရန်</string>
     <string name="g2_export_preset">Preset JSON ထုတ်ယူရန်</string>
     <string name="g2_invalid_preset">Preset JSON မမှန်ကန်ပါ</string>
+    <string name="g2_letter_spacing">စာလုံး အကွာအဝေး</string>
+    <string name="g2_text_outline">စာသား အနားသတ်အထူ</string>
+    <string name="g2_text_outline_color">အနားသတ် အရောင်</string>
+    <string name="g2_text_bg">နောက်ခံအကွက် အရောင်</string>
+    <string name="g2_text_bg_clear">နောက်ခံအကွက် ဖယ်ရန်</string>
+    <string name="g2_pencil">ခဲတံ</string>
+    <string name="g2_ink">မင်</string>
+    <string name="g2_airbrush">လေမှုတ်စုတ်တံ</string>
+    <string name="g2_neon_brush">နီယွန်အလင်း</string>
 </resources>

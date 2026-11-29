@@ -251,4 +251,13 @@
     <string name="g2_import_preset">นำเข้า Preset JSON</string>
     <string name="g2_export_preset">ส่งออก Preset JSON</string>
     <string name="g2_invalid_preset">Preset JSON ไม่ถูกต้อง</string>
+    <string name="g2_letter_spacing">ระยะห่างตัวอักษร</string>
+    <string name="g2_text_outline">ความหนาเส้นขอบข้อความ</string>
+    <string name="g2_text_outline_color">สีเส้นขอบ</string>
+    <string name="g2_text_bg">สีพื้นหลังข้อความ</string>
+    <string name="g2_text_bg_clear">ล้างพื้นหลังข้อความ</string>
+    <string name="g2_pencil">ดินสอ</string>
+    <string name="g2_ink">หมึก</string>
+    <string name="g2_airbrush">แอร์บรัช</string>
+    <string name="g2_neon_brush">นีออนเรืองแสง</string>
 </resources>
