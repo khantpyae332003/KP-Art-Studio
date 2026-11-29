@@ -118,6 +118,7 @@ final class ProjectBundle {
                     String asset = layer.optString("asset");
                     if (!ProjectStore.assetName(asset)) throw new IOException("Invalid image asset");
                     assets.add(asset);
+                    PhotoMask.validate(layer.optJSONArray("mask"));
                     number(layer, "brightness", 0, -100, 100);
                     number(layer, "contrast", 1, 0, 2);
                     number(layer, "saturation", 1, 0, 2);

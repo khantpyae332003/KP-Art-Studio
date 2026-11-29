@@ -73,4 +73,9 @@
     <string name="import_project">တည်းဖြတ်နိုင်သော ပရောဂျက် သွင်းရန်</string>
     <string name="export_project">တည်းဖြတ်နိုင်သော ပရောဂျက် ထုတ်ရန်</string>
     <string name="project_exported">တည်းဖြတ်နိုင်သော ပရောဂျက် ထုတ်ပြီးပါပြီ</string>
+    <string name="cutout">နောက်ခံ ဖြတ်ထုတ်ရန်</string>
+    <string name="erase_mask">ဧရိယာ ဖျက်ရန်</string>
+    <string name="restore_mask">ဧရိယာ ပြန်ဖော်ရန်</string>
+    <string name="clear_mask">ဖြတ်ထုတ်မှု မူလအတိုင်းထားရန်</string>
+    <string name="mask_limit">ဖြတ်ထုတ်ရန် မျဉ်းအရေအတွက် ပြည့်သွားပါပြီ</string>
 </resources>

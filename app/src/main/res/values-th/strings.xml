@@ -73,4 +73,9 @@
     <string name="import_project">นำเข้าโปรเจกต์ที่แก้ไขได้</string>
     <string name="export_project">ส่งออกโปรเจกต์ที่แก้ไขได้</string>
     <string name="project_exported">ส่งออกโปรเจกต์ที่แก้ไขได้แล้ว</string>
+    <string name="cutout">ตัดพื้นหลัง</string>
+    <string name="erase_mask">ลบพื้นที่</string>
+    <string name="restore_mask">คืนพื้นที่</string>
+    <string name="clear_mask">รีเซ็ตการตัด</string>
+    <string name="mask_limit">จำนวนเส้นตัดถึงขีดจำกัดแล้ว</string>
 </resources>

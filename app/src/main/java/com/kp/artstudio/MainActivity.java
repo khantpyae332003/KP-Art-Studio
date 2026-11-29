@@ -56,7 +56,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private Button undoButton, redoButton;
     private int selected = -1;
     private int revision;
-    private boolean busy, drawing, comparing, saveFailed;
+    private boolean busy, drawing, comparing, saveFailed, masking, restoringMask;
     private Runnable afterRestore;
     private boolean restoring;
     private String exportMime = "image/png";
@@ -79,23 +79,37 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             });
             root.requestApplyInsets();
         }
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        root.addView(header);
+        LinearLayout projectLabel = new LinearLayout(this);
+        projectLabel.setOrientation(LinearLayout.VERTICAL);
+        projectLabel.setPadding(dp(4), 0, dp(8), 0);
+        header.addView(projectLabel, new LinearLayout.LayoutParams(0, -2, 1));
         title = new TextView(this);
-        title.setTextSize(24);
+        title.setTextSize(22);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setTextColor(0xfff3f6ff);
-        root.addView(title);
+        projectLabel.addView(title);
         status = new TextView(this);
         status.setTextColor(0xffa7c6ce);
-        root.addView(status);
+        projectLabel.addView(status);
+        Button export = add(header, R.string.export, this::exportMenu);
+        export.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff64e6ca));
+        export.setTextColor(0xff102b29);
 
         LinearLayout navigation = rail(root);
         add(navigation, R.string.projects, this::projects);
         add(navigation, R.string.open_photo, () -> pick(OPEN));
         add(navigation, R.string.blank, this::blank);
-        add(navigation, R.string.export, this::exportMenu);
         add(navigation, R.string.backup, this::bundleMenu);
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
-        root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
+        LinearLayout.LayoutParams canvasSpace = new LinearLayout.LayoutParams(-1, 0, 1);
+        canvasSpace.setMargins(0, dp(6), 0, dp(6));
+        root.addView(stage, canvasSpace);
         canvas = new EditorCanvas(this, this);
         canvas.setContentDescription(getText(R.string.canvas));
         stage.addView(canvas, new android.widget.FrameLayout.LayoutParams(-1, -1));
@@ -117,6 +131,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(tools, R.string.add_photo, () -> { if (ready()) pick(ADD_IMAGE); });
         add(tools, R.string.text, this::addText);
         add(tools, R.string.draw, this::drawMode);
+        add(tools, R.string.cutout, this::maskPanel);
         add(tools, R.string.adjust, this::adjust);
         add(tools, R.string.filters, this::filters);
         add(tools, R.string.crop, this::crop);
@@ -493,7 +508,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void closePanel() {
         panel.removeAllViews();
-        drawing = comparing = false;
+        drawing = comparing = masking = false;
         canvas.setDrawing(false);
         canvas.setCompare(false);
         canvas.show(scene, previews.snapshot(), selected);
@@ -577,7 +592,39 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         });
     }
 
+    private void maskPanel() {
+        if (!active("image") || scene.layer(selected).optBoolean("hidden")) return;
+        closePanel();
+        masking = true;
+        restoringMask = false;
+        canvas.setMasking(false);
+        LinearLayout row = rail(panel);
+        Button erase = add(row, R.string.erase_mask, () -> changeMaskMode(row, false));
+        add(row, R.string.restore_mask, () -> changeMaskMode(row, true));
+        erase.setEnabled(false);
+        add(row, R.string.clear_mask, () -> change(layer -> layer.remove("mask")));
+        add(row, R.string.done, this::closePanel);
+    }
+
+    private void changeMaskMode(LinearLayout row, boolean restore) {
+        restoringMask = restore;
+        canvas.setMasking(restore);
+        row.getChildAt(0).setEnabled(restore);
+        row.getChildAt(1).setEnabled(!restore);
+    }
+
     @Override public void stroke(JSONArray points) {
+        if (masking && active("image")) {
+            JSONArray mask = scene.layer(selected).optJSONArray("mask");
+            if (mask != null && mask.length() >= PhotoMask.MAX_STROKES) {
+                toast(R.string.mask_limit);
+                return;
+            }
+            Scene next = scene.copy();
+            PhotoMask.add(next, selected, points, restoringMask);
+            commit(next, selected);
+            return;
+        }
         if (!drawing || !ready()) return;
         if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
             toast(R.string.layer_limit);

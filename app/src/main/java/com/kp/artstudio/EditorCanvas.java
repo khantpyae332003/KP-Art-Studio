@@ -26,7 +26,7 @@ final class EditorCanvas extends View {
     private int selected = -1;
     private float zoom = 1;
     private float panX, panY, startX, startY, lastX, lastY, deltaX, deltaY;
-    private boolean multi, moving, drawing, compare;
+    private boolean multi, moving, drawing, compare, masking, restoringMask;
     private JSONArray points;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -63,7 +63,16 @@ final class EditorCanvas extends View {
         invalidate();
     }
 
-    void setDrawing(boolean value) { drawing = value; }
+    void setDrawing(boolean value) {
+        drawing = value;
+        masking = false;
+    }
+
+    void setMasking(boolean restore) {
+        drawing = masking = true;
+        restoringMask = restore;
+        invalidate();
+    }
     void setCompare(boolean value) { compare = value; invalidate(); }
 
     private float scale() {
@@ -121,7 +130,10 @@ final class EditorCanvas extends View {
                 Scene.put(layer, "x", Scene.value(layer, "x", 0) + deltaX);
                 Scene.put(layer, "y", Scene.value(layer, "y", 0) + deltaY);
             }
-            if (points != null) preview.layers().put(strokeLayer("", preview, points));
+            if (points != null) {
+                if (masking) PhotoMask.add(preview, selected, points, restoringMask);
+                else preview.layers().put(strokeLayer("", preview, points));
+            }
         }
         SceneRenderer.draw(canvas, preview, images);
         canvas.restore();
@@ -235,10 +247,15 @@ final class EditorCanvas extends View {
     }
 
     private void addPoint(float x, float y) {
-        if (points.length() >= 4096) return;
+        if (points.length() >= 1024) return;
+        double localX = (x - left()) / scale() / scene.width();
+        double localY = (y - top()) / scale() / scene.height();
+        int count = points.length();
+        if (count >= 2 && Math.hypot((localX - points.optDouble(count - 2)) * scene.width() * scale(),
+                (localY - points.optDouble(count - 1)) * scene.height() * scale()) < 2) return;
         try {
-            points.put((double) ((x - left()) / scale() / scene.width()));
-            points.put((double) ((y - top()) / scale() / scene.height()));
+            points.put(localX);
+            points.put(localY);
         } catch (org.json.JSONException error) {
             throw new IllegalArgumentException(error);
         }

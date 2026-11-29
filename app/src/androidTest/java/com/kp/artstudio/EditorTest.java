@@ -108,9 +108,34 @@ public class EditorTest {
         assertFalse(new File(restored.getParentFile(), "fixture.image").exists());
     }
 
+    @Test public void cutoutStrokesSurviveReopenAndRestorePixels() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File directory = store.create();
+        Scene scene = Scene.create("Mask", 80, 80);
+        JSONObject photo = Scene.layer("image", "Photo", 0, 0, 80, 80);
+        Scene.put(photo, "asset", asset(store, directory, Color.RED).getName());
+        scene.layers().put(photo);
+        org.json.JSONArray dab = new org.json.JSONArray("[0.50625,0.50625]");
+        PhotoMask.add(scene, 0, dab, false);
+        store.save(directory, scene);
+        Scene reopened = store.load(directory);
+        Bitmap cutout = SceneRenderer.render(directory, reopened, false);
+        assertEquals(Color.TRANSPARENT, cutout.getPixel(40, 40));
+        assertEquals(Color.RED, cutout.getPixel(10, 10));
+        cutout.recycle();
+
+        PhotoMask.add(reopened, 0, dab, true);
+        Bitmap restored = SceneRenderer.render(directory, reopened, false);
+        assertEquals(Color.RED, restored.getPixel(40, 40));
+        restored.recycle();
+    }
+
     @Test public void createBlankAndReopenFromActivity() throws Exception {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();
+        assertTrue(context.getSharedPreferences(MainActivity.class.getSimpleName(), Context.MODE_PRIVATE)
+                .edit().clear().commit());
         Intent launch = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = instrumentation.startActivitySync(launch);
         try {
@@ -185,12 +210,13 @@ public class EditorTest {
             Activity reopened = instrumentation.startActivitySync(launch);
             try {
                 awaitText(instrumentation, reopened, reopened.getString(R.string.dimensions, 21, 29));
-                Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
-                assertNotNull(screenshot);
-                try (java.io.OutputStream screenshotFile = context.openFileOutput("test-editor.png", Context.MODE_PRIVATE)) {
-                    assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, screenshotFile));
+                try (android.os.ParcelFileDescriptor command = instrumentation.getUiAutomation()
+                        .executeShellCommand("screencap -p /data/local/tmp/kp-editor.png");
+                     java.io.InputStream outputStream = new android.os.ParcelFileDescriptor.AutoCloseInputStream(command)) {
+                    while (outputStream.read() != -1) {
+                        // Wait for the shell command to finish.
+                    }
                 }
-                screenshot.recycle();
             } finally {
                 instrumentation.runOnMainSync(reopened::finish);
             }

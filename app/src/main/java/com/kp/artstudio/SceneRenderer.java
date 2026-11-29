@@ -70,14 +70,25 @@ final class SceneRenderer {
         float offset = Scene.value(layer, "brightness", 0) + 127.5f * (1 - contrast);
         filter.postConcat(new ColorMatrix(new float[]{
                 contrast,0,0,0,offset, 0,contrast,0,0,offset, 0,0,contrast,0,offset, 0,0,0,1,0}));
-        paint.setColorFilter(new ColorMatrixColorFilter(filter));
         String mode = layer.optString("blend");
         if (android.os.Build.VERSION.SDK_INT >= 29 && "multiply".equals(mode)) {
             paint.setBlendMode(BlendMode.MULTIPLY);
         } else if ("screen".equals(mode)) {
             paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
         }
-        canvas.drawBitmap(bitmap, null, bounds, paint);
+        org.json.JSONArray mask = layer.optJSONArray("mask");
+        Paint imagePaint = paint;
+        if (mask != null && mask.length() > 0) {
+            canvas.saveLayer(bounds, paint);
+            canvas.clipRect(bounds);
+            imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        }
+        imagePaint.setColorFilter(new ColorMatrixColorFilter(filter));
+        canvas.drawBitmap(bitmap, null, bounds, imagePaint);
+        if (mask != null && mask.length() > 0) {
+            PhotoMask.apply(canvas, bounds, mask);
+            canvas.restore();
+        }
         paint.setColorFilter(null);
         paint.setXfermode(null);
     }

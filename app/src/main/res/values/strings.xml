@@ -73,4 +73,9 @@
     <string name="import_project">Import editable project</string>
     <string name="export_project">Export editable project</string>
     <string name="project_exported">Editable project exported</string>
+    <string name="cutout">Cutout</string>
+    <string name="erase_mask">Erase area</string>
+    <string name="restore_mask">Restore area</string>
+    <string name="clear_mask">Reset cutout</string>
+    <string name="mask_limit">Cutout stroke limit reached</string>
 </resources>
