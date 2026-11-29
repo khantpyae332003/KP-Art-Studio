@@ -135,6 +135,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(tools, R.string.crop, this::crop);
         add(tools, R.string.rotate, () -> transform(true));
         add(tools, R.string.flip, () -> transform(false));
+        add(tools, R.string.flip_vertical, () -> {
+            if (!active(null)) return;
+            closePanel();
+            change(layer -> Scene.put(layer, "flipY", !layer.optBoolean("flipY")));
+        });
         add(tools, R.string.fit, canvas::reset);
         add(tools, R.string.compare, this::compare);
         applyScene();
@@ -584,6 +589,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         drawing = comparing = masking = false;
         canvas.setDrawing(false);
         canvas.setCompare(false);
+        canvas.setCrop(null);
         canvas.show(scene, previews.snapshot(), selected);
     }
 
@@ -663,6 +669,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             Scene.put(layer, "x", Math.max(-30000, Math.min(30000, Scene.value(layer, "x", 0) + x)));
             Scene.put(layer, "y", Math.max(-30000, Math.min(30000, Scene.value(layer, "y", 0) + y)));
         });
+    }
+
+    @Override public void resize(RectF bounds) {
+        if (panel.getChildCount() > 0 || !active(null)) return;
+        change(layer -> EditorCanvas.resizeLayer(layer, bounds));
     }
 
     private void maskPanel() {
@@ -887,15 +898,57 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         float[] ratios = {1, .8f, 16f / 9, 9f / 16};
         new AlertDialog.Builder(this).setTitle(R.string.crop)
                 .setItems(labels(R.string.ratio_square, R.string.ratio_portrait,
-                        R.string.ratio_wide, R.string.ratio_story), (dialog, index) -> cropTo(ratios[index]))
+                        R.string.ratio_wide, R.string.ratio_story, R.string.free_crop, R.string.custom_ratio),
+                        (dialog, index) -> {
+                            if (index == 4) startCrop(new RectF(0, 0, scene.width(), scene.height()));
+                            else if (index == 5) customRatio();
+                            else cropTo(ratios[index]);
+                        })
                 .show();
     }
 
     private void cropTo(float ratio) {
+        applyCrop(centeredCrop(ratio));
+    }
+
+    private RectF centeredCrop(float ratio) {
+        int width = Math.min(scene.width(), Math.max(1, Math.round(scene.height() * ratio)));
+        int height = Math.min(scene.height(), Math.max(1, Math.round(scene.width() / ratio)));
+        int x = (scene.width() - width) / 2, y = (scene.height() - height) / 2;
+        return new RectF(x, y, x + width, y + height);
+    }
+
+    private void customRatio() {
+        edit(R.string.custom_ratio, "3:2", value -> {
+            String[] parts = value.split(":", -1);
+            try {
+                if (parts.length != 2) throw new NumberFormatException();
+                float ratio = Float.parseFloat(parts[0]) / Float.parseFloat(parts[1]);
+                if (!Float.isFinite(ratio) || ratio <= 0 || Float.parseFloat(parts[0]) <= 0) {
+                    throw new NumberFormatException();
+                }
+                applyCrop(centeredCrop(ratio));
+            } catch (NumberFormatException error) {
+                toast(R.string.invalid_ratio);
+            }
+        });
+    }
+
+    private void startCrop(RectF bounds) {
+        canvas.reset();
+        canvas.setCrop(bounds);
+        LinearLayout row = rail(panel);
+        add(row, R.string.cancel, this::closePanel);
+        add(row, R.string.reset, () -> canvas.setCrop(new RectF(0, 0, scene.width(), scene.height())));
+        add(row, R.string.apply, () -> applyCrop(canvas.cropBounds()));
+    }
+
+    private void applyCrop(RectF bounds) {
         Scene next = scene.copy();
-        int width = Math.min(next.width(), Math.max(1, Math.round(next.height() * ratio)));
-        int height = Math.min(next.height(), Math.max(1, Math.round(next.width() / ratio)));
-        float dx = (next.width() - width) / 2f, dy = (next.height() - height) / 2f;
+        int dx = Math.round(bounds.left), dy = Math.round(bounds.top);
+        int width = Math.max(1, Math.round(bounds.right) - dx);
+        int height = Math.max(1, Math.round(bounds.bottom) - dy);
+        closePanel();
         Scene.put(next.data, "width", width);
         Scene.put(next.data, "height", height);
         for (int i = 0; i < next.layers().length(); i++) {

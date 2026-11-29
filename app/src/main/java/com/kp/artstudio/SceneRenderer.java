@@ -22,7 +22,8 @@ final class SceneRenderer {
             RectF bounds = bounds(layer);
             canvas.save();
             canvas.rotate(Scene.value(layer, "angle", 0), bounds.centerX(), bounds.centerY());
-            if (layer.optBoolean("flip")) canvas.scale(-1, 1, bounds.centerX(), bounds.centerY());
+            canvas.scale(layer.optBoolean("flip") ? -1 : 1, layer.optBoolean("flipY") ? -1 : 1,
+                    bounds.centerX(), bounds.centerY());
             paint.setAlpha(Math.round(255 * Scene.value(layer, "opacity", 1)));
             String type = layer.optString("type");
             if ("image".equals(type)) {

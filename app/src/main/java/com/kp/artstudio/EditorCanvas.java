@@ -17,6 +17,7 @@ final class EditorCanvas extends View {
         void select(int index);
         void move(float x, float y);
         void stroke(JSONArray points);
+        void resize(RectF bounds);
     }
 
     private final Listener listener;
@@ -28,6 +29,18 @@ final class EditorCanvas extends View {
     private float panX, panY, startX, startY, lastX, lastY, deltaX, deltaY;
     private boolean multi, moving, drawing, compare, masking, restoringMask;
     private JSONArray points;
+    private RectF crop, cropStart, resizeStart, resized;
+    private int handle = -1;
+    private float dragAngle;
+
+    void setCrop(RectF bounds) {
+        crop = bounds == null ? null : new RectF(bounds);
+        cropStart = null;
+        invalidate();
+    }
+
+    RectF cropBounds() { return new RectF(crop); }
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     EditorCanvas(Context context, Listener listener) {
@@ -110,7 +123,7 @@ final class EditorCanvas extends View {
             }
         }
         canvas.saveLayer(0, 0, scene.width(), scene.height(), null);
-        Scene preview = (moving || points != null || compare) ? scene.copy() : scene;
+        Scene preview = (moving || resized != null || points != null || compare) ? scene.copy() : scene;
         if (compare) {
             Scene original = Scene.create("", scene.width(), scene.height());
             for (int i = 0; i < preview.layers().length(); i++) {
@@ -130,6 +143,7 @@ final class EditorCanvas extends View {
                 Scene.put(layer, "x", Scene.value(layer, "x", 0) + deltaX);
                 Scene.put(layer, "y", Scene.value(layer, "y", 0) + deltaY);
             }
+            if (resized != null) resizeLayer(preview.layer(selected), resized);
             if (points != null) {
                 if (masking) PhotoMask.add(preview, selected, points, restoringMask);
                 else preview.layers().put(strokeLayer("", preview, points));
@@ -138,7 +152,8 @@ final class EditorCanvas extends View {
         SceneRenderer.draw(canvas, preview, images);
         canvas.restore();
         JSONObject active = preview.layer(selected);
-        if (!compare && !drawing && active != null && !active.optBoolean("hidden")) {
+        if (crop != null) drawCrop(canvas, scale);
+        if (crop == null && !compare && !drawing && active != null && !active.optBoolean("hidden")) {
             RectF rect = SceneRenderer.bounds(active);
             canvas.rotate(Scene.value(active, "angle", 0), rect.centerX(), rect.centerY());
             paint.setColor(0xff64e6ca);
@@ -146,6 +161,7 @@ final class EditorCanvas extends View {
             paint.setStyle(Paint.Style.STROKE);
             canvas.drawRect(rect, paint);
             paint.setStyle(Paint.Style.FILL);
+            if (!active.optBoolean("locked")) drawHandles(canvas, rect, scale);
         }
         canvas.restore();
     }
@@ -159,6 +175,7 @@ final class EditorCanvas extends View {
 
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (scene == null || compare) return super.onTouchEvent(event);
+        if (crop != null) return touchCrop(event);
         pinch.onTouchEvent(event);
         float x = event.getX(), y = event.getY();
         switch (event.getActionMasked()) {
@@ -166,6 +183,18 @@ final class EditorCanvas extends View {
                 startX = lastX = x;
                 startY = lastY = y;
                 moving = multi = false;
+                resizeStart = resized = null;
+                JSONObject selectedLayer = scene.layer(selected);
+                if (!drawing && selectedLayer != null && !selectedLayer.optBoolean("locked")
+                        && !selectedLayer.optBoolean("hidden")) {
+                    RectF bounds = SceneRenderer.bounds(selectedLayer);
+                    dragAngle = Scene.value(selectedLayer, "angle", 0);
+                    handle = findHandle(bounds, dragAngle, worldX(x), worldY(y));
+                    if (handle >= 0) {
+                        resizeStart = bounds;
+                        return true;
+                    }
+                }
                 if (drawing) {
                     points = new JSONArray();
                     addPoint(x, y);
@@ -175,6 +204,7 @@ final class EditorCanvas extends View {
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
                 multi = true;
+                resizeStart = resized = null;
                 moving = false;
                 points = null;
                 invalidate();
@@ -189,6 +219,9 @@ final class EditorCanvas extends View {
                     panX += x - lastX;
                     panY += y - lastY;
                     constrainPan();
+                } else if (resizeStart != null) {
+                    resized = scaleFromCorner(resizeStart, handle, dragAngle,
+                            (x - startX) / scale(), (y - startY) / scale());
                 } else if (!multi && points != null) {
                     addPoint(x, y);
                 } else if (!multi) {
@@ -213,12 +246,16 @@ final class EditorCanvas extends View {
                 moving = false;
                 JSONArray stroke = points;
                 points = null;
-                if (applyMove) listener.move(deltaX, deltaY);
+                RectF finished = resized;
+                resizeStart = resized = null;
+                if (finished != null) listener.resize(finished);
+                else if (applyMove) listener.move(deltaX, deltaY);
                 else if (stroke != null) listener.stroke(stroke);
                 else if (!multi) performClick();
                 invalidate();
                 break;
             case MotionEvent.ACTION_CANCEL:
+                resizeStart = resized = null;
                 moving = false;
                 points = null;
                 invalidate();
@@ -244,6 +281,124 @@ final class EditorCanvas extends View {
             if (rect.contains(local[0], local[1])) return i;
         }
         return -1;
+    }
+
+    private float worldX(float x) { return (x - left()) / scale(); }
+    private float worldY(float y) { return (y - top()) / scale(); }
+
+    private float dp(float value) { return value * getResources().getDisplayMetrics().density; }
+    private static float cornerX(RectF r, int i) { return i % 2 == 0 ? r.left : r.right; }
+    private static float cornerY(RectF r, int i) { return i < 2 ? r.top : r.bottom; }
+
+    private int findHandle(RectF r, float angle, float x, float y) {
+        float[] point = {x, y};
+        Matrix rotation = new Matrix();
+        rotation.setRotate(-angle, r.centerX(), r.centerY());
+        rotation.mapPoints(point);
+        int chosen = -1;
+        double best = dp(22) / scale();
+        for (int i = 0; i < 4; i++) {
+            double distance = Math.hypot(point[0] - cornerX(r, i), point[1] - cornerY(r, i));
+            if (distance < best) {
+                best = distance;
+                chosen = i;
+            }
+        }
+        return chosen;
+    }
+
+    static RectF scaleFromCorner(RectF r, int corner, float angle, float dx, float dy) {
+        float[] delta = {dx, dy};
+        Matrix rotation = new Matrix();
+        rotation.setRotate(-angle);
+        rotation.mapVectors(delta);
+        float vx = cornerX(r, corner) - cornerX(r, corner ^ 3);
+        float vy = cornerY(r, corner) - cornerY(r, corner ^ 3);
+        float factor = 1 + (delta[0] * vx + delta[1] * vy) / (vx * vx + vy * vy);
+        factor = Math.max(Math.min(1, 1 / Math.min(r.width(), r.height())),
+                Math.min(8192 / Math.max(r.width(), r.height()), factor));
+        float[] shift = {vx * (factor - 1) / 2, vy * (factor - 1) / 2};
+        rotation.setRotate(angle);
+        rotation.mapVectors(shift);
+        float x = r.centerX() + shift[0], y = r.centerY() + shift[1];
+        float w = r.width() * factor / 2, h = r.height() * factor / 2;
+        return new RectF(x - w, y - h, x + w, y + h);
+    }
+
+    static void resizeLayer(JSONObject layer, RectF bounds) {
+        float factor = bounds.width() / SceneRenderer.bounds(layer).width();
+        Scene.put(layer, "x", bounds.left);
+        Scene.put(layer, "y", bounds.top);
+        Scene.put(layer, "w", bounds.width());
+        Scene.put(layer, "h", bounds.height());
+        if ("text".equals(layer.optString("type"))) scaleProperty(layer, "fontSize", 32, factor);
+        if ("stroke".equals(layer.optString("type"))) scaleProperty(layer, "strokeWidth", 8, factor);
+    }
+
+    private static void scaleProperty(JSONObject layer, String key, int fallback, float factor) {
+        Scene.put(layer, key, Math.max(1, Math.min(8192, Scene.value(layer, key, fallback) * factor)));
+    }
+
+    private void drawHandles(Canvas canvas, RectF r, float scale) {
+        paint.setColor(0xff64e6ca);
+        for (int i = 0; i < 4; i++) {
+            canvas.drawCircle(cornerX(r, i), cornerY(r, i), dp(5) / scale, paint);
+        }
+    }
+
+    private void drawCrop(Canvas canvas, float scale) {
+        canvas.save();
+        canvas.clipOutRect(crop);
+        canvas.drawColor(0xaa060a10);
+        canvas.restore();
+        paint.setColor(0xff64e6ca);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(dp(2) / scale);
+        canvas.drawRect(crop, paint);
+        paint.setStyle(Paint.Style.FILL);
+        drawHandles(canvas, crop, scale);
+    }
+
+    private boolean touchCrop(MotionEvent event) {
+        float x = worldX(event.getX()), y = worldY(event.getY());
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                cropStart = new RectF(crop);
+                startX = x;
+                startY = y;
+                handle = findHandle(crop, 0, x, y);
+                break;
+            case MotionEvent.ACTION_MOVE:
+            case MotionEvent.ACTION_UP:
+                if (cropStart == null) break;
+                float dx = x - startX, dy = y - startY;
+                crop.set(cropStart);
+                if (handle < 0) {
+                    crop.offset(clamp(dx, -crop.left, scene.width() - crop.right),
+                            clamp(dy, -crop.top, scene.height() - crop.bottom));
+                } else {
+                    if (handle % 2 == 0) crop.left = clamp(crop.left + dx, 0, crop.right - 1);
+                    else crop.right = clamp(crop.right + dx, crop.left + 1, scene.width());
+                    if (handle < 2) crop.top = clamp(crop.top + dy, 0, crop.bottom - 1);
+                    else crop.bottom = clamp(crop.bottom + dy, crop.top + 1, scene.height());
+                }
+                if (event.getActionMasked() == MotionEvent.ACTION_UP) cropStart = null;
+                invalidate();
+                break;
+            case MotionEvent.ACTION_CANCEL:
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (cropStart != null) crop.set(cropStart);
+                cropStart = null;
+                invalidate();
+                break;
+            default:
+                break;
+        }
+        return true;
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(value, max));
     }
 
     private void addPoint(float x, float y) {

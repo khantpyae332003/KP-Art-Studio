@@ -27,6 +27,48 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void resizeHandleKeepsRotatedOppositeCornerAnchored() {
+        android.graphics.RectF original = new android.graphics.RectF(10, 20, 110, 70);
+        android.graphics.RectF resized = EditorCanvas.scaleFromCorner(original, 3, 90, -50, 100);
+        assertEquals(200, resized.width(), .001);
+        assertEquals(100, resized.height(), .001);
+        assertEquals(35, resized.centerX(), .001);
+        assertEquals(95, resized.centerY(), .001);
+        JSONObject text = Scene.layer("text", "Text", 10, 20, 100, 50);
+        Scene.put(text, "fontSize", 16);
+        EditorCanvas.resizeLayer(text, resized);
+        assertEquals(32, Scene.value(text, "fontSize", 0), .001);
+    }
+
+    @Test public void freeCropHandlesKeepRectWithinCanvasAndCancelRestoresSelection() {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        instrumentation.runOnMainSync(() -> {
+            EditorCanvas preview = new EditorCanvas(instrumentation.getTargetContext(), null);
+            preview.layout(0, 0, 400, 400);
+            preview.show(Scene.create("Crop", 100, 100), java.util.Collections.emptyMap(), -1);
+            preview.setCrop(new android.graphics.RectF(0, 0, 100, 100));
+            touch(preview, android.view.MotionEvent.ACTION_DOWN, 10, 10);
+            touch(preview, android.view.MotionEvent.ACTION_MOVE, 86, 124);
+            touch(preview, android.view.MotionEvent.ACTION_UP, 86, 124);
+            assertEquals(20, preview.cropBounds().left, .01);
+            assertEquals(30, preview.cropBounds().top, .01);
+            touch(preview, android.view.MotionEvent.ACTION_DOWN, 390, 390);
+            touch(preview, android.view.MotionEvent.ACTION_MOVE, 130, 140);
+            touch(preview, android.view.MotionEvent.ACTION_CANCEL, 130, 140);
+            assertEquals(100, preview.cropBounds().right, .01);
+            assertEquals(100, preview.cropBounds().bottom, .01);
+        });
+    }
+
+    private static void touch(View view, int action, float x, float y) {
+        android.view.MotionEvent event = android.view.MotionEvent.obtain(0, 0, action, x, y, 0);
+        try {
+            assertTrue(view.onTouchEvent(event));
+        } finally {
+            event.recycle();
+        }
+    }
+
     @Test public void projectRoundTripsAndExportsCompositedPixels() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

@@ -89,4 +89,8 @@
     <string name="confirm_delete">ลบโปรเจกต์ในเครื่องและสำเนาภาพต้นฉบับอย่างถาวรหรือไม่</string>
     <string name="project_copy">%1$s (สำเนา)</string>
     <string name="scene_limit">โปรเจกต์นี้มีข้อมูลแก้ไขถึงขีดจำกัดแล้ว</string>
+    <string name="free_crop">ครอบตัดอิสระ</string>
+    <string name="custom_ratio">กำหนดอัตราส่วน</string>
+    <string name="invalid_ratio">ใส่อัตราส่วนบวก เช่น 3:2</string>
+    <string name="flip_vertical">พลิกแนวตั้ง</string>
 </resources>

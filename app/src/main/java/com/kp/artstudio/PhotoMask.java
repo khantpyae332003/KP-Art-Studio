@@ -39,7 +39,8 @@ final class PhotoMask {
                 inverse.mapPoints(point);
                 float x = (point[0] - bounds.left) / bounds.width();
                 local.put((double) (layer.optBoolean("flip") ? 1 - x : x));
-                local.put((double) ((point[1] - bounds.top) / bounds.height()));
+                float y = (point[1] - bounds.top) / bounds.height();
+                local.put((double) (layer.optBoolean("flipY") ? 1 - y : y));
             }
         } catch (JSONException error) {
             throw new IllegalStateException(error);

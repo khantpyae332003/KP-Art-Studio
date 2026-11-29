@@ -89,4 +89,8 @@
     <string name="confirm_delete">Delete this local project and its source copies permanently?</string>
     <string name="project_copy">%1$s (copy)</string>
     <string name="scene_limit">This project reached its editable data limit</string>
+    <string name="free_crop">Free crop</string>
+    <string name="custom_ratio">Custom ratio</string>
+    <string name="invalid_ratio">Enter a positive ratio such as 3:2</string>
+    <string name="flip_vertical">Flip vertically</string>
 </resources>
