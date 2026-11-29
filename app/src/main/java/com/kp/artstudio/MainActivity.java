@@ -1096,7 +1096,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                         TextView link = new TextView(this);
                         link.setPadding(dp(20), dp(8), dp(20), dp(8));
                         link.setTextIsSelectable(true);
-                        link.setText("https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg");
+                        link.setText(R.string.model_source_url);
                         new AlertDialog.Builder(this).setTitle(R.string.model_required).setView(link)
                                 .setPositiveButton(R.string.done, null).show();
                     }
@@ -1726,7 +1726,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         EditText field = new EditText(this);
         field.setContentDescription(getText(label));
         field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        field.setText(Integer.toString(initial));
+        field.setText(getString(R.string.numeric_value, initial));
         options.addView(field);
         return field;
     }

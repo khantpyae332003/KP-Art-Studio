@@ -116,7 +116,7 @@ public final class QuickActivity extends Activity {
         text(root, label);
         EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        input.setText(Integer.toString(initial));
+        input.setText(getString(R.string.numeric_value, initial));
         input.setContentDescription(getText(label));
         root.addView(input);
         return input;
