@@ -199,4 +199,9 @@
     <string name="hue_blend">เฉดสี</string>
     <string name="color_blend">สี</string>
     <string name="luminosity">ความส่องสว่าง</string>
+    <string name="custom_canvas">ผ้าใบกำหนดเอง</string>
+    <string name="invalid_canvas">ใช้ขนาดตั้งแต่ 1 ถึง 4096 พิกเซล</string>
+    <string name="project_search">ค้นหาโปรเจกต์</string>
+    <string name="sort_recent">แก้ไขล่าสุด</string>
+    <string name="sort_title">ตามชื่อ</string>
 </resources>

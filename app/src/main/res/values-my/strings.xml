@@ -199,4 +199,9 @@
     <string name="hue_blend">အရောင်မျိုး</string>
     <string name="color_blend">အရောင်</string>
     <string name="luminosity">အလင်းအား</string>
+    <string name="custom_canvas">စိတ်ကြိုက် ကင်းဗတ်</string>
+    <string name="invalid_canvas">1 မှ 4096 px အတွင်း သုံးပါ</string>
+    <string name="project_search">ပရောဂျက် ရှာရန်</string>
+    <string name="sort_recent">မကြာသေးမီက တည်းဖြတ်ခဲ့သည်</string>
+    <string name="sort_title">အမည်အလိုက်</string>
 </resources>

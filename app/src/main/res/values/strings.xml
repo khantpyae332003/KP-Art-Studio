@@ -199,4 +199,9 @@
     <string name="hue_blend">Hue</string>
     <string name="color_blend">Color</string>
     <string name="luminosity">Luminosity</string>
+    <string name="custom_canvas">Custom canvas</string>
+    <string name="invalid_canvas">Use dimensions from 1 to 4096 px</string>
+    <string name="project_search">Find projects</string>
+    <string name="sort_recent">Recently edited</string>
+    <string name="sort_title">By name</string>
 </resources>

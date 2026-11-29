@@ -108,7 +108,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         LinearLayout navigation = rail(root);
         add(navigation, R.string.projects, this::projects);
         add(navigation, R.string.open_photo, () -> pick(OPEN));
-        add(navigation, R.string.blank, this::blank);
+        Button blankCanvas = add(navigation, R.string.blank, this::blank);
+        blankCanvas.setOnLongClickListener(view -> {
+            customBlank();
+            return true;
+        });
+        add(navigation, R.string.custom_canvas, this::customBlank);
         add(navigation, R.string.collage, this::collage);
         add(navigation, R.string.templates, this::templates);
         add(navigation, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)));
@@ -500,14 +505,43 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void blank() {
+        blank(1080, 1080);
+    }
+
+    private void blank(int width, int height) {
         if (busy) return;
         String name = getString(R.string.untitled);
         runJob(() -> {
             File folder = store.create();
-            Scene next = Scene.create(name, 1080, 1080);
+            Scene next = Scene.create(name, width, height);
             store.save(folder, next);
             return new Loaded(folder, next, java.util.Collections.emptyMap());
         }, this::install);
+    }
+
+    private void customBlank() {
+        if (busy) return;
+        LinearLayout dimensions = new LinearLayout(this);
+        dimensions.setOrientation(LinearLayout.VERTICAL);
+        dimensions.setPadding(dp(20), dp(8), dp(20), dp(8));
+        EditText width = exportNumber(dimensions, R.string.output_width, 1080);
+        EditText height = exportNumber(dimensions, R.string.output_height, 1080);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.custom_canvas).setView(dimensions)
+                .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.apply, null).create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                int w = Integer.parseInt(width.getText().toString());
+                int h = Integer.parseInt(height.getText().toString());
+                if (w < 1 || h < 1 || w > ProjectStore.MAX_EDGE || h > ProjectStore.MAX_EDGE) {
+                    throw new NumberFormatException();
+                }
+                dialog.dismiss();
+                blank(w, h);
+            } catch (NumberFormatException exception) {
+                toast(R.string.invalid_canvas);
+            }
+        }));
+        dialog.show();
     }
 
     private void projects() {
@@ -529,17 +563,61 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 }
             }
             return new ProjectList(files, names);
-        }, list -> {
-            AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(trash ? R.string.trash : R.string.projects)
-                    .setNegativeButton(R.string.cancel, null);
-            if (list.names.length == 0) dialog.setMessage(trash ? R.string.trash_empty : R.string.projects_empty);
-            else dialog.setItems(list.names, (menu, index) -> {
-                if (trash) manageTrashed(list.files[index]);
-                else open(list.files[index]);
-            });
-            if (!trash) dialog.setNeutralButton(R.string.project_options, (menu, index) -> projectOptions());
-            dialog.show();
+        }, list -> showProjects(list, trash));
+    }
+
+    private void showProjects(ProjectList projects, boolean trash) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(trash ? R.string.trash : R.string.projects)
+                .setNegativeButton(R.string.cancel, null);
+        if (!trash) builder.setNeutralButton(R.string.project_options, (menu, index) -> projectOptions());
+        if (projects.names.length == 0) {
+            builder.setMessage(trash ? R.string.trash_empty : R.string.projects_empty).show();
+            return;
+        }
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(4), dp(16), 0);
+        EditText search = new EditText(this);
+        search.setHint(R.string.project_search);
+        search.setSingleLine();
+        root.addView(search);
+        android.widget.Spinner sort = new android.widget.Spinner(this);
+        sort.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                labels(R.string.sort_recent, R.string.sort_title)));
+        root.addView(sort);
+        android.widget.ListView list = new android.widget.ListView(this);
+        root.addView(list, new LinearLayout.LayoutParams(-1, dp(260)));
+        android.widget.ArrayAdapter<String> rows = new android.widget.ArrayAdapter<>(
+                this, android.R.layout.simple_list_item_1, new java.util.ArrayList<>());
+        list.setAdapter(rows);
+        java.util.ArrayList<Integer> shown = new java.util.ArrayList<>();
+        Runnable refresh = () -> {
+            shown.clear();
+            shown.addAll(ProjectCatalog.matches(projects.names, search.getText().toString(),
+                    sort.getSelectedItemPosition() == 1));
+            rows.clear();
+            for (int index : shown) rows.add(projects.names[index]);
+        };
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { refresh.run(); }
+            @Override public void afterTextChanged(android.text.Editable text) {}
         });
+        sort.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                refresh.run();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        AlertDialog dialog = builder.setView(root).create();
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            dialog.dismiss();
+            File file = projects.files[shown.get(position)];
+            if (trash) manageTrashed(file);
+            else open(file);
+        });
+        dialog.show();
+        refresh.run();
     }
 
     private void projectOptions() {

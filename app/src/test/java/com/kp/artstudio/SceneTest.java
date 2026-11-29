@@ -6,6 +6,13 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public class SceneTest {
+    @Test public void projectSearchPreservesRecencyOrSortsMatchingTitles() {
+        String[] names = {"Zebra", "Apple", "Thai study", "Apricot"};
+        assertEquals(java.util.Arrays.asList(0, 1, 2, 3), ProjectCatalog.matches(names, "", false));
+        assertEquals(java.util.Arrays.asList(1, 3), ProjectCatalog.matches(names, "  AP ", true));
+        assertTrue(ProjectCatalog.matches(names, "missing", true).isEmpty());
+    }
+
     @Test public void lightweightHistoryKeepsTheLatestHundredOperations() {
         SceneHistory history = new SceneHistory();
         for (int i = 0; i < 110; i++) {
