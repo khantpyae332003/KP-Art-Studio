@@ -135,16 +135,93 @@ public class EditorTest {
         }
     }
 
+    @Test public void editImportedPhotoUndoRedoAndExportThroughActivity() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        android.content.ContentResolver resolver = context.getContentResolver();
+        android.content.ContentValues attributes = new android.content.ContentValues();
+        attributes.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "kp-fixture-" + System.nanoTime() + ".png");
+        attributes.put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png");
+        android.net.Uri source = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, attributes);
+        assertNotNull(source);
+        attributes.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, "kp-result-" + System.nanoTime() + ".png");
+        android.net.Uri output = resolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, attributes);
+        assertNotNull(output);
+        try {
+            try (java.io.OutputStream stream = resolver.openOutputStream(source)) {
+                Bitmap fixture = Bitmap.createBitmap(29, 21, Bitmap.Config.ARGB_8888);
+                fixture.eraseColor(0xff222222);
+                assertTrue(fixture.compress(Bitmap.CompressFormat.PNG, 100, stream));
+                fixture.recycle();
+            }
+            Intent launch = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            MainActivity activity = (MainActivity) instrumentation.startActivitySync(launch);
+            try {
+                // Deliver the same URI result as the system document picker at the activity boundary.
+                instrumentation.runOnMainSync(() -> activity.onActivityResult(10, Activity.RESULT_OK,
+                        new Intent().setData(source)));
+                awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 29, 21));
+                click(instrumentation, activity, R.string.rotate);
+                awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
+                click(instrumentation, activity, R.string.undo);
+                awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 29, 21));
+                click(instrumentation, activity, R.string.redo);
+                awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
+                instrumentation.runOnMainSync(() -> activity.onActivityResult(12, Activity.RESULT_OK,
+                        new Intent().setData(output)));
+                awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
+                try (java.io.InputStream stream = resolver.openInputStream(output)) {
+                    Bitmap exported = android.graphics.BitmapFactory.decodeStream(stream);
+                    assertNotNull(exported);
+                    assertEquals(21, exported.getWidth());
+                    assertEquals(29, exported.getHeight());
+                    assertEquals(0xff222222, exported.getPixel(10, 10));
+                    exported.recycle();
+                }
+            } finally {
+                instrumentation.runOnMainSync(activity::finish);
+            }
+            instrumentation.waitForIdleSync();
+            Activity reopened = instrumentation.startActivitySync(launch);
+            try {
+                awaitText(instrumentation, reopened, reopened.getString(R.string.dimensions, 21, 29));
+                Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
+                assertNotNull(screenshot);
+                try (java.io.OutputStream screenshotFile = context.openFileOutput("test-editor.png", Context.MODE_PRIVATE)) {
+                    assertTrue(screenshot.compress(Bitmap.CompressFormat.PNG, 100, screenshotFile));
+                }
+                screenshot.recycle();
+            } finally {
+                instrumentation.runOnMainSync(reopened::finish);
+            }
+        } finally {
+            resolver.delete(source, null, null);
+            resolver.delete(output, null, null);
+        }
+    }
+
+    private static void click(Instrumentation instrumentation, Activity activity, int label) {
+        instrumentation.runOnMainSync(() -> {
+            Button button = findButton(activity.getWindow().getDecorView(), activity.getString(label));
+            assertNotNull(button);
+            assertTrue(button.isEnabled());
+            assertTrue(button.performClick());
+        });
+    }
+
     private static void awaitDimensions(Instrumentation instrumentation, Activity activity) throws Exception {
-        String dimensions = activity.getString(R.string.dimensions, 1080, 1080);
+        awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 1080, 1080));
+    }
+
+    private static void awaitText(Instrumentation instrumentation, Activity activity, String text) throws Exception {
         boolean[] found = {false};
         for (int attempt = 0; attempt < 100; attempt++) {
             instrumentation.runOnMainSync(() -> found[0] =
-                    containsText(activity.getWindow().getDecorView(), dimensions));
+                    containsText(activity.getWindow().getDecorView(), text));
             if (found[0]) return;
             Thread.sleep(50);
         }
-        fail("Expected dimensions for the blank project");
+        fail("Expected editor text: " + text);
     }
 
     private static boolean containsText(View view, String text) {
