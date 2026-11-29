@@ -49,7 +49,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private File project;
     private Scene scene;
     private EditorCanvas canvas;
-    private LinearLayout root, tools, panel;
+    private LinearLayout root, tools, panel, editorTools;
+    private final Button[] categories = new Button[3];
     private TextView title, status, empty;
     private Button undoButton, redoButton;
     private int selected = -1;
@@ -131,30 +132,18 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         root.addView(panel);
-        tools = rail(root);
-        undoButton = add(tools, R.string.undo, () -> history(undo, redo));
-        redoButton = add(tools, R.string.redo, () -> history(redo, undo));
-        add(tools, R.string.layers, this::layers);
-        add(tools, R.string.add_photo, () -> { if (ready()) pick(ADD_IMAGE); });
-        add(tools, R.string.text, this::addText);
-        add(tools, R.string.typography, this::typography);
-        add(tools, R.string.draw, this::drawMode);
-        add(tools, R.string.shapes, this::shapes);
-        add(tools, R.string.stickers, this::stickers);
-        add(tools, R.string.cutout, this::maskPanel);
-        add(tools, R.string.person_cutout, this::modelMenu);
-        add(tools, R.string.adjust, this::adjust);
-        add(tools, R.string.filters, this::filters);
-        add(tools, R.string.crop, this::crop);
-        add(tools, R.string.rotate, () -> transform(true));
-        add(tools, R.string.flip, () -> transform(false));
-        add(tools, R.string.flip_vertical, () -> {
-            if (!active(null)) return;
-            closePanel();
-            change(layer -> Scene.put(layer, "flipY", !layer.optBoolean("flipY")));
-        });
-        add(tools, R.string.fit, canvas::reset);
-        add(tools, R.string.compare, this::compare);
+        editorTools = new LinearLayout(this);
+        editorTools.setOrientation(LinearLayout.VERTICAL);
+        root.addView(editorTools);
+        LinearLayout navigationTools = rail(editorTools);
+        undoButton = add(navigationTools, R.string.undo, () -> history(undo, redo));
+        redoButton = add(navigationTools, R.string.redo, () -> history(redo, undo));
+        add(navigationTools, R.string.layers, this::layers);
+        categories[0] = add(navigationTools, R.string.canvas_tools, () -> showTools(0));
+        categories[1] = add(navigationTools, R.string.photo_tools, () -> showTools(1));
+        categories[2] = add(navigationTools, R.string.design_tools, () -> showTools(2));
+        tools = rail(editorTools);
+        showTools(state == null ? 0 : state.getInt("toolGroup", 0));
         applyScene();
         if (state != null) {
             exportMime = state.getString("mime", "image/png");
@@ -169,9 +158,52 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         }
     }
 
+    private int toolGroup;
+
+    private void showTools(int group) {
+        toolGroup = Math.max(0, Math.min(categories.length - 1, group));
+        for (int i = 0; i < categories.length; i++) {
+            boolean current = toolGroup == i;
+            categories[i].setSelected(current);
+        }
+        tools.removeAllViews();
+        ((HorizontalScrollView) tools.getParent()).scrollTo(0, 0);
+        switch (toolGroup) {
+            case 0:
+                add(tools, R.string.crop, this::crop);
+                add(tools, R.string.rotate, () -> transform(true));
+                add(tools, R.string.flip, () -> transform(false));
+                add(tools, R.string.flip_vertical, () -> {
+                    if (!active(null)) return;
+                    closePanel();
+                    change(layer -> Scene.put(layer, "flipY", !layer.optBoolean("flipY")));
+                });
+                add(tools, R.string.fit, canvas::reset);
+                break;
+            case 1:
+                add(tools, R.string.add_photo, () -> { if (ready()) pick(ADD_IMAGE); });
+                add(tools, R.string.adjust, this::adjust);
+                add(tools, R.string.filters, this::filters);
+                add(tools, R.string.cutout, this::maskPanel);
+                add(tools, R.string.person_cutout, this::modelMenu);
+                add(tools, R.string.compare, this::compare);
+                break;
+            case 2:
+                add(tools, R.string.text, this::addText);
+                add(tools, R.string.typography, this::typography);
+                add(tools, R.string.draw, this::drawMode);
+                add(tools, R.string.shapes, this::shapes);
+                add(tools, R.string.stickers, this::stickers);
+                break;
+            default:
+                break;
+        }
+    }
+
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putString("mime", exportMime);
+        state.putInt("toolGroup", toolGroup);
         state.putInt("outputWidth", outputWidth);
         state.putInt("outputHeight", outputHeight);
         state.putInt("outputQuality", outputQuality);
@@ -199,8 +231,19 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         button.setText(label);
         button.setAllCaps(false);
         button.setMinHeight(dp(48));
+        button.setPadding(dp(12), dp(6), dp(12), dp(6));
+        int[][] states = {{-android.R.attr.state_enabled}, {android.R.attr.state_selected}, {}};
+        int[] colors = {0xff657083, 0xff64e6ca, 0xffeef7f6};
+        button.setTextColor(new android.content.res.ColorStateList(states, colors));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setCornerRadius(dp(12));
+        background.setColor(0xff243244);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x3364e6ca), background, null));
         button.setOnClickListener(view -> action.run());
-        row.addView(button, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.setMargins(dp(2), dp(2), dp(2), dp(2));
+        row.addView(button, params);
         return button;
     }
 
@@ -619,6 +662,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void applyScene() {
+        editorTools.setVisibility(scene == null ? View.GONE : View.VISIBLE);
         title.setText(scene == null ? getString(R.string.app_name) : scene.data.optString("title"));
         empty.setVisibility(scene == null ? View.VISIBLE : View.GONE);
         undoButton.setEnabled(!undo.isEmpty());

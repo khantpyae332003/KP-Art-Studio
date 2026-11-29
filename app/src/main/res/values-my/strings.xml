@@ -170,4 +170,7 @@
     <string name="invalid_output">1–4096 px နှင့် အရည်အသွေး 1–100 သုံးပါ</string>
     <string name="lasso_erase">ရွေးထားသည့် အတွင်းပိုင်း ဖျက်ရန်</string>
     <string name="lasso_keep">ရွေးထားသည့် အတွင်းပိုင်း ထားရန်</string>
+    <string name="canvas_tools">ကင်းဗတ်</string>
+    <string name="photo_tools">ဓာတ်ပုံ</string>
+    <string name="design_tools">ဒီဇိုင်း</string>
 </resources>

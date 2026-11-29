@@ -170,4 +170,7 @@
     <string name="invalid_output">Use 1–4096 px and quality 1–100</string>
     <string name="lasso_erase">Erase inside lasso</string>
     <string name="lasso_keep">Keep inside lasso</string>
+    <string name="canvas_tools">Canvas</string>
+    <string name="photo_tools">Photo</string>
+    <string name="design_tools">Design</string>
 </resources>

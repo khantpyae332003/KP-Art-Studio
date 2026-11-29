@@ -28,6 +28,7 @@ jobs:
           apk=artifacts/KP-Art-Studio-v0.3.0-debug-universal.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           unzip -t "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee artifacts/manifest.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | tee artifacts/signature.txt
           (cd artifacts && sha256sum *.apk > SHA256SUMS)
@@ -35,6 +36,22 @@ jobs:
         with:
           name: KP-Art-Studio-debug
           path: artifacts/
+          if-no-files-found: error
+      - name: Assemble verified ARM64 debug APK
+        run: |
+          ./gradlew --no-daemon -PkpArm64Only :app:assembleDebug
+          mkdir -p arm64-artifact
+          apk=arm64-artifact/KP-Art-Studio-v0.3.0-debug-arm64.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "$apk"
+          unzip -t "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee arm64-artifact/manifest.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | tee arm64-artifact/signature.txt
+          (cd arm64-artifact && sha256sum *.apk > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KP-Art-Studio-arm64-debug
+          path: arm64-artifact/
           if-no-files-found: error
       - name: Unit tests
         if: ${{ !cancelled() }}
