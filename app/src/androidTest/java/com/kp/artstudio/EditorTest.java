@@ -27,6 +27,22 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void colorKeyPreservesUnrelatedPixelsAndSoftensTolerantEdges() {
+        Bitmap image = Bitmap.createBitmap(new int[]{Color.GREEN, Color.rgb(0, 230, 20), Color.RED},
+                3, 1, Bitmap.Config.ARGB_8888);
+        Bitmap mask = ColorKey.mask(image, Color.GREEN, 25);
+        try {
+            assertEquals(0, Color.alpha(mask.getPixel(0, 0)));
+            int edgeAlpha = Color.alpha(mask.getPixel(1, 0));
+            assertTrue(edgeAlpha > 0 && edgeAlpha < 255);
+            assertEquals(255, Color.alpha(mask.getPixel(2, 0)));
+            assertEquals(Color.GREEN, image.getPixel(0, 0));
+        } finally {
+            image.recycle();
+            mask.recycle();
+        }
+    }
+
     @Test public void collageFrameCropUsesIndependentZoomAndPan() {
         Bitmap image = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888);
         try {

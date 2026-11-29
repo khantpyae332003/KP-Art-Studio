@@ -156,7 +156,7 @@
     <string name="model_installed">ติดตั้งโมเดลออฟไลน์แล้ว</string>
     <string name="model_required">OpenCV Zoo PPHumanSeg 2023mar ONNX</string>
     <string name="model_source">แหล่งโมเดล</string>
-    <string name="clear_person_cutout">ล้างการตัดภาพบุคคล</string>
+    <string name="clear_person_cutout">ล้างมาสก์ที่สร้างไว้</string>
     <string name="remove_model">ลบโมเดล</string>
     <string name="model_removed">ลบโมเดลแล้ว</string>
     <string name="person_cutout_collage">เลือกรูปภาพที่อยู่นอกกรอบภาพปะติด</string>
@@ -221,4 +221,7 @@
     <string name="flatten_explanation">รวมภาพที่มองเห็นเป็นเลเยอร์โปร่งใสหนึ่งชั้น สามารถเลิกทำได้</string>
     <string name="flattened_layer">ภาพรวมเลเยอร์</string>
     <string name="share_export">แชร์ไฟล์ที่ส่งออกล่าสุด</string>
+    <string name="color_key">คีย์สี</string>
+    <string name="color_key_prompt">สีที่จะลบ (#RRGGBB)</string>
+    <string name="color_key_tolerance">ค่าความคลาดเคลื่อนของสี</string>
 </resources>

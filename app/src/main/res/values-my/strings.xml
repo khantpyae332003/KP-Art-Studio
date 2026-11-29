@@ -156,7 +156,7 @@
     <string name="model_installed">အော့ဖ်လိုင်း မော်ဒယ် ထည့်ပြီးပါပြီ</string>
     <string name="model_required">OpenCV Zoo PPHumanSeg 2023mar ONNX</string>
     <string name="model_source">မော်ဒယ် ရင်းမြစ်</string>
-    <string name="clear_person_cutout">လူပုံ ဖြတ်ထုတ်မှု ပယ်ရန်</string>
+    <string name="clear_person_cutout">ဖန်တီးထားသည့် အလွှာဖုံး ဖယ်ရန်</string>
     <string name="remove_model">မော်ဒယ် ဖယ်ရှားရန်</string>
     <string name="model_removed">မော်ဒယ် ဖယ်ရှားပြီးပါပြီ</string>
     <string name="person_cutout_collage">ကော်လာ့ဂ်ဘောင် မပါသော ဓာတ်ပုံ ရွေးပါ</string>
@@ -221,4 +221,7 @@
     <string name="flatten_explanation">မြင်ရသည့် ပုံကို အလွှာတစ်ခုတည်းအဖြစ် ပေါင်းမည်။ ပြန်ဖျက်နိုင်ပါသည်။</string>
     <string name="flattened_layer">ပေါင်းထားသော ဓာတ်ပုံ</string>
     <string name="share_export">နောက်ဆုံး ထုတ်ထားသည့်ဖိုင် မျှဝေရန်</string>
+    <string name="color_key">အရောင်ဖြင့် ဖြတ်ရန်</string>
+    <string name="color_key_prompt">ဖယ်ရှားမည့် အရောင် (#RRGGBB)</string>
+    <string name="color_key_tolerance">အရောင် ကွာဟမှု</string>
 </resources>

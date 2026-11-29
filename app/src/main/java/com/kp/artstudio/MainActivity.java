@@ -204,6 +204,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 add(tools, R.string.adjust, this::adjust);
                 add(tools, R.string.filters, this::filters);
                 add(tools, R.string.cutout, this::maskPanel);
+                add(tools, R.string.color_key, this::colorKey);
                 add(tools, R.string.person_cutout, this::modelMenu);
                 add(tools, R.string.compare, this::compare);
                 break;
@@ -725,7 +726,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 Bitmap image = existing.get(asset);
                 if (image == null) {
                     File file = ProjectStore.asset(folder, asset);
-                    image = "asset".equals(key) ? ProjectStore.preview(file, null) : ProjectStore.decode(file, 192);
+                    image = "asset".equals(key) ? ProjectStore.preview(file, null) : ProjectStore.decode(file, 384);
                 }
                 images.put(asset, image);
             }
@@ -1097,6 +1098,34 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void applyPersonCutout(File model) {
+        applyGeneratedMask(bitmap -> PersonSegmentation.mask(model, bitmap));
+    }
+
+    private void colorKey() {
+        if (!active("image")) return;
+        edit(R.string.color_key_prompt, "#00FF00", value -> {
+            if (!value.matches("#[0-9a-fA-F]{6}")) {
+                toast(R.string.invalid_color);
+                return;
+            }
+            int key = android.graphics.Color.parseColor(value);
+            SeekBar threshold = new SeekBar(this);
+            threshold.setContentDescription(getText(R.string.color_key_tolerance));
+            threshold.setMax(200);
+            threshold.setProgress(55);
+            new AlertDialog.Builder(this).setTitle(R.string.color_key_tolerance).setView(threshold)
+                    .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.apply, (dialog, index) -> {
+                        int tolerance = threshold.getProgress();
+                        applyGeneratedMask(bitmap -> ColorKey.mask(bitmap, key, tolerance));
+                    }).show();
+        });
+    }
+
+    private interface MaskGenerator {
+        Bitmap mask(Bitmap source) throws Exception;
+    }
+
+    private void applyGeneratedMask(MaskGenerator generator) {
         if (!active("image")) return;
         if (scene.layer(selected).optBoolean("cover")) {
             toast(R.string.person_cutout_collage);
@@ -1111,7 +1140,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             Bitmap source = ProjectStore.decode(ProjectStore.asset(folder, layer.optString("asset")), 768);
             Bitmap mask;
             try {
-                mask = PersonSegmentation.mask(model, source);
+                mask = generator.mask(source);
             } finally {
                 source.recycle();
             }

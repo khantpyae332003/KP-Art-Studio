@@ -157,6 +157,7 @@ final class EditorCanvas extends View {
                     layer.remove("temperature");
                     layer.remove("tint");
                     layer.remove("fade");
+                    layer.remove("personMask");
                     original.layers().put(layer);
                 }
             }

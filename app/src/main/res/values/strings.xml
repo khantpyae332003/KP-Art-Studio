@@ -156,7 +156,7 @@
     <string name="model_installed">Offline model installed</string>
     <string name="model_required">OpenCV Zoo PPHumanSeg 2023mar ONNX</string>
     <string name="model_source">Model source</string>
-    <string name="clear_person_cutout">Clear person cutout</string>
+    <string name="clear_person_cutout">Clear generated mask</string>
     <string name="remove_model">Remove model</string>
     <string name="model_removed">Model removed</string>
     <string name="person_cutout_collage">Select a photo outside a collage frame</string>
@@ -221,4 +221,7 @@
     <string name="flatten_explanation">Replace the visible scene with one transparent image layer. You can undo this edit.</string>
     <string name="flattened_layer">Flattened image</string>
     <string name="share_export">Share last export</string>
+    <string name="color_key">Color key</string>
+    <string name="color_key_prompt">Color to remove (#RRGGBB)</string>
+    <string name="color_key_tolerance">Color tolerance</string>
 </resources>

@@ -238,7 +238,7 @@ final class SceneRenderer {
                         assets.put(id, image);
                         if (layer.has("personMask")) {
                             String maskId = layer.optString("personMask");
-                            mask = ProjectStore.decode(ProjectStore.asset(project, maskId), 192);
+                            mask = ProjectStore.decode(ProjectStore.asset(project, maskId), 768);
                             assets.put(maskId, mask);
                         }
                         draw(canvas, single, assets);
