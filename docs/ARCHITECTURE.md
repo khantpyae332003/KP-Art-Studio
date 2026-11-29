@@ -1,0 +1,5 @@
+# Architecture
+
+Scene owns a versioned JSON document with stable layer and asset IDs, canvas pixel coordinates and angles in degrees. Stroke points are relative to the stroke layer rectangle. ProjectStore retains the original images and writes the manifest using AtomicFile. A single worker serializes local I/O, preview decoding and export. ProjectBundle validates names, uncompressed byte limits, geometry and asset references in a staging directory before publishing a restore.
+
+EditorCanvas performs the display-to-canvas transform and delegates compositing to SceneRenderer. The shared renderer draws previews from smaller images capped at 384 px and exports from sampled originals in sRGB. Preview selection and transparency guides are UI overlays. MainActivity maintains up to 100 session history entries per stack using size-bounded serialized scene snapshots, previews slider adjustments and queues each committed edit for save. History holds scene data while image bitmaps use a separate bounded preview cache.

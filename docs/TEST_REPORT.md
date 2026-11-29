@@ -1,0 +1,65 @@
+# Test report
+
+## Baseline and environment
+
+Alpha 01 commit 0d58a81f579d2d21e2d0fd5b08be21987451848f passed its original GitHub run and a fresh local build with Temurin JDK 17, Gradle 8.9 and Android SDK 35. Baseline Lint reported 0 errors and 3 warnings. Local setup initially needed the full JDK, SDK packages and the system CA trust store for the existing network proxy.
+
+- [Original Alpha 01 run](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46104186518)
+- [Passing Alpha 02 cutout checkpoint, including actual screenshots](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46239955496)
+
+The Android 15 test environment uses a Google APIs x86_64 emulator on GitHub hosted Ubuntu with airplane mode enabled. Test files are synthetic. Activity import/export tests exercise the picker result boundary using local test URIs. Interactive system picker navigation was not exercised.
+
+## Acceptance coverage
+
+| QA | Evidence and remaining coverage |
+|---|---|
+| QA-01 | Emulator install and activity launch. Physical phone and icon review pending. |
+| QA-02 | Synthetic PNG import. JPEG, WebP, EXIF permutations and malformed media coverage pending. |
+| QA-03 | 90° rotation dimensions exercised through the UI. Multi-density zoom, pan and handle checks pending. |
+| QA-04 | Opacity, hidden-layer behavior and Multiply pixels exercised with the renderer. Full inspector interactions pending. |
+| QA-05 | Brightness, contrast, saturation and presets implemented. Slider acceptance coverage pending. |
+| QA-06 | Rotate → undo → redo verified through activity buttons and exported output. Cancel and redo invalidation tests pending. |
+| QA-07 | Blank project reopen, saved image scene, editable bundle and source data exercised. Process-death and interrupted-write cases pending. |
+| QA-08 | Mixed Myanmar, Thai and English strings round-trip. Glyph shaping, wrapping and type export verification pending. |
+| QA-09 | Simple pen implemented. Stylus and brush suite pending. |
+| QA-10 | Mask erasure and restoration preserve source pixels and round-trip a manifest. Feathering and selection pending. |
+| QA-11 / QA-12 | Collage, templates, quick and batch workflows pending. |
+| QA-13 / QA-17 | No model or network permission. Emulator editor smoke runs in airplane mode. |
+| QA-14 / QA-15 | Inference and video pending. |
+| QA-16 | PNG reopened with expected dimensions, color and alpha. Additional formats and metadata checks pending. |
+| QA-18 | Activity finishes and reopens its last document. Full OS process death, rotation and storage recovery pending. |
+| QA-19 | English, Burmese and Thai resources present. Human translation, TalkBack, IME and font-scale checks pending. |
+| QA-20 | Debug package/version/signature on each CI build. Compatible upgrade and physical install remain untested. |
+| QA-21 | Bundle rejects non-allowlisted parent paths. Decompression stress and additional hostile inputs pending. |
+| QA-22 | Import, rotate, undo, redo and PNG export covered. Wider Alpha 01 regression pending. |
+
+Physical Android device, including vivo V27 — NOT TESTED. Unsupported feature rows remain in the parity denominator.
+
+## Final Alpha 02 evidence
+
+- Application assembly and both CI jobs passed at 7d3f39018d630afcdebadb3685b3d5a78c7b8621. The CI wrapper is checksum-pinned. [Run 46240310876](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46240310876)
+- Unit tests 2/2 and instrumentation tests 7/7 passed. Android Lint reported 0 errors and 4 warnings in CI. The remaining warnings are the target SDK notice, two test dependency updates and the programmatic custom view constructor. [Static and unit reports](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46240310876/artifacts/15301513618)
+- Automated Android 15 launch reported adb TotalTime 828 ms for a single launch. The latest synthetic 2.1 MP and 12 MP renders plus PNG encodes took 210 ms and 678 ms respectively. [Runtime reports, logs and screenshots](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46240310876/artifacts/15302001867)
+- Independently downloaded APK ZIP integrity, manifest, no requested permissions, Android debug v2 signature and SHA-256 were verified. The emulator tests the same source in a separately signed build. The original Alpha 01 CI certificate differs, so the new CI APK cannot update that specific installed APK in place.
+- APK filename KP-Art-Studio-v0.2.0-debug-universal.apk, 77,016 bytes, SHA-256 afcd19433081185c2d0b90278bc02bcbab11aa0997e8d07b1b3ddcf8c021c870. Package com.kp.artstudio, version code 2, minimum API 26, target and compile API 35, universal with no native libraries. [APK artifact ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46240310876/artifacts/15301283906)
+
+## Earlier large export checkpoint
+
+Android 15 emulator run 46240134527 passed all 7 instrumentation tests, including project duplication, trash/restore/permanent deletion and two-layer PNG export.
+
+| Synthetic scene | Render + encode | PNG size |
+|---|---:|---:|
+| 1920 × 1080 | 95 ms | 10,618 bytes |
+| 4000 × 3000 | 556 ms | 53,286 bytes |
+
+Each row is a single run on a solid-color fixture. Cold launch distributions, interaction p50/p95, peak process memory and a comparable Alpha 01 performance baseline were not measured. These values are emulator observations.
+
+[Instrumentation reports, screenshot and logs](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46240134527/artifacts/15300964814)
+
+## Phone checklist
+
+1. Install the debug APK on the vivo V27 if the device accepts its signature. Preserve existing project backups before any upgrade attempt.
+2. Turn on airplane mode and open a local PNG or JPEG. Expect a preview without signup or any model prompt.
+3. Add text using Myanmar and Thai characters, rotate a photo layer, undo and redo. Close and reopen the editor. Expect the last saved scene and editable layers.
+4. Erase a spot with Cutout, restore part of it and export PNG. Reopen the export and check the expected crop, text, color and transparent area.
+5. Check gesture navigation, system bars, keyboard, landscape and large text. Record observed results and Android build in issue #1.

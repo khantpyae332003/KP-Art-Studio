@@ -1,28 +1,17 @@
 # KP Art Studio
 
-**Free, open-source, offline-first Android creative editor.** An original community project inspired by professional editing workflows, not a copy of PicsArt.
+KP Art Studio is an offline Android photo editor with editable projects, photo and text layers, pen strokes, manual cutouts, crop, presets, adjustments and image export. It uses Android's file pickers and requires no account or model. The interface follows English, Burmese or Thai system settings.
 
-![Android APK](https://github.com/khantpyae332003/KP-Art-Studio/actions/workflows/android.yml/badge.svg)
+## Try Alpha 02
 
-## Alpha 0.1.0
-Native Java Android editor, no mandatory login, API key, network access or watermark.
-Implemented in source: photo import/preview, brightness, four filters, preset center crop, rotation/flip, bottom-center multilingual text using Android fonts, three-step undo/redo, PNG/JPEG export and original icon. Build and device testing must be verified separately.
+1. Open a photo or start a blank canvas.
+2. Add a photo, text or pen stroke. Open **Layers** to select, reorder or adjust a layer.
+3. Use **Projects** to reopen, duplicate or recover an autosaved project, **Project backup** to save an editable ZIP, or **Export** to write a PNG, JPEG or WebP.
 
-## Download / build
-Open [Actions](https://github.com/khantpyae332003/KP-Art-Studio/actions), select a run with a successful Assemble debug APK and APK upload step, then download its debug artifact. Check the lint status separately. Debug builds are for testing only. No stable release yet.
-Local build: JDK 17, Gradle 8.9, Android SDK 35; run `gradle :app:assembleDebug :app:lintDebug`. No Gradle wrapper yet. Target SDK 35; debug APK is for sideload testing, not a production release.
+Find **KP-Art-Studio-debug** in a passing [Android build](https://github.com/khantpyae332003/KP-Art-Studio/actions) and extract the APK from the artifact ZIP. Android 8.0 or later is required.
 
-## Roadmap
-1. Verify build, install and editing on Android 15 and other devices.
-2. Non-destructive layers, save/reopen projects, crop gestures and movable/styled text.
-3. Drawing, collage, templates, masks, offline AI segmentation and enhancement.
-4. Accessibility, localization, performance, signed stable release.
+[Build guide](docs/BUILD_GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Test report](docs/TEST_REPORT.md) · [Feature inventory](docs/FEATURE_PARITY_MATRIX.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · [GPL-3.0](LICENSE)
 
-## Join the community
-Volunteer Android developers, UI/UX designers, image-processing contributors, translators and testers are welcome. See [CONTRIBUTING](CONTRIBUTING.md) and [open issues](https://github.com/khantpyae332003/KP-Art-Studio/issues). No paid employment is offered. Keep communication in public technical issues and pull requests; do not post private data or credentials.
+## Android 15 test screenshot
 
-## Limitations
-2048px import cap, flattened edits, three-step history, no persistent projects, layers, brush, AI or arbitrary crop yet. Activity recreation can lose unsaved edits. Myanmar and Thai text support needs on-device verification.
-
-## License
-GPL-3.0. See LICENSE.
+<img src="docs/images/alpha02-emulator.png" width="240" alt="KP Art Studio editor showing a synthetic image after export on the Android 15 emulator">

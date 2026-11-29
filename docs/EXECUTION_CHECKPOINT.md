@@ -1,0 +1,17 @@
+# Execution checkpoint
+
+- Repository: [khantpyae332003/KP-Art-Studio](https://github.com/khantpyae332003/KP-Art-Studio).
+- Branch: codex/editor-foundation. [Draft PR #6](https://github.com/khantpyae332003/KP-Art-Studio/pull/6). Main has the preserved Alpha 01 checkpoint.
+- Recorded in UTC on 2026-11-29. The APK source commit is 7d3f39018d630afcdebadb3685b3d5a78c7b8621 and was pushed to the branch. This documentation follows that source checkpoint.
+- Latest tested build: [Run 46240310876 — PASS](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46240310876). [Debug APK artifact ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46240310876/artifacts/15301283906).
+- Gate: Alpha 02 editor foundation with an initial photo-tool slice, including non-destructive brush cutout. The parity matrix and test report record the exact scope.
+- Prior green cutout checkpoint: [Run 46239955496](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46239955496).
+- Earlier diagnostic failures: [first foundation CI](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46239345469) and [bundle CI](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46239586490) reached instrumentation, then Gradle uninstalled the APK before the screenshot step. Subsequent CI reinstalls the APK for launch evidence.
+- Unresolved dependencies: physical Android device and authorized release signing. Gradle and Android CI can proceed without either.
+- Next task: add a process-death recovery test and bounded crop/transform acceptance fixtures. Then implement free crop and transform handles without changing preview/export geometry.
+
+    git fetch origin codex/editor-foundation
+    git switch codex/editor-foundation
+    git status --short
+    ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+    ./gradlew --no-daemon :app:connectedDebugAndroidTest
