@@ -27,6 +27,29 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void lassoCanEraseInsideOrKeepInsideWithoutChangingPhoto() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Lasso", 100, 100);
+        JSONObject photo = Scene.layer("image", "Original", 0, 0, 100, 100);
+        Scene.put(photo, "asset", asset(store, folder, Color.BLUE).getName());
+        scene.layers().put(photo);
+        org.json.JSONArray path = new org.json.JSONArray("[0.2,0.2,0.8,0.2,0.8,0.8,0.2,0.8]");
+        PhotoMask.add(scene, 0, path, false, true, false, .045f);
+        Bitmap cut = SceneRenderer.render(folder, scene, false);
+        assertEquals(Color.TRANSPARENT, cut.getPixel(50, 50));
+        assertEquals(Color.BLUE, cut.getPixel(5, 5));
+        cut.recycle();
+        photo.remove("mask");
+        PhotoMask.add(scene, 0, path, false, true, true, .045f);
+        store.save(folder, scene);
+        Bitmap kept = SceneRenderer.render(folder, store.load(folder), false);
+        assertEquals(Color.BLUE, kept.getPixel(50, 50));
+        assertEquals(Color.TRANSPARENT, kept.getPixel(5, 5));
+        kept.recycle();
+    }
+
     @Test public void sizedExportAndFilterIntensityPreservePixelContract() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

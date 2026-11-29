@@ -20,6 +20,12 @@ final class PhotoMask {
     private static final float BRUSH_RATIO = .045f;
 
     static void add(Scene scene, int index, JSONArray points, boolean restore) {
+        add(scene, index, points, restore, false, false, BRUSH_RATIO);
+    }
+
+    static void add(Scene scene, int index, JSONArray points, boolean restore, boolean lasso,
+                    boolean outside, float width) {
+        if (lasso && points.length() < 6) return;
         JSONObject layer = scene.layer(index);
         JSONArray strokes = layer.optJSONArray("mask");
         if (strokes == null) {
@@ -48,6 +54,12 @@ final class PhotoMask {
         JSONObject stroke = new JSONObject();
         Scene.put(stroke, "restore", restore);
         Scene.put(stroke, "points", local);
+        if (lasso) {
+            Scene.put(stroke, "lasso", true);
+            Scene.put(stroke, "outside", outside);
+        } else {
+            Scene.put(stroke, "width", width);
+        }
         strokes.put(stroke);
     }
 
@@ -58,8 +70,7 @@ final class PhotoMask {
         canvas.clipRect(bounds);
         canvas.drawColor(Color.WHITE);
         Paint brush = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float diameter = Math.max(1, Math.min(bounds.width(), bounds.height()) * BRUSH_RATIO);
-        brush.setStrokeWidth(diameter);
+        float shortEdge = Math.min(bounds.width(), bounds.height());
         brush.setStrokeCap(Paint.Cap.ROUND);
         brush.setStrokeJoin(Paint.Join.ROUND);
         brush.setColor(Color.WHITE);
@@ -68,6 +79,8 @@ final class PhotoMask {
             JSONObject stroke = strokes.optJSONObject(i);
             JSONArray points = stroke.optJSONArray("points");
             brush.setXfermode(stroke.optBoolean("restore") ? null : clear);
+            float diameter = Math.max(1, shortEdge * Scene.value(stroke, "width", BRUSH_RATIO));
+            brush.setStrokeWidth(diameter);
             float x = map(points, 0, bounds.left, bounds.width());
             float y = map(points, 1, bounds.top, bounds.height());
             if (points.length() == 2) {
@@ -80,6 +93,12 @@ final class PhotoMask {
                 for (int j = 2; j < points.length(); j += 2) {
                     path.lineTo(map(points, j, bounds.left, bounds.width()),
                             map(points, j + 1, bounds.top, bounds.height()));
+                }
+                if (stroke.optBoolean("lasso")) {
+                    path.close();
+                    path.setFillType(stroke.optBoolean("outside")
+                            ? Path.FillType.INVERSE_EVEN_ODD : Path.FillType.EVEN_ODD);
+                    brush.setStyle(Paint.Style.FILL);
                 }
                 canvas.drawPath(path, brush);
             }
@@ -99,6 +118,11 @@ final class PhotoMask {
             JSONArray points = stroke == null ? null : stroke.optJSONArray("points");
             if (points == null || points.length() < 2 || points.length() > 4096
                     || points.length() % 2 != 0) throw new IOException("Invalid mask stroke");
+            double width = stroke.optDouble("width", BRUSH_RATIO);
+            if (!Double.isFinite(width) || width < .0049 || width > .25
+                    || (stroke.optBoolean("lasso") && points.length() < 6)) {
+                throw new IOException("Invalid mask tool");
+            }
             for (int j = 0; j < points.length(); j++) {
                 double point = points.optDouble(j);
                 if (!Double.isFinite(point) || Math.abs(point) > 100000) {

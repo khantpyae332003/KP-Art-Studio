@@ -29,6 +29,8 @@ final class EditorCanvas extends View {
     private float panX, panY, startX, startY, lastX, lastY, deltaX, deltaY;
     private boolean multi, moving, drawing, compare, masking, restoringMask;
     private JSONArray points;
+    private boolean maskLasso, maskOutside;
+    private float maskWidth;
     private RectF crop, cropStart, resizeStart, resized;
     private int handle = -1;
     private int brushColor = Color.WHITE;
@@ -90,9 +92,12 @@ final class EditorCanvas extends View {
         masking = false;
     }
 
-    void setMasking(boolean restore) {
+    void setMasking(boolean restore, boolean lasso, boolean outside, float width) {
         drawing = masking = true;
         restoringMask = restore;
+        maskLasso = lasso;
+        maskOutside = outside;
+        maskWidth = width;
         invalidate();
     }
     void setCompare(boolean value) { compare = value; invalidate(); }
@@ -158,7 +163,7 @@ final class EditorCanvas extends View {
             }
             if (resized != null) resizeLayer(preview.layer(selected), resized);
             if (points != null) {
-                if (masking) PhotoMask.add(preview, selected, points, restoringMask);
+                if (masking) PhotoMask.add(preview, selected, points, restoringMask, maskLasso, maskOutside, maskWidth);
                 else preview.layers().put(strokeLayer("", preview, points));
             }
         }

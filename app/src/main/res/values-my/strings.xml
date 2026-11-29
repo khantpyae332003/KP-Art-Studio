@@ -168,4 +168,6 @@
     <string name="output_height">အမြင့် (px)</string>
     <string name="output_quality">JPEG/WebP အရည်အသွေး (၁–၁၀၀)</string>
     <string name="invalid_output">1–4096 px နှင့် အရည်အသွေး 1–100 သုံးပါ</string>
+    <string name="lasso_erase">ရွေးထားသည့် အတွင်းပိုင်း ဖျက်ရန်</string>
+    <string name="lasso_keep">ရွေးထားသည့် အတွင်းပိုင်း ထားရန်</string>
 </resources>

@@ -56,6 +56,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private int revision;
     private boolean busy, drawing, comparing, saveFailed, masking, restoringMask;
     private Runnable afterRestore;
+    private boolean maskLasso, maskOutside;
+    private int maskWidth = 45;
     private boolean restoring;
     private int brushColor = android.graphics.Color.WHITE;
     private int brushSize = 8;
@@ -995,21 +997,37 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         if (!active("image") || scene.layer(selected).optBoolean("hidden")) return;
         closePanel();
         masking = true;
-        restoringMask = false;
-        canvas.setMasking(false);
         LinearLayout row = rail(panel);
-        Button erase = add(row, R.string.erase_mask, () -> changeMaskMode(row, false));
-        add(row, R.string.restore_mask, () -> changeMaskMode(row, true));
-        erase.setEnabled(false);
+        add(row, R.string.erase_mask, () -> changeMaskMode(row, 0));
+        add(row, R.string.restore_mask, () -> changeMaskMode(row, 1));
+        add(row, R.string.lasso_erase, () -> changeMaskMode(row, 2));
+        add(row, R.string.lasso_keep, () -> changeMaskMode(row, 3));
+        add(row, R.string.stroke_width, () -> maskSize(row));
         add(row, R.string.clear_mask, () -> change(layer -> layer.remove("mask")));
         add(row, R.string.done, this::closePanel);
+        changeMaskMode(row, 0);
     }
 
-    private void changeMaskMode(LinearLayout row, boolean restore) {
-        restoringMask = restore;
-        canvas.setMasking(restore);
-        row.getChildAt(0).setEnabled(restore);
-        row.getChildAt(1).setEnabled(!restore);
+    private void changeMaskMode(LinearLayout row, int mode) {
+        restoringMask = mode == 1;
+        maskLasso = mode >= 2;
+        maskOutside = mode == 3;
+        canvas.setMasking(restoringMask, maskLasso, maskOutside, maskWidth / 1000f);
+        for (int i = 0; i < 4; i++) row.getChildAt(i).setEnabled(i != mode);
+        row.getChildAt(4).setEnabled(!maskLasso);
+    }
+
+    private void maskSize(LinearLayout row) {
+        SeekBar width = new SeekBar(this);
+        width.setContentDescription(getText(R.string.stroke_width));
+        width.setMax(245);
+        width.setProgress(maskWidth - 5);
+        new AlertDialog.Builder(this).setTitle(R.string.stroke_width).setView(width)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, (dialog, index) -> {
+                    maskWidth = width.getProgress() + 5;
+                    changeMaskMode(row, restoringMask ? 1 : 0);
+                }).show();
     }
 
     @Override public void stroke(JSONArray points) {
@@ -1020,7 +1038,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 return;
             }
             Scene next = scene.copy();
-            PhotoMask.add(next, selected, points, restoringMask);
+            PhotoMask.add(next, selected, points, restoringMask, maskLasso, maskOutside, maskWidth / 1000f);
             commit(next, selected);
             return;
         }

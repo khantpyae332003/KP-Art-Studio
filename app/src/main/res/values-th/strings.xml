@@ -168,4 +168,6 @@
     <string name="output_height">ความสูง (px)</string>
     <string name="output_quality">คุณภาพ JPEG/WebP (1–100)</string>
     <string name="invalid_output">ใช้ขนาด 1–4096 px และคุณภาพ 1–100</string>
+    <string name="lasso_erase">ลบด้านในบ่วง</string>
+    <string name="lasso_keep">เก็บด้านในบ่วง</string>
 </resources>
