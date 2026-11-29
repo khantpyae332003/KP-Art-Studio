@@ -3,30 +3,32 @@
 - **Repository:** `khantpyae332003/KP-Art-Studio`
 - **Integration Base:** `codex/editor-foundation` @ `f18d5bbc513c96e790298790a5080f93ca6ccc70`
 - **Gemini Branch:** `gemini/creative-tools-foundation`
-- **Current Milestone:** G1 — Advanced Color & Effects (vertical slice 1 implemented; awaiting CI verification)
-- **Next Exact Task:** Verify G1 CI (`apk` + `emulator` + unit tests + lint), then implement G2 (Professional Typography: text stroke, shadow, background pill, letter spacing, local TTF/OTF import with safe validation, Myanmar/Thai/English shaping tests).
+- **Draft PR:** https://github.com/khantpyae332003/KP-Art-Studio/pull/7 (targeting `codex/editor-foundation`)
+- **Current Status:** G1 (Color & Effects), G2 (Typography), G3 (Brushes), G4 (26 Original Shapes/Stickers), G5 (14 Editable Templates), and G6 (Offline CV Evaluation) implemented and pushed; `SceneRenderer.java` and `Shapes.java` integrated; `MainActivity.java` UI wiring prepared locally and awaiting final sync/CI verification.
 
 ## Owned & Created Files
-
 - `docs/gemini/WORK_PLAN.md`
 - `docs/gemini/CHECKPOINT.md`
+- `docs/gemini/MODEL_EVALUATION.md`
 - `app/src/main/java/com/kp/artstudio/creative/color/ColorAdjustmentSpec.java`
 - `app/src/main/java/com/kp/artstudio/creative/color/ColorMath.java`
 - `app/src/main/java/com/kp/artstudio/creative/color/AndroidColorPipeline.java`
 - `app/src/main/java/com/kp/artstudio/creative/color/ColorHistogramView.java`
 - `app/src/main/java/com/kp/artstudio/creative/filters/FilterPreset.java`
 - `app/src/main/java/com/kp/artstudio/creative/filters/FilterCatalog.java`
+- `app/src/main/java/com/kp/artstudio/creative/text/FontValidator.java`
+- `app/src/main/java/com/kp/artstudio/creative/text/TypographyEngine.java`
+- `app/src/main/java/com/kp/artstudio/creative/brush/BrushEngine.java`
+- `app/src/main/java/com/kp/artstudio/creative/assets/ShapeAndStickerCatalog.java`
+- `app/src/main/java/com/kp/artstudio/creative/templates/TemplateCatalog.java`
 - `app/src/test/java/com/kp/artstudio/creative/ColorAndFilterTest.java`
+- `app/src/test/java/com/kp/artstudio/creative/TypographyAndBrushUnitTest.java`
+- `app/src/test/java/com/kp/artstudio/creative/CreativeAssetsTest.java`
+- `app/src/test/java/com/kp/artstudio/creative/CreativeTemplatesTest.java`
 - `app/src/androidTest/java/com/kp/artstudio/creative/CreativeColorInstrumentedTest.java`
-
-## Minimal Integration Edits
-
-- `app/src/main/java/com/kp/artstudio/SceneRenderer.java` (delegates `drawImage` color matrix & extended pixel pipeline to `AndroidColorPipeline`, preserving legacy fast path)
-- `app/src/main/java/com/kp/artstudio/MainActivity.java` (exposes G1 adjustments, histogram view, reset all, categorized presets, and custom preset JSON import/export)
-- `app/src/main/res/values/strings.xml`, `values-my/strings.xml`, `values-th/strings.xml` (`g2_*` prefixed strings)
+- `app/src/androidTest/java/com/kp/artstudio/creative/CreativeTypographyAndBrushTest.java`
 
 ## Commands to Resume
-
 ```bash
 git fetch origin --prune
 git switch gemini/creative-tools-foundation
