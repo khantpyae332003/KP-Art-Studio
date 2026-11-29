@@ -116,4 +116,18 @@
     <string name="temperature">อุณหภูมิสี</string>
     <string name="tint">โทนสี</string>
     <string name="fade">สีจาง</string>
+    <string name="brush_type">แปรง</string>
+    <string name="pen">ปากกา</string>
+    <string name="marker">มาร์กเกอร์</string>
+    <string name="stroke_width">ความหนาเส้น</string>
+    <string name="color">สี (#RRGGBB)</string>
+    <string name="shapes">รูปทรง</string>
+    <string name="stickers">สติกเกอร์</string>
+    <string name="rectangle">สี่เหลี่ยมผืนผ้า</string>
+    <string name="rounded_rectangle">สี่เหลี่ยมมุมมน</string>
+    <string name="ellipse">วงรี</string>
+    <string name="triangle">สามเหลี่ยม</string>
+    <string name="star">ดาว</string>
+    <string name="arrow">ลูกศร</string>
+    <string name="heart">หัวใจ</string>
 </resources>

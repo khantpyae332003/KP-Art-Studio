@@ -27,6 +27,31 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void vectorShapeAndMarkerKeepEditableColorAndAlpha() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Design", 100, 100);
+        JSONObject shape = Scene.layer("shape", "Ellipse", 10, 10, 30, 30);
+        Scene.put(shape, "shape", "ellipse");
+        Scene.put(shape, "color", Color.CYAN);
+        scene.layers().put(shape);
+        JSONObject marker = Scene.layer("stroke", "Marker", 0, 0, 100, 100);
+        Scene.put(marker, "brush", "marker");
+        Scene.put(marker, "color", Color.RED);
+        Scene.put(marker, "strokeWidth", 10);
+        Scene.put(marker, "points", new org.json.JSONArray("[0.2,0.7,0.8,0.7]"));
+        scene.layers().put(marker);
+        store.save(folder, scene);
+        Bitmap result = SceneRenderer.render(folder, store.load(folder), false);
+        assertEquals(Color.CYAN, result.getPixel(25, 25));
+        assertEquals(Color.TRANSPARENT, result.getPixel(10, 10));
+        int stroke = result.getPixel(50, 70);
+        assertEquals(255, Color.red(stroke));
+        assertTrue(Math.abs(Color.alpha(stroke) - 115) <= 1);
+        result.recycle();
+    }
+
     @Test public void exposureProducesExpectedPixelsWithoutChangingSource() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

@@ -31,6 +31,15 @@ final class EditorCanvas extends View {
     private JSONArray points;
     private RectF crop, cropStart, resizeStart, resized;
     private int handle = -1;
+    private int brushColor = Color.WHITE;
+    private float brushSize = 8;
+    private String brush = "pen";
+
+    void setBrush(String style, int color, float size) {
+        brush = style;
+        brushColor = color;
+        brushSize = size;
+    }
     private float dragAngle;
 
     void setCrop(RectF bounds) {
@@ -170,10 +179,12 @@ final class EditorCanvas extends View {
         canvas.restore();
     }
 
-    static JSONObject strokeLayer(String title, Scene scene, JSONArray points) {
+    JSONObject strokeLayer(String title, Scene scene, JSONArray points) {
         JSONObject layer = Scene.layer("stroke", title, 0, 0, scene.width(), scene.height());
         Scene.put(layer, "points", points);
-        Scene.put(layer, "strokeWidth", Math.max(3, scene.width() / 150f));
+        Scene.put(layer, "strokeWidth", brushSize);
+        Scene.put(layer, "color", brushColor);
+        Scene.put(layer, "brush", brush);
         return layer;
     }
 

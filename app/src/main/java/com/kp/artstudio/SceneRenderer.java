@@ -33,6 +33,8 @@ final class SceneRenderer {
                 drawText(canvas, bounds, layer, paint.getAlpha());
             } else if ("stroke".equals(type)) {
                 drawStroke(canvas, bounds, layer, paint.getAlpha());
+            } else if ("shape".equals(type)) {
+                Shapes.draw(canvas, bounds, layer, paint.getAlpha());
             }
             canvas.restore();
         }
@@ -139,7 +141,12 @@ final class SceneRenderer {
         paint.setColor(layer.optInt("color", Color.WHITE));
         paint.setAlpha(alpha);
         paint.setStrokeWidth(Scene.value(layer, "strokeWidth", 8));
-        paint.setStrokeCap(Paint.Cap.ROUND);
+        if ("marker".equals(layer.optString("brush"))) {
+            paint.setAlpha(Math.round(alpha * .45f));
+            paint.setStrokeCap(Paint.Cap.SQUARE);
+        } else {
+            paint.setStrokeCap(Paint.Cap.ROUND);
+        }
         paint.setStrokeJoin(Paint.Join.ROUND);
         paint.setStyle(Paint.Style.STROKE);
         Path path = new Path();

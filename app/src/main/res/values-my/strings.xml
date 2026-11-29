@@ -116,4 +116,18 @@
     <string name="temperature">အရောင်အပူချိန်</string>
     <string name="tint">အရောင်သွေး</string>
     <string name="fade">အရောင်မှိန်ရန်</string>
+    <string name="brush_type">စုတ်တံ</string>
+    <string name="pen">ဘောပင်</string>
+    <string name="marker">မာကာ</string>
+    <string name="stroke_width">မျဉ်းအထူ</string>
+    <string name="color">အရောင် (#RRGGBB)</string>
+    <string name="shapes">ပုံသဏ္ဌာန်များ</string>
+    <string name="stickers">စတစ်ကာများ</string>
+    <string name="rectangle">ထောင့်မှန်စတုဂံ</string>
+    <string name="rounded_rectangle">ထောင့်ဝိုင်းစတုဂံ</string>
+    <string name="ellipse">ဘဲဥပုံ</string>
+    <string name="triangle">တြိဂံ</string>
+    <string name="star">ကြယ်</string>
+    <string name="arrow">မြား</string>
+    <string name="heart">နှလုံးပုံ</string>
 </resources>

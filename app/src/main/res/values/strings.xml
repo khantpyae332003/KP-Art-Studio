@@ -116,4 +116,18 @@
     <string name="temperature">Temperature</string>
     <string name="tint">Tint</string>
     <string name="fade">Fade</string>
+    <string name="brush_type">Brush</string>
+    <string name="pen">Pen</string>
+    <string name="marker">Marker</string>
+    <string name="stroke_width">Stroke width</string>
+    <string name="color">Color (#RRGGBB)</string>
+    <string name="shapes">Shapes</string>
+    <string name="stickers">Stickers</string>
+    <string name="rectangle">Rectangle</string>
+    <string name="rounded_rectangle">Rounded rectangle</string>
+    <string name="ellipse">Ellipse</string>
+    <string name="triangle">Triangle</string>
+    <string name="star">Star</string>
+    <string name="arrow">Arrow</string>
+    <string name="heart">Heart</string>
 </resources>

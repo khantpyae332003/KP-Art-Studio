@@ -141,6 +141,9 @@ final class ProjectBundle {
                     number(layer, "lineSpacing", 1, .75, 2);
                     if (layer.optString("fontFamily").length() > 32) throw new IOException("Invalid font family");
                     break;
+                case "shape":
+                    if (!Shapes.supports(layer.optString("shape"))) throw new IOException("Invalid shape");
+                    break;
                 case "stroke":
                     JSONArray points = layer.optJSONArray("points");
                     if (points == null || points.length() < 2 || points.length() > 4096

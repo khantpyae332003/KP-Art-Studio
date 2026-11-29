@@ -57,6 +57,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private boolean busy, drawing, comparing, saveFailed, masking, restoringMask;
     private Runnable afterRestore;
     private boolean restoring;
+    private int brushColor = android.graphics.Color.WHITE;
+    private int brushSize = 8;
+    private String brush = "pen";
     private String exportMime = "image/png";
 
     @Override public void onCreate(Bundle state) {
@@ -130,6 +133,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(tools, R.string.text, this::addText);
         add(tools, R.string.typography, this::typography);
         add(tools, R.string.draw, this::drawMode);
+        add(tools, R.string.shapes, this::shapes);
+        add(tools, R.string.stickers, this::stickers);
         add(tools, R.string.cutout, this::maskPanel);
         add(tools, R.string.adjust, this::adjust);
         add(tools, R.string.filters, this::filters);
@@ -700,7 +705,68 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         closePanel();
         drawing = true;
         canvas.setDrawing(true);
-        add(rail(panel), R.string.done_drawing, this::closePanel);
+        canvas.setBrush(brush, brushColor, brushSize);
+        LinearLayout row = rail(panel);
+        add(row, R.string.done_drawing, this::closePanel);
+        add(row, R.string.brush_type, () -> new AlertDialog.Builder(this).setTitle(R.string.brush_type)
+                .setItems(labels(R.string.pen, R.string.marker), (dialog, index) -> {
+                    brush = index == 0 ? "pen" : "marker";
+                    canvas.setBrush(brush, brushColor, brushSize);
+                }).show());
+        add(row, R.string.stroke_width, () -> {
+            SeekBar width = new SeekBar(this);
+            width.setContentDescription(getText(R.string.stroke_width));
+            width.setMax(127);
+            width.setProgress(brushSize - 1);
+            new AlertDialog.Builder(this).setTitle(R.string.stroke_width).setView(width)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.apply, (dialog, index) -> {
+                        brushSize = width.getProgress() + 1;
+                        canvas.setBrush(brush, brushColor, brushSize);
+                    }).show();
+        });
+        add(row, R.string.color, () -> pickColor(brushColor, color -> {
+            brushColor = color;
+            canvas.setBrush(brush, brushColor, brushSize);
+        }));
+    }
+
+    private void shapes() {
+        addVector(R.string.shapes, new String[]{"rectangle", "rounded", "ellipse", "triangle"},
+                R.string.rectangle, R.string.rounded_rectangle, R.string.ellipse, R.string.triangle);
+    }
+
+    private void stickers() {
+        addVector(R.string.stickers, new String[]{"star", "arrow", "heart"},
+                R.string.star, R.string.arrow, R.string.heart);
+    }
+
+    private void addVector(int title, String[] kinds, int... entries) {
+        if (!ready()) return;
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
+            toast(R.string.layer_limit);
+            return;
+        }
+        closePanel();
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels(entries), (dialog, index) -> {
+            Scene next = scene.copy();
+            float size = Math.min(next.width(), next.height()) * .4f;
+            JSONObject layer = Scene.layer("shape", getString(entries[index]), (next.width() - size) / 2,
+                    (next.height() - size) / 2, size, size);
+            Scene.put(layer, "shape", kinds[index]);
+            next.layers().put(layer);
+            commit(next, next.layers().length() - 1);
+        }).show();
+    }
+
+    private void pickColor(int initial, Consumer<Integer> apply) {
+        edit(R.string.color, String.format(java.util.Locale.ROOT, "#%06X", initial & 0xffffff), value -> {
+            if (!value.matches("#[0-9a-fA-F]{6}")) {
+                toast(R.string.invalid_color);
+                return;
+            }
+            apply.accept(android.graphics.Color.parseColor(value));
+        });
     }
 
     private void compare() {
@@ -774,7 +840,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             return;
         }
         Scene next = scene.copy();
-        next.layers().put(EditorCanvas.strokeLayer(getString(R.string.draw), next, points));
+        next.layers().put(canvas.strokeLayer(getString(R.string.draw), next, points));
         commit(next, next.layers().length() - 1);
     }
 
@@ -818,6 +884,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(row, R.string.scale, this::scaleLayer);
         add(row, R.string.duplicate, this::duplicateLayer);
         if ("image".equals(layer.optString("type"))) add(row, R.string.blend, this::blend);
+        if ("shape".equals(layer.optString("type")) || "stroke".equals(layer.optString("type"))) {
+            add(row, R.string.color, () -> pickColor(layer.optInt("color", 0xff64e6ca),
+                    color -> change(item -> Scene.put(item, "color", color))));
+        }
         if ("text".equals(layer.optString("type"))) add(row, R.string.text, () ->
                 edit(R.string.text, layer.optString("text"), value -> change(item -> Scene.put(item, "text", value))));
         add(row, R.string.rename, () -> edit(R.string.rename, layer.optString("title"),
