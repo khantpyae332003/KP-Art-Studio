@@ -96,13 +96,22 @@ final class SceneRenderer {
             imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         }
         imagePaint.setColorFilter(new ColorMatrixColorFilter(filter));
-        canvas.drawBitmap(bitmap, null, bounds, imagePaint);
+        Rect source = layer.optBoolean("cover") ? coverSource(bitmap, bounds) : null;
+        canvas.drawBitmap(bitmap, source, bounds, imagePaint);
         if (mask != null && mask.length() > 0) {
             PhotoMask.apply(canvas, bounds, mask);
             canvas.restore();
         }
         paint.setColorFilter(null);
         paint.setXfermode(null);
+    }
+
+    private static Rect coverSource(Bitmap bitmap, RectF bounds) {
+        float ratio = bounds.width() / bounds.height();
+        int w = Math.min(bitmap.getWidth(), Math.max(1, Math.round(bitmap.getHeight() * ratio)));
+        int h = Math.min(bitmap.getHeight(), Math.max(1, Math.round(bitmap.getWidth() / ratio)));
+        int x = (bitmap.getWidth() - w) / 2, y = (bitmap.getHeight() - h) / 2;
+        return new Rect(x, y, x + w, y + h);
     }
 
     private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {

@@ -130,4 +130,13 @@
     <string name="star">ကြယ်</string>
     <string name="arrow">မြား</string>
     <string name="heart">နှလုံးပုံ</string>
+    <string name="collage">ဓာတ်ပုံ စုစည်းရန်</string>
+    <string name="collage_grid">ဇယားကွက် ဓာတ်ပုံ</string>
+    <string name="collage_strip">ဓာတ်ပုံတန်း</string>
+    <string name="collage_count">ဓာတ်ပုံ ၂ ပုံမှ ၉ ပုံအထိ ရွေးပါ</string>
+    <string name="templates">နမူနာများ</string>
+    <string name="template_post">စတုရန်း ပို့စ်</string>
+    <string name="template_story">ဒေါင်လိုက် စတိုရီ</string>
+    <string name="template_heading">သင့် ခေါင်းစဉ်</string>
+    <string name="template_caption">သင့်စာသား ထည့်ပါ</string>
 </resources>

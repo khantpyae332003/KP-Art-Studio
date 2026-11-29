@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 
 public final class MainActivity extends Activity implements EditorCanvas.Listener {
     private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
-            BACKUP_PROJECT = 14;
+            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     private final SceneHistory undo = new SceneHistory();
@@ -105,6 +105,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(navigation, R.string.projects, this::projects);
         add(navigation, R.string.open_photo, () -> pick(OPEN));
         add(navigation, R.string.blank, this::blank);
+        add(navigation, R.string.collage, this::collage);
+        add(navigation, R.string.templates, this::templates);
         add(navigation, R.string.backup, this::bundleMenu);
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
@@ -226,8 +228,28 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (result != RESULT_OK || data == null) return;
+        if (request == COLLAGE_GRID || request == COLLAGE_STRIP) {
+            java.util.ArrayList<Uri> images = new java.util.ArrayList<>();
+            android.content.ClipData clips = data.getClipData();
+            if (clips != null) {
+                if (clips.getItemCount() > StudioLayout.MAX_PHOTOS) {
+                    toast(R.string.collage_count);
+                    return;
+                }
+                for (int i = 0; i < clips.getItemCount(); i++) {
+                    Uri uri = clips.getItemAt(i).getUri();
+                    if (uri != null && !images.contains(uri)) images.add(uri);
+                }
+            } else if (data.getData() != null) {
+                images.add(data.getData());
+            }
+            if (restoring) afterRestore = () -> createCollage(images, request == COLLAGE_STRIP);
+            else createCollage(images, request == COLLAGE_STRIP);
+            return;
+        }
         Uri uri = data.getData();
+        if (uri == null) return;
         if (restoring) afterRestore = () -> handlePicker(request, uri);
         else handlePicker(request, uri);
     }
@@ -294,6 +316,74 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             this.scene = scene;
             this.assets = assets;
         }
+    }
+
+    private void collage() {
+        if (busy) return;
+        new AlertDialog.Builder(this).setTitle(R.string.collage)
+                .setItems(labels(R.string.collage_grid, R.string.collage_strip), (dialog, index) -> {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.setType("image/*");
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(picker, index == 0 ? COLLAGE_GRID : COLLAGE_STRIP);
+                }).show();
+    }
+
+    private void createCollage(java.util.List<Uri> images, boolean strip) {
+        if (busy) return;
+        if (images.size() < StudioLayout.MIN_PHOTOS || images.size() > StudioLayout.MAX_PHOTOS) {
+            toast(R.string.collage_count);
+            return;
+        }
+        String title = getString(strip ? R.string.collage_strip : R.string.collage_grid);
+        String photo = getString(R.string.photo);
+        int size = StudioLayout.COLLAGE_SIZE;
+        runJob(() -> {
+            File stage = store.stage();
+            try {
+                Scene next = Scene.create(title, size, size);
+                JSONObject background = StudioLayout.shape(title, "rectangle", 0, 0, size, size, 0xff121a26);
+                Scene.put(background, "locked", true);
+                next.layers().put(background);
+                Map<String, Bitmap> assets = new java.util.HashMap<>();
+                for (int i = 0; i < images.size(); i++) {
+                    File asset;
+                    try (InputStream input = getContentResolver().openInputStream(images.get(i))) {
+                        asset = store.importAsset(stage, input);
+                    }
+                    assets.put(asset.getName(), ProjectStore.preview(asset, null));
+                    RectF bounds = StudioLayout.cell(i, images.size(), strip);
+                    JSONObject layer = Scene.layer("image", photo + " " + (i + 1), bounds.left,
+                            bounds.top, bounds.width(), bounds.height());
+                    Scene.put(layer, "asset", asset.getName());
+                    Scene.put(layer, "cover", true);
+                    next.layers().put(layer);
+                }
+                store.save(stage, next);
+                return new Loaded(store.publish(stage), next, assets);
+            } finally {
+                store.discardStage(stage);
+            }
+        }, this::install);
+    }
+
+    private void templates() {
+        if (busy) return;
+        int[] names = {R.string.template_post, R.string.template_story};
+        new AlertDialog.Builder(this).setTitle(R.string.templates).setItems(labels(names), (dialog, index) -> {
+            Scene next = StudioLayout.template(getString(names[index]), getString(R.string.template_heading),
+                    getString(R.string.template_caption), index == 1);
+            runJob(() -> {
+                File stage = store.stage();
+                try {
+                    store.save(stage, next);
+                    return new Loaded(store.publish(stage), next, java.util.Collections.emptyMap());
+                } finally {
+                    store.discardStage(stage);
+                }
+            }, this::install);
+        }).show();
     }
 
     private void importPhoto(Uri uri, boolean addLayer) {

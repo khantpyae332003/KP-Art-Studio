@@ -25,7 +25,7 @@ jobs:
       - name: Verify and stage debug APK
         run: |
           mkdir -p artifacts
-          apk=artifacts/KP-Art-Studio-v0.2.0-debug-universal.apk
+          apk=artifacts/KP-Art-Studio-v0.3.0-debug-universal.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           unzip -t "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee artifacts/manifest.txt

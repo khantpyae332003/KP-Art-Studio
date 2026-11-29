@@ -130,4 +130,13 @@
     <string name="star">Star</string>
     <string name="arrow">Arrow</string>
     <string name="heart">Heart</string>
+    <string name="collage">Collage</string>
+    <string name="collage_grid">Grid collage</string>
+    <string name="collage_strip">Photo strip</string>
+    <string name="collage_count">Select 2 to 9 photos</string>
+    <string name="templates">Templates</string>
+    <string name="template_post">Square post</string>
+    <string name="template_story">Vertical story</string>
+    <string name="template_heading">Your headline</string>
+    <string name="template_caption">Add your message</string>
 </resources>

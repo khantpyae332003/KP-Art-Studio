@@ -27,6 +27,38 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void collageCellsAndTemplatesSurviveProjectReopen() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene collage = Scene.create("Grid", StudioLayout.COLLAGE_SIZE, StudioLayout.COLLAGE_SIZE);
+        for (int i = 0; i < 3; i++) {
+            android.graphics.RectF cell = StudioLayout.cell(i, 3, false);
+            JSONObject photo = Scene.layer("image", "Photo " + i, cell.left, cell.top, cell.width(), cell.height());
+            Scene.put(photo, "asset", asset(store, folder, i == 0 ? Color.RED : Color.BLUE).getName());
+            Scene.put(photo, "cover", true);
+            collage.layers().put(photo);
+        }
+        store.save(folder, collage);
+        Bitmap result = SceneRenderer.render(folder, store.load(folder), false);
+        assertEquals(Color.RED, result.getPixel(100, 100));
+        assertEquals(Color.BLUE, result.getPixel(1100, 100));
+        assertEquals(Color.TRANSPARENT, result.getPixel(720, 100));
+        result.recycle();
+        assertEquals(StudioLayout.cell(0, 2, true).left, StudioLayout.cell(1, 2, true).left, .01);
+
+        Scene story = StudioLayout.template("Story", "Your headline", "Your message", true);
+        Scene.put(story.layer(3), "text", "An editable title");
+        store.save(folder, story);
+        Scene reopened = store.load(folder);
+        assertEquals(1920, reopened.height());
+        assertEquals("An editable title", reopened.layer(3).optString("text"));
+        Bitmap template = SceneRenderer.render(folder, reopened, false);
+        assertEquals(0xff152938, template.getPixel(5, 5));
+        assertEquals(0xff255958, template.getPixel(500, 420));
+        template.recycle();
+    }
+
     @Test public void vectorShapeAndMarkerKeepEditableColorAndAlpha() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

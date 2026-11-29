@@ -130,4 +130,13 @@
     <string name="star">ดาว</string>
     <string name="arrow">ลูกศร</string>
     <string name="heart">หัวใจ</string>
+    <string name="collage">ภาพปะติด</string>
+    <string name="collage_grid">ภาพปะติดแบบตาราง</string>
+    <string name="collage_strip">แถบรูปภาพ</string>
+    <string name="collage_count">เลือกรูปภาพ 2 ถึง 9 รูป</string>
+    <string name="templates">เทมเพลต</string>
+    <string name="template_post">โพสต์สี่เหลี่ยม</string>
+    <string name="template_story">สตอรี่แนวตั้ง</string>
+    <string name="template_heading">หัวข้อของคุณ</string>
+    <string name="template_caption">เพิ่มข้อความของคุณ</string>
 </resources>
