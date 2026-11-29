@@ -54,59 +54,6 @@ final class SceneRenderer {
 
     private static void drawImage(Canvas canvas, Bitmap bitmap, RectF bounds,
                                   JSONObject layer, Paint paint, Bitmap personMask) {
-        ColorMatrix filter = new ColorMatrix();
-        switch (layer.optString("filter")) {
-            case "mono":
-                filter.setSaturation(0);
-                break;
-            case "vivid":
-                filter.setSaturation(1.6f);
-                break;
-            case "warm":
-                filter.set(new float[]{1.1f,0,0,0,8, 0,1,0,0,0, 0,0,.88f,0,0, 0,0,0,1,0});
-                break;
-            case "invert":
-                filter.set(new float[]{-1,0,0,0,255, 0,-1,0,0,255, 0,0,-1,0,255, 0,0,0,1,0});
-                break;
-            case "cool":
-                filter.set(new float[]{.9f,0,0,0,0, 0,1,0,0,1, 0,0,1.12f,0,8, 0,0,0,1,0});
-                break;
-            case "film":
-                filter.setSaturation(.72f);
-                filter.postConcat(new ColorMatrix(new float[]{.92f,0,0,0,20, 0,.9f,0,0,12,
-                        0,0,.82f,0,20, 0,0,0,1,0}));
-                break;
-            case "sepia":
-                filter.set(new float[]{.393f,.769f,.189f,0,0, .349f,.686f,.168f,0,0,
-                        .272f,.534f,.131f,0,0, 0,0,0,1,0});
-                break;
-            default:
-                break;
-        }
-        float intensity = Scene.value(layer, "filterIntensity", 1);
-        if (intensity != 1) {
-            float[] weights = filter.getArray();
-            for (int i = 0; i < weights.length; i++) {
-                float neutral = i % 6 == 0 ? 1 : 0;
-                weights[i] = neutral + (weights[i] - neutral) * intensity;
-            }
-        }
-        ColorMatrix saturation = new ColorMatrix();
-        saturation.setSaturation(Scene.value(layer, "saturation", 1));
-        filter.postConcat(saturation);
-        float contrast = Scene.value(layer, "contrast", 1);
-        float fade = Scene.value(layer, "fade", 0);
-        float exposure = (float) Math.pow(2, Scene.value(layer, "exposure", 0));
-        float temperature = Scene.value(layer, "temperature", 0);
-        float tint = Scene.value(layer, "tint", 0);
-        float gain = exposure * contrast * (1 - fade);
-        float offset = (Scene.value(layer, "brightness", 0) + 127.5f * (1 - contrast))
-                * (1 - fade) + fade * 127.5f;
-        filter.postConcat(new ColorMatrix(new float[]{
-                gain,0,0,0,offset + temperature + tint / 2,
-                0,gain,0,0,offset - tint,
-                0,0,gain,0,offset - temperature + tint / 2,
-                0,0,0,1,0}));
         LayerBlend.apply(paint, layer.optString("blend", "normal"));
         float rounding = Scene.value(layer, "frameRound", 0) * Math.min(bounds.width(), bounds.height());
         if (rounding > 0) {
@@ -122,15 +69,27 @@ final class SceneRenderer {
             canvas.clipRect(bounds);
             imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         }
-        imagePaint.setColorFilter(new ColorMatrixColorFilter(filter));
-        Rect source = layer.optBoolean("cover") ? coverSource(bitmap, bounds, layer) : null;
-        canvas.drawBitmap(bitmap, source, bounds, imagePaint);
-        if (personMask != null) {
-            Paint alphaMask = new Paint(Paint.FILTER_BITMAP_FLAG);
-            alphaMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-            canvas.drawBitmap(personMask, null, bounds, alphaMask);
+        Bitmap renderedBitmap = com.kp.artstudio.creative.color.AndroidColorPipeline.processExtended(bitmap, layer, false);
+        try {
+            if (renderedBitmap == bitmap) {
+                imagePaint.setColorFilter(new ColorMatrixColorFilter(
+                        com.kp.artstudio.creative.color.AndroidColorPipeline.buildColorMatrix(layer)));
+            } else {
+                imagePaint.setColorFilter(null);
+            }
+            Rect source = layer.optBoolean("cover") ? coverSource(renderedBitmap, bounds, layer) : null;
+            canvas.drawBitmap(renderedBitmap, source, bounds, imagePaint);
+            if (personMask != null) {
+                Paint alphaMask = new Paint(Paint.FILTER_BITMAP_FLAG);
+                alphaMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+                canvas.drawBitmap(personMask, null, bounds, alphaMask);
+            }
+            if (manualMask) PhotoMask.apply(canvas, bounds, mask);
+        } finally {
+            if (renderedBitmap != bitmap && renderedBitmap != null) {
+                renderedBitmap.recycle();
+            }
         }
-        if (manualMask) PhotoMask.apply(canvas, bounds, mask);
         if (manualMask || personMask != null) canvas.restore();
         paint.setColorFilter(null);
         paint.setXfermode(null);
@@ -147,63 +106,11 @@ final class SceneRenderer {
     }
 
     private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        String text = layer.optString("text");
-        TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(layer.optInt("color", Color.WHITE));
-        paint.setAlpha(alpha);
-        paint.setTextSize(Math.max(1, Scene.value(layer, "fontSize", 32)));
-        int style = layer.optInt("fontStyle", Typeface.NORMAL);
-        paint.setTypeface(Typeface.create(layer.optString("fontFamily", "sans-serif"), style));
-        paint.setUnderlineText(layer.optBoolean("underline"));
-        paint.setStrikeThruText(layer.optBoolean("strike"));
-        paint.setShadowLayer(3, 1, 2, Color.BLACK);
-        Layout.Alignment alignment;
-        switch (layer.optString("alignment", "center")) {
-            case "start": alignment = Layout.Alignment.ALIGN_NORMAL; break;
-            case "end": alignment = Layout.Alignment.ALIGN_OPPOSITE; break;
-            default: alignment = Layout.Alignment.ALIGN_CENTER; break;
-        }
-        StaticLayout layout = StaticLayout.Builder.obtain(text, 0, text.length(), paint,
-                        Math.max(1, Math.round(bounds.width())))
-                .setAlignment(alignment)
-                .setLineSpacing(0, Scene.value(layer, "lineSpacing", 1))
-                .setMaxLines(5)
-                .setEllipsize(android.text.TextUtils.TruncateAt.END)
-                .build();
-        canvas.translate(bounds.left, bounds.top);
-        canvas.clipRect(0, 0, bounds.width(), bounds.height());
-        layout.draw(canvas);
+        com.kp.artstudio.creative.text.TypographyEngine.draw(canvas, bounds, layer, alpha, null);
     }
 
     private static void drawStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        org.json.JSONArray points = layer.optJSONArray("points");
-        if (points == null || points.length() < 2) return;
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(layer.optInt("color", Color.WHITE));
-        paint.setAlpha(alpha);
-        paint.setStrokeWidth(Scene.value(layer, "strokeWidth", 8));
-        if ("marker".equals(layer.optString("brush"))) {
-            paint.setAlpha(Math.round(alpha * .45f));
-            paint.setStrokeCap(Paint.Cap.SQUARE);
-        } else {
-            paint.setStrokeCap(Paint.Cap.ROUND);
-        }
-        paint.setStrokeJoin(Paint.Join.ROUND);
-        paint.setStyle(Paint.Style.STROKE);
-        Path path = new Path();
-        float firstX = bounds.left + (float) points.optDouble(0) * bounds.width();
-        float firstY = bounds.top + (float) points.optDouble(1) * bounds.height();
-        path.moveTo(firstX, firstY);
-        if (points.length() == 2) {
-            paint.setStyle(Paint.Style.FILL);
-            canvas.drawCircle(firstX, firstY, paint.getStrokeWidth() / 2, paint);
-            return;
-        }
-        for (int i = 2; i + 1 < points.length(); i += 2) {
-            path.lineTo(bounds.left + (float) points.optDouble(i) * bounds.width(),
-                    bounds.top + (float) points.optDouble(i + 1) * bounds.height());
-        }
-        canvas.drawPath(path, paint);
+        com.kp.artstudio.creative.brush.BrushEngine.draw(canvas, bounds, layer, alpha);
     }
 
     static Bitmap render(File project, Scene scene, boolean opaque) throws IOException {
