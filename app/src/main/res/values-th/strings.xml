@@ -217,4 +217,8 @@
     <string name="frame_x">ตำแหน่งครอบตัดแนวนอน</string>
     <string name="frame_y">ตำแหน่งครอบตัดแนวตั้ง</string>
     <string name="frame_round">ความมนมุม</string>
+    <string name="flatten">รวมเลเยอร์ทั้งหมด</string>
+    <string name="flatten_explanation">รวมภาพที่มองเห็นเป็นเลเยอร์โปร่งใสหนึ่งชั้น สามารถเลิกทำได้</string>
+    <string name="flattened_layer">ภาพรวมเลเยอร์</string>
+    <string name="share_export">แชร์ไฟล์ที่ส่งออกล่าสุด</string>
 </resources>

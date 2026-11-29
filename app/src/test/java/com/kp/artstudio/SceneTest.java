@@ -6,6 +6,18 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public class SceneTest {
+    @Test public void flattenKeepsOriginalSceneAvailableToHistory() {
+        Scene scene = Scene.create("Composition", 480, 270);
+        scene.layers().put(Scene.layer("shape", "Background", 0, 0, 480, 270));
+        scene.layers().put(Scene.layer("text", "Title", 20, 20, 300, 90));
+        Scene flattened = scene.withFlattenedImage("flattened.image", "Flattened");
+        assertEquals(2, scene.layers().length());
+        assertEquals(1, flattened.layers().length());
+        assertEquals("flattened.image", flattened.layer(0).optString("asset"));
+        assertEquals(480, flattened.width());
+        assertEquals(270, flattened.height());
+    }
+
     @Test public void projectSearchPreservesRecencyOrSortsMatchingTitles() {
         String[] names = {"Zebra", "Apple", "Thai study", "Apricot"};
         assertEquals(java.util.Arrays.asList(0, 1, 2, 3), ProjectCatalog.matches(names, "", false));

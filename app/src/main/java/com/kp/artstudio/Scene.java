@@ -38,6 +38,16 @@ final class Scene {
     JSONArray layers() { return data.optJSONArray("layers"); }
     JSONObject layer(int index) { return layers().optJSONObject(index); }
 
+    Scene withFlattenedImage(String asset, String title) {
+        Scene flattened = copy();
+        JSONArray layers = new JSONArray();
+        JSONObject image = layer("image", title, 0, 0, width(), height());
+        put(image, "asset", asset);
+        layers.put(image);
+        put(flattened.data, "layers", layers);
+        return flattened;
+    }
+
     static void put(JSONObject target, String key, Object value) {
         try {
             target.put(key, value);

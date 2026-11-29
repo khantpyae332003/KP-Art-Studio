@@ -217,4 +217,8 @@
     <string name="frame_x">Horizontal crop offset</string>
     <string name="frame_y">Vertical crop offset</string>
     <string name="frame_round">Corner rounding</string>
+    <string name="flatten">Flatten layers</string>
+    <string name="flatten_explanation">Replace the visible scene with one transparent image layer. You can undo this edit.</string>
+    <string name="flattened_layer">Flattened image</string>
+    <string name="share_export">Share last export</string>
 </resources>

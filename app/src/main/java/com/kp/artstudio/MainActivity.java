@@ -65,6 +65,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private String brush = "pen";
     private String exportMime = "image/png";
     private int outputWidth, outputHeight, outputQuality = 100;
+    private Uri exportedUri;
+    private String exportedMime;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -212,6 +214,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 add(tools, R.string.shapes, this::shapes);
                 add(tools, R.string.stickers, this::stickers);
                 add(tools, R.string.canvas_background, this::canvasBackground);
+                add(tools, R.string.flatten, this::confirmFlatten);
                 break;
             default:
                 break;
@@ -1462,6 +1465,44 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         canvas.reset();
     }
 
+    private void confirmFlatten() {
+        if (!ready() || scene.layers().length() == 0) return;
+        new AlertDialog.Builder(this).setTitle(R.string.flatten).setMessage(R.string.flatten_explanation)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, (dialog, button) -> flatten()).show();
+    }
+
+    private void flatten() {
+        if (!ready()) return;
+        closePanel();
+        File folder = project;
+        Scene source = scene;
+        String title = getString(R.string.flattened_layer);
+        runJob(() -> {
+            File encoded = File.createTempFile("flatten-", ".png", getCacheDir());
+            try {
+                Bitmap bitmap = SceneRenderer.render(folder, source, false);
+                try (OutputStream stream = new java.io.FileOutputStream(encoded)) {
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                        throw new IOException("Flatten encoding failed");
+                    }
+                } finally {
+                    bitmap.recycle();
+                }
+                try (InputStream input = new java.io.FileInputStream(encoded)) {
+                    File asset = store.importAsset(folder, input);
+                    return new Loaded(folder, source.withFlattenedImage(asset.getName(), title),
+                            java.util.Collections.singletonMap(asset.getName(), ProjectStore.preview(asset, null)));
+                }
+            } finally {
+                encoded.delete();
+            }
+        }, result -> {
+            cache(result.assets);
+            commit(result.scene, 0);
+        });
+    }
+
     private void canvasBackground() {
         if (!ready()) return;
         closePanel();
@@ -1582,8 +1623,17 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         EditText width = exportNumber(options, R.string.output_width, scene.width());
         EditText height = exportNumber(options, R.string.output_height, scene.height());
         EditText quality = exportNumber(options, R.string.output_quality, 95);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.export).setView(options)
-                .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.export, null).create();
+        AlertDialog.Builder exportDialog = new AlertDialog.Builder(this).setTitle(R.string.export).setView(options)
+                .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.export, null);
+        if (exportedUri != null) {
+            exportDialog.setNeutralButton(R.string.share_export, (dialog, index) -> {
+                Intent share = new Intent(Intent.ACTION_SEND).setType(exportedMime)
+                        .putExtra(Intent.EXTRA_STREAM, exportedUri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                share.setClipData(android.content.ClipData.newRawUri(getString(R.string.share_export), exportedUri));
+                startActivity(Intent.createChooser(share, getText(R.string.share_export)));
+            });
+        }
+        AlertDialog dialog = exportDialog.create();
         dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             try {
                 int w = Integer.parseInt(width.getText().toString());
@@ -1655,6 +1705,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 encoded.delete();
             }
             return null;
-        }, unused -> toast(R.string.exported));
+        }, unused -> {
+            exportedUri = uri;
+            exportedMime = mime;
+            toast(R.string.exported);
+        });
     }
 }

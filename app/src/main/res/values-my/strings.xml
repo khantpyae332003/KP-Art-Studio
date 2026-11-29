@@ -217,4 +217,8 @@
     <string name="frame_x">အလျားလိုက် နေရာ</string>
     <string name="frame_y">ဒေါင်လိုက် နေရာ</string>
     <string name="frame_round">ထောင့် ဝိုင်းရန်</string>
+    <string name="flatten">အလွှာများ ပေါင်းရန်</string>
+    <string name="flatten_explanation">မြင်ရသည့် ပုံကို အလွှာတစ်ခုတည်းအဖြစ် ပေါင်းမည်။ ပြန်ဖျက်နိုင်ပါသည်။</string>
+    <string name="flattened_layer">ပေါင်းထားသော ဓာတ်ပုံ</string>
+    <string name="share_export">နောက်ဆုံး ထုတ်ထားသည့်ဖိုင် မျှဝေရန်</string>
 </resources>
