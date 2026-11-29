@@ -33,3 +33,7 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Checksum-verified Android inference fixtures fetched by the emulator test.
+app/src/androidTest/assets/pphumanseg.onnx
+app/src/androidTest/assets/astronaut.png

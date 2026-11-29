@@ -28,7 +28,7 @@ final class SceneRenderer {
             String type = layer.optString("type");
             if ("image".equals(type)) {
                 Bitmap bitmap = images.get(layer.optString("asset"));
-                if (bitmap != null) drawImage(canvas, bitmap, bounds, layer, paint);
+                if (bitmap != null) drawImage(canvas, bitmap, bounds, layer, paint, images.get(layer.optString("personMask")));
             } else if ("text".equals(type)) {
                 drawText(canvas, bounds, layer, paint.getAlpha());
             } else if ("stroke".equals(type)) {
@@ -48,7 +48,7 @@ final class SceneRenderer {
     }
 
     private static void drawImage(Canvas canvas, Bitmap bitmap, RectF bounds,
-                                  JSONObject layer, Paint paint) {
+                                  JSONObject layer, Paint paint, Bitmap personMask) {
         ColorMatrix filter = new ColorMatrix();
         switch (layer.optString("filter")) {
             case "mono":
@@ -90,7 +90,8 @@ final class SceneRenderer {
         }
         org.json.JSONArray mask = layer.optJSONArray("mask");
         Paint imagePaint = paint;
-        if (mask != null && mask.length() > 0) {
+        boolean manualMask = mask != null && mask.length() > 0;
+        if (manualMask || personMask != null) {
             canvas.saveLayer(bounds, paint);
             canvas.clipRect(bounds);
             imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -98,10 +99,13 @@ final class SceneRenderer {
         imagePaint.setColorFilter(new ColorMatrixColorFilter(filter));
         Rect source = layer.optBoolean("cover") ? coverSource(bitmap, bounds) : null;
         canvas.drawBitmap(bitmap, source, bounds, imagePaint);
-        if (mask != null && mask.length() > 0) {
-            PhotoMask.apply(canvas, bounds, mask);
-            canvas.restore();
+        if (personMask != null) {
+            Paint alphaMask = new Paint(Paint.FILTER_BITMAP_FLAG);
+            alphaMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            canvas.drawBitmap(personMask, null, bounds, alphaMask);
         }
+        if (manualMask) PhotoMask.apply(canvas, bounds, mask);
+        if (manualMask || personMask != null) canvas.restore();
         paint.setColorFilter(null);
         paint.setXfermode(null);
     }
@@ -188,9 +192,18 @@ final class SceneRenderer {
                     int edge = Math.max(1, Math.min(ProjectStore.MAX_EDGE,
                             Math.round(Math.max(Scene.value(layer, "w", 1), Scene.value(layer, "h", 1)))));
                     Bitmap image = ProjectStore.decode(ProjectStore.asset(project, id), edge);
+                    Bitmap mask = null;
                     try {
-                        draw(canvas, single, java.util.Collections.singletonMap(id, image));
+                        Map<String, Bitmap> assets = new java.util.HashMap<>();
+                        assets.put(id, image);
+                        if (layer.has("personMask")) {
+                            String maskId = layer.optString("personMask");
+                            mask = ProjectStore.decode(ProjectStore.asset(project, maskId), 192);
+                            assets.put(maskId, mask);
+                        }
+                        draw(canvas, single, assets);
                     } finally {
+                        if (mask != null) mask.recycle();
                         image.recycle();
                     }
                 } else {

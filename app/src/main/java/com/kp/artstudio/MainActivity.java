@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 
 public final class MainActivity extends Activity implements EditorCanvas.Listener {
     private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
-            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16;
+            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16, INSTALL_MODEL = 17;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     private final SceneHistory undo = new SceneHistory();
@@ -139,6 +139,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(tools, R.string.shapes, this::shapes);
         add(tools, R.string.stickers, this::stickers);
         add(tools, R.string.cutout, this::maskPanel);
+        add(tools, R.string.person_cutout, this::modelMenu);
         add(tools, R.string.adjust, this::adjust);
         add(tools, R.string.filters, this::filters);
         add(tools, R.string.crop, this::crop);
@@ -256,7 +257,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void handlePicker(int request, Uri uri) {
-        if (request == IMPORT_PROJECT) {
+        if (request == INSTALL_MODEL) {
+            runJob(() -> {
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    PersonSegmentation.install(modelFile(), input);
+                }
+                return null;
+            }, unused -> toast(R.string.model_installed));
+        } else if (request == IMPORT_PROJECT) {
             runJob(() -> {
                 try (InputStream input = getContentResolver().openInputStream(uri)) {
                     if (input == null) throw new IOException("Missing project bundle");
@@ -561,10 +569,17 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         Map<String, Bitmap> images = new HashMap<>();
         for (int i = 0; i < target.layers().length(); i++) {
             JSONObject layer = target.layer(i);
-            String asset = layer.optString("asset");
-            if (!"image".equals(layer.optString("type")) || images.containsKey(asset)) continue;
-            Bitmap image = existing.get(asset);
-            images.put(asset, image == null ? ProjectStore.preview(ProjectStore.asset(folder, asset), null) : image);
+            if (!"image".equals(layer.optString("type"))) continue;
+            for (String key : new String[]{"asset", "personMask"}) {
+                String asset = layer.optString(key);
+                if (asset.isEmpty() || images.containsKey(asset)) continue;
+                Bitmap image = existing.get(asset);
+                if (image == null) {
+                    File file = ProjectStore.asset(folder, asset);
+                    image = "asset".equals(key) ? ProjectStore.preview(file, null) : ProjectStore.decode(file, 192);
+                }
+                images.put(asset, image);
+            }
         }
         return images;
     }
@@ -612,7 +627,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         Map<String, Bitmap> available = previews.snapshot();
         for (int i = 0; i < scene.layers().length(); i++) {
             JSONObject layer = scene.layer(i);
-            if ("image".equals(layer.optString("type")) && !available.containsKey(layer.optString("asset"))) {
+            if ("image".equals(layer.optString("type")) && (!available.containsKey(layer.optString("asset"))
+                    || (layer.has("personMask") && !available.containsKey(layer.optString("personMask"))))) {
                 File folder = project;
                 Scene snapshot = scene;
                 runJob(() -> loadAssets(folder, snapshot, available), assets -> {
@@ -890,6 +906,80 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     @Override public void resize(RectF bounds) {
         if (panel.getChildCount() > 0 || !active(null)) return;
         change(layer -> EditorCanvas.resizeLayer(layer, bounds));
+    }
+
+    private File modelFile() {
+        return new File(getFilesDir(), "pphumanseg.onnx");
+    }
+
+    private void modelMenu() {
+        if (busy) return;
+        File model = modelFile();
+        boolean installed = model.isFile();
+        int[] actions = installed
+                ? new int[]{R.string.apply, R.string.clear_person_cutout, R.string.remove_model, R.string.model_source}
+                : new int[]{R.string.install_model, R.string.model_source, R.string.clear_person_cutout};
+        new AlertDialog.Builder(this).setTitle(R.string.person_cutout)
+                .setItems(labels(actions), (dialog, index) -> {
+                    int action = actions[index];
+                    if (action == R.string.apply) applyPersonCutout(model);
+                    else if (action == R.string.clear_person_cutout) {
+                        if (active("image")) change(layer -> layer.remove("personMask"));
+                    } else if (action == R.string.remove_model) {
+                        runJob(() -> {
+                            if (model.exists() && !model.delete()) throw new IOException("Model removal failed");
+                            return null;
+                        }, unused -> toast(R.string.model_removed));
+                    } else if (action == R.string.install_model) {
+                        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                                .addCategory(Intent.CATEGORY_OPENABLE);
+                        startActivityForResult(picker, INSTALL_MODEL);
+                    } else {
+                        TextView link = new TextView(this);
+                        link.setPadding(dp(20), dp(8), dp(20), dp(8));
+                        link.setTextIsSelectable(true);
+                        link.setText("https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg");
+                        new AlertDialog.Builder(this).setTitle(R.string.model_required).setView(link)
+                                .setPositiveButton(R.string.done, null).show();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void applyPersonCutout(File model) {
+        if (!active("image")) return;
+        if (scene.layer(selected).optBoolean("cover")) {
+            toast(R.string.person_cutout_collage);
+            return;
+        }
+        closePanel();
+        File folder = project;
+        Scene next = scene.copy();
+        int index = selected;
+        JSONObject layer = next.layer(index);
+        runJob(() -> {
+            Bitmap source = ProjectStore.decode(ProjectStore.asset(folder, layer.optString("asset")), 768);
+            Bitmap mask;
+            try {
+                mask = PersonSegmentation.mask(model, source);
+            } finally {
+                source.recycle();
+            }
+            try {
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                if (!mask.compress(Bitmap.CompressFormat.PNG, 100, bytes)) throw new IOException("Mask encoding failed");
+                File asset = store.importAsset(folder, new java.io.ByteArrayInputStream(bytes.toByteArray()));
+                Scene.put(layer, "personMask", asset.getName());
+                return new Loaded(folder, next, java.util.Collections.singletonMap(asset.getName(), mask));
+            } catch (Exception | OutOfMemoryError error) {
+                mask.recycle();
+                throw error;
+            }
+        }, result -> {
+            cache(result.assets);
+            commit(result.scene, index);
+            refreshAssets();
+        });
     }
 
     private void maskPanel() {

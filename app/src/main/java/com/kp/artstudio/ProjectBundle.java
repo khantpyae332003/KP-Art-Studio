@@ -55,7 +55,7 @@ final class ProjectBundle {
             for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
                 String name = entry.getName();
                 if (entry.isDirectory() || !entries.add(name)
-                        || entries.size() > ProjectStore.MAX_LAYERS + 1) {
+                        || entries.size() > ProjectStore.MAX_LAYERS * 2 + 1) {
                     throw new IOException("Invalid ZIP entry");
                 }
                 boolean manifest = MANIFEST.equals(name);
@@ -118,6 +118,11 @@ final class ProjectBundle {
                     String asset = layer.optString("asset");
                     if (!ProjectStore.assetName(asset)) throw new IOException("Invalid image asset");
                     assets.add(asset);
+                    if (layer.has("personMask")) {
+                        String key = layer.optString("personMask");
+                        if (!ProjectStore.assetName(key)) throw new IOException("Invalid foreground mask");
+                        assets.add(key);
+                    }
                     PhotoMask.validate(layer.optJSONArray("mask"));
                     number(layer, "brightness", 0, -100, 100);
                     number(layer, "contrast", 1, 0, 2);

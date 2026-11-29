@@ -27,6 +27,68 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void installedModelRunsLocalInferenceAndProducesAReopenableMask() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Context context = instrumentation.getTargetContext();
+        android.content.res.AssetManager fixtures = instrumentation.getContext().getAssets();
+        org.junit.Assume.assumeTrue(java.util.Arrays.asList(fixtures.list("")).contains("pphumanseg.onnx"));
+        File model = File.createTempFile("fixture", ".onnx", context.getCacheDir());
+        Bitmap photo = null, mask = null;
+        try {
+            try (java.io.InputStream input = fixtures.open("pphumanseg.onnx")) {
+                PersonSegmentation.install(model, input);
+            }
+            assertThrows(java.io.IOException.class, () -> PersonSegmentation.install(model,
+                    new java.io.ByteArrayInputStream(new byte[]{1, 2, 3})));
+            assertEquals(PersonSegmentation.MODEL_SIZE, model.length());
+            try (java.io.InputStream input = fixtures.open("astronaut.png")) {
+                photo = android.graphics.BitmapFactory.decodeStream(input);
+            }
+            assertNotNull(photo);
+            long begin = android.os.SystemClock.elapsedRealtime();
+            mask = PersonSegmentation.mask(model, photo);
+            assertEquals(192, mask.getWidth());
+            int foreground = 0;
+            for (int y = 0; y < 192; y++) {
+                for (int x = 0; x < 192; x++) {
+                    if (Color.alpha(mask.getPixel(x, y)) != 0) foreground++;
+                }
+            }
+            assertTrue(foreground > 2_000 && foreground < 34_000);
+            android.util.Log.i("KPSegTest", "session_load_and_inference_ms="
+                    + (android.os.SystemClock.elapsedRealtime() - begin) + " foreground_pixels=" + foreground);
+
+            ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+            File folder = store.create();
+            File original;
+            try (java.io.InputStream input = fixtures.open("astronaut.png")) {
+                original = store.importAsset(folder, input);
+            }
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            assertTrue(mask.compress(Bitmap.CompressFormat.PNG, 100, bytes));
+            File maskAsset = store.importAsset(folder, new java.io.ByteArrayInputStream(bytes.toByteArray()));
+            Scene scene = Scene.create("Local mask", 192, 192);
+            JSONObject layer = Scene.layer("image", "Portrait", 0, 0, 192, 192);
+            Scene.put(layer, "asset", original.getName());
+            Scene.put(layer, "personMask", maskAsset.getName());
+            scene.layers().put(layer);
+            store.save(folder, scene);
+            Bitmap rendered = SceneRenderer.render(folder, store.load(folder), false);
+            int outputForeground = 0;
+            for (int y = 0; y < 192; y++) {
+                for (int x = 0; x < 192; x++) {
+                    if (Color.alpha(rendered.getPixel(x, y)) != 0) outputForeground++;
+                }
+            }
+            assertEquals(foreground, outputForeground);
+            rendered.recycle();
+        } finally {
+            if (photo != null) photo.recycle();
+            if (mask != null) mask.recycle();
+            model.delete();
+        }
+    }
+
     @Test public void keyframeTrimProducesPlayableVideoWithAudio() throws Exception {
         Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
         Context context = instrumentation.getTargetContext();

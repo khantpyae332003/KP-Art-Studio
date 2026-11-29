@@ -151,4 +151,13 @@
     <string name="video_keyframe">MP4 เริ่มที่คีย์เฟรมถัดไป รองรับวิดีโอ H.264 หรือ HEVC และเสียง AAC</string>
     <string name="video_saved">บันทึก MP4 แล้ว เริ่มจาก %1$.2f วินาทีของต้นฉบับ</string>
     <string name="video_failed">ส่งออกไม่สำเร็จ ตรวจสอบโคเดกหรือเลือกช่วงที่ยาวขึ้น</string>
+    <string name="person_cutout">ตัดภาพบุคคล</string>
+    <string name="install_model">นำเข้าโมเดลที่ตรวจสอบแล้วขนาด 6.16 MB</string>
+    <string name="model_installed">ติดตั้งโมเดลออฟไลน์แล้ว</string>
+    <string name="model_required">OpenCV Zoo PPHumanSeg 2023mar ONNX</string>
+    <string name="model_source">แหล่งโมเดล</string>
+    <string name="clear_person_cutout">ล้างการตัดภาพบุคคล</string>
+    <string name="remove_model">ลบโมเดล</string>
+    <string name="model_removed">ลบโมเดลแล้ว</string>
+    <string name="person_cutout_collage">เลือกรูปภาพที่อยู่นอกกรอบภาพปะติด</string>
 </resources>

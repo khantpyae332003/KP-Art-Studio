@@ -151,4 +151,13 @@
     <string name="video_keyframe">MP4 starts at the next keyframe. H.264 or HEVC video, AAC audio.</string>
     <string name="video_saved">MP4 saved. Source start: %1$.2f s</string>
     <string name="video_failed">Could not export. Check the codec or select a longer range.</string>
+    <string name="person_cutout">Person cutout</string>
+    <string name="install_model">Import verified 6.16 MB model</string>
+    <string name="model_installed">Offline model installed</string>
+    <string name="model_required">OpenCV Zoo PPHumanSeg 2023mar ONNX</string>
+    <string name="model_source">Model source</string>
+    <string name="clear_person_cutout">Clear person cutout</string>
+    <string name="remove_model">Remove model</string>
+    <string name="model_removed">Model removed</string>
+    <string name="person_cutout_collage">Select a photo outside a collage frame</string>
 </resources>
