@@ -239,4 +239,5 @@
     <string name="licenses">Open-source လိုင်စင်များ</string>
     <string name="about_editor">သင့်ပရောဂျက်နှင့် တည်းဖြတ်မှုများကို ဤစက်တွင် သိမ်းထားသည်။ လူပုံ ဖြတ်ထုတ်သည့် မော်ဒယ်ကို လိုမှ ထည့်နိုင်သည်။ Build ပြောင်းမီ ပရောဂျက်များ အရန်သိမ်းပါ။</string>
     <string name="video_mute_export">MP4 ဖိုင်ထုတ်ရာတွင် အသံပိတ်ရန်</string>
+    <string name="video_export_rotation">MP4 လှည့်ရန်</string>
 </resources>

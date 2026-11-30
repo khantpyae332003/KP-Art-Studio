@@ -24,6 +24,12 @@ final class VideoTrim {
 
     static long write(Context context, Uri source, File output, long start, long end,
                       boolean keepAudio, BooleanSupplier cancelled) throws IOException {
+        return write(context, source, output, start, end, keepAudio, 0, cancelled);
+    }
+
+    static long write(Context context, Uri source, File output, long start, long end, boolean keepAudio,
+                      int extraRotation, BooleanSupplier cancelled) throws IOException {
+        if (extraRotation % 90 != 0) throw new IOException("Invalid output rotation");
         if (start < 0 || end <= start) throw new IOException("Invalid trim interval");
         MediaExtractor extractor = new MediaExtractor();
         MediaMuxer muxer = null;
@@ -49,9 +55,9 @@ final class VideoTrim {
             Arrays.fill(tracks, -1);
             MediaFormat videoFormat = extractor.getTrackFormat(video);
             tracks[video] = muxer.addTrack(videoFormat);
-            if (videoFormat.containsKey(MediaFormat.KEY_ROTATION)) {
-                muxer.setOrientationHint(videoFormat.getInteger(MediaFormat.KEY_ROTATION));
-            }
+            int sourceRotation = videoFormat.containsKey(MediaFormat.KEY_ROTATION)
+                    ? videoFormat.getInteger(MediaFormat.KEY_ROTATION) : 0;
+            muxer.setOrientationHint(Math.floorMod(sourceRotation + extraRotation, 360));
             if (audio >= 0) {
                 tracks[audio] = muxer.addTrack(extractor.getTrackFormat(audio));
                 extractor.selectTrack(audio);

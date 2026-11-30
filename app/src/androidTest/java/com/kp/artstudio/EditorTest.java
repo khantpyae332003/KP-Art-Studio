@@ -297,12 +297,13 @@ public class EditorTest {
             File muted = File.createTempFile("trim-muted", ".mp4", context.getCacheDir());
             try {
                 VideoTrim.write(context, android.net.Uri.fromFile(input), muted,
-                        450_000, 2_200_000, false, () -> false);
+                        450_000, 2_200_000, false, 90, () -> false);
                 android.media.MediaExtractor tracks = new android.media.MediaExtractor();
                 try {
                     tracks.setDataSource(muted.getPath());
                     assertEquals(1, tracks.getTrackCount());
                     assertEquals("video/avc", tracks.getTrackFormat(0).getString(android.media.MediaFormat.KEY_MIME));
+                    assertEquals(90, tracks.getTrackFormat(0).getInteger(android.media.MediaFormat.KEY_ROTATION));
                 } finally {
                     tracks.release();
                 }

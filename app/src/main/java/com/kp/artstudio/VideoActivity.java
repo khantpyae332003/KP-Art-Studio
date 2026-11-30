@@ -32,6 +32,7 @@ public final class VideoActivity extends Activity {
     private int currentStart, currentEnd = -1;
     private volatile boolean cancelExport;
     private android.widget.CheckBox muteExport;
+    private android.widget.Spinner rotation;
     private boolean ready, busy;
 
     @Override protected void onCreate(Bundle state) {
@@ -77,6 +78,15 @@ public final class VideoActivity extends Activity {
         muteExport.setText(R.string.video_mute_export);
         muteExport.setChecked(state != null && state.getBoolean("muteExport"));
         root.addView(muteExport);
+        TextView rotationLabel = new TextView(this);
+        rotationLabel.setText(R.string.video_export_rotation);
+        root.addView(rotationLabel);
+        rotation = new android.widget.Spinner(this);
+        rotation.setContentDescription(getText(R.string.video_export_rotation));
+        rotation.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{"0°", "90°", "180°", "270°"}));
+        rotation.setSelection(state == null ? 0 : state.getInt("rotation"));
+        root.addView(rotation);
         status = new TextView(this);
         status.setTextColor(0xffa7c6ce);
         status.setText(R.string.video_keyframe);
@@ -155,6 +165,7 @@ public final class VideoActivity extends Activity {
         export.setEnabled(ready && !busy);
         thumbnail.setEnabled(ready && !busy);
         muteExport.setEnabled(ready && !busy);
+        rotation.setEnabled(ready && !busy);
         cancel.setEnabled(busy && !cancelExport);
         start.setEnabled(ready && !busy);
         end.setEnabled(ready && !busy);
@@ -232,6 +243,7 @@ public final class VideoActivity extends Activity {
         Uri input = source;
         long from = currentStart * 1000L, to = currentEnd * 1000L, frameAt = thumbnailPosition;
         boolean keepAudio = !muteExport.isChecked();
+        int extraRotation = rotation.getSelectedItemPosition() * 90;
         busy = true;
         cancelExport = false;
         status.setText(R.string.working);
@@ -243,7 +255,7 @@ public final class VideoActivity extends Activity {
             try {
                 temporary = File.createTempFile("video-export-", frame ? ".png" : ".mp4", getCacheDir());
                 if (frame) VideoTrim.thumbnail(this, input, temporary, frameAt);
-                else actualStart = VideoTrim.write(this, input, temporary, from, to, keepAudio, () -> cancelExport);
+                else actualStart = VideoTrim.write(this, input, temporary, from, to, keepAudio, extraRotation, () -> cancelExport);
                 if (cancelExport) throw new IOException("Export canceled");
                 try (OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
                     if (output == null) throw new IOException("Unable to open video destination");
@@ -287,6 +299,7 @@ public final class VideoActivity extends Activity {
         state.putInt("end", currentEnd);
         state.putLong("thumbnailPosition", thumbnailPosition);
         state.putBoolean("muteExport", muteExport.isChecked());
+        state.putInt("rotation", rotation.getSelectedItemPosition());
     }
 
     @Override protected void onPause() {

@@ -241,4 +241,5 @@
     <string name="numeric_value" translatable="false">%1$d</string>
     <string name="model_source_url" translatable="false">https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg</string>
     <string name="video_mute_export">Mute MP4 export</string>
+    <string name="video_export_rotation">MP4 rotation</string>
 </resources>
