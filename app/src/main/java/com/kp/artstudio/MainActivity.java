@@ -660,15 +660,18 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         int[] names = {R.string.template_post, R.string.template_story};
         java.util.List<com.kp.artstudio.creative.templates.TemplateCatalog.TemplateSpec> catalog =
                 com.kp.artstudio.creative.templates.TemplateCatalog.all();
-        String[] choices = new String[names.length + catalog.size()];
-        for (int i = 0; i < names.length; i++) choices[i] = getString(names[i]);
-        for (int i = 0; i < catalog.size(); i++) choices[i + names.length] = catalog.get(i).title;
-        new AlertDialog.Builder(this).setTitle(R.string.templates).setItems(choices, (dialog, index) -> {
-            Scene next = index < names.length
-                    ? StudioLayout.template(getString(names[index]), getString(R.string.template_heading),
-                            getString(R.string.template_caption), index == 1)
-                    : new Scene(com.kp.artstudio.creative.templates.TemplateCatalog.buildSceneJson(
-                            catalog.get(index - names.length)));
+        java.util.ArrayList<Scene> designs = new java.util.ArrayList<>();
+        for (int i = 0; i < names.length; i++) {
+            designs.add(StudioLayout.template(getString(names[i]), getString(R.string.template_heading),
+                    getString(R.string.template_caption), i == 1));
+        }
+        for (com.kp.artstudio.creative.templates.TemplateCatalog.TemplateSpec spec : catalog) {
+            designs.add(new Scene(com.kp.artstudio.creative.templates.TemplateCatalog.buildSceneJson(spec)));
+        }
+        String[] choices = new String[designs.size()];
+        for (int i = 0; i < choices.length; i++) choices[i] = designs.get(i).data.optString("title");
+        visualGallery(R.string.templates, choices, index -> sceneCardPreview(designs.get(index)), index -> {
+            Scene next = designs.get(index);
             runJob(() -> {
                 File stage = store.stage();
                 try {
@@ -678,7 +681,109 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     store.discardStage(stage);
                 }
             }, this::install);
-        }).show();
+        });
+    }
+
+    // True editable scene preview; same renderer as the canvas and final export.
+    static Bitmap sceneCardPreview(Scene design) {
+        int side = 160;
+        Bitmap bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        try {
+            android.graphics.Canvas drawing = new android.graphics.Canvas(bitmap);
+            float fit = Math.min(side / (float) design.width(), side / (float) design.height());
+            drawing.translate((side - design.width() * fit) / 2, (side - design.height() * fit) / 2);
+            drawing.scale(fit, fit);
+            SceneRenderer.draw(drawing, design, java.util.Collections.emptyMap());
+            return bitmap;
+        } catch (RuntimeException | OutOfMemoryError error) {
+            bitmap.recycle();
+            throw error;
+        }
+    }
+
+    private void visualGallery(int titleId, String[] names, java.util.function.IntFunction<Bitmap> preview,
+                               java.util.function.IntConsumer choose) {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(12), dp(6), dp(12), dp(10));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(false);
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(grid);
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint(android.R.string.search_go);
+        content.addView(search);
+        int height = Math.max(180, Math.min(480, getResources().getConfiguration().screenHeightDp / 2));
+        content.addView(scroll, new LinearLayout.LayoutParams(-1, dp(height)));
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(titleId).setView(content)
+                .setNegativeButton(R.string.cancel, null).create();
+        java.util.ArrayList<View> cards = new java.util.ArrayList<>();
+        int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
+        Runnable arrange = () -> {
+            grid.removeAllViews();
+            LinearLayout row = null;
+            int shown = 0;
+            String query = search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+            for (int i = 0; i < names.length; i++) {
+                if (!names[i].toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+                if (shown % columns == 0) {
+                    row = new LinearLayout(this);
+                    grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
+                }
+                View card = cards.get(i);
+                if (card.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) card.getParent()).removeView(card);
+                }
+                row.addView(card);
+                shown++;
+            }
+            if (row != null && shown % columns != 0) {
+                for (int i = shown % columns; i < columns; i++) {
+                    row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+                }
+            }
+        };
+        for (int i = 0; i < names.length; i++) {
+            final int index = i;
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setPadding(dp(8), dp(8), dp(8), dp(8));
+            card.setBackground(cardBackground(0xff20232e));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, -2, 1);
+            cp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            card.setLayoutParams(cp);
+            android.widget.ImageView image = new android.widget.ImageView(this);
+            image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            try {
+                image.setImageBitmap(preview.apply(i));
+            } catch (RuntimeException | OutOfMemoryError error) {
+                image.setImageDrawable(new StudioIcon("photo", dp(32)));
+            }
+            card.addView(image, new LinearLayout.LayoutParams(-1, dp(112)));
+            TextView label = new TextView(this);
+            label.setText(names[i]);
+            label.setTextSize(13);
+            label.setTextColor(0xffeef0f8);
+            label.setGravity(android.view.Gravity.CENTER);
+            label.setMaxLines(2);
+            label.setMinHeight(dp(40));
+            card.addView(label, new LinearLayout.LayoutParams(-1, -2));
+            card.setContentDescription(names[i]);
+            card.setFocusable(true);
+            card.setOnClickListener(view -> { dialog.dismiss(); choose.accept(index); });
+            cards.add(card);
+        }
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { arrange.run(); }
+            @Override public void afterTextChanged(android.text.Editable value) {}
+        });
+        arrange.run();
+        dialog.show();
+        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
     }
 
     private void importPhoto(Uri uri, boolean addLayer) {
@@ -1197,7 +1302,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
                 R.string.g2_letter_spacing, R.string.g2_text_outline, R.string.g2_text_outline_color,
                 R.string.g2_text_bg, R.string.g2_text_bg_clear};
-        new AlertDialog.Builder(this).setTitle(R.string.typography).setItems(labels(entries), (dialog, item) -> {
+        panelHeading(R.string.typography);
+        LinearLayout row = rail(panel);
+        java.util.function.IntConsumer selectOption = item -> {
             switch (item) {
                 case 0:
                     edit(R.string.text, scene.layer(selected).optString("text"),
@@ -1259,7 +1366,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 default:
                     break;
             }
-        }).show();
+        };
+        for (int i = 0; i < entries.length; i++) {
+            final int item = i;
+            Button tool = add(row, entries[i], () -> {
+                if (active("text")) selectOption.accept(item);
+            });
+            tool.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("text", dp(22)), null, null);
+        }
     }
 
     private void textOption(int title, String key, Object[] values, int... names) {
@@ -1326,8 +1440,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         }
         String[] choices = new String[assets.size()];
         for (int i = 0; i < choices.length; i++) choices[i] = assets.get(i).label;
-        new AlertDialog.Builder(this).setTitle(basic ? R.string.shapes : R.string.stickers)
-                .setItems(choices, (dialog, index) -> {
+        visualGallery(basic ? R.string.shapes : R.string.stickers, choices,
+                index -> vectorCardPreview(assets.get(index).id), index -> {
                     Scene next = scene.copy();
                     float size = Math.min(next.width(), next.height()) * .4f;
                     JSONObject layer = Scene.layer("shape", choices[index], (next.width() - size) / 2,
@@ -1335,7 +1449,16 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     Scene.put(layer, "shape", assets.get(index).id);
                     next.layers().put(layer);
                     commit(next, next.layers().length() - 1);
-                }).show();
+                });
+    }
+
+    static Bitmap vectorCardPreview(String id) {
+        Scene sample = Scene.create("", 160, 160);
+        JSONObject layer = Scene.layer("shape", id, 20, 20, 120, 120);
+        Scene.put(layer, "shape", id);
+        Scene.put(layer, "color", 0xffb6a1ff);
+        sample.layers().put(layer);
+        return sceneCardPreview(sample);
     }
 
     private void addVector(int title, String[] kinds, int... entries) {
