@@ -1738,9 +1738,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         if (!active("image")) return;
         closePanel();
         panelHeading(R.string.filters);
-        String[] presets = {"", "mono", "vivid", "warm", "invert", "cool", "film", "sepia"};
+        java.util.List<com.kp.artstudio.creative.filters.FilterPreset> catalog =
+                com.kp.artstudio.creative.filters.FilterCatalog.all();
+        String[] presets = new String[catalog.size()];
         int[] names = {R.string.normal, R.string.mono, R.string.vivid, R.string.warm,
                 R.string.invert, R.string.cool, R.string.film, R.string.sepia};
+        for (int i = 0; i < presets.length; i++) presets[i] = catalog.get(i).id;
         JSONObject photo = scene.layer(selected);
         String photoId = photo.optString("id");
         Bitmap source = previews.get(photo.optString("asset"));
@@ -1748,7 +1751,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         Button[] cards = new Button[presets.length];
         for (int i = 0; i < presets.length; i++) {
             final int index = i;
-            Button card = add(row, names[i], () -> {
+            Button card = add(row, i < names.length ? names[i] : R.string.filters, () -> {
                 if (!active("image") || !photoId.equals(scene.layer(selected).optString("id"))) {
                     closePanel();
                     return;
@@ -1760,6 +1763,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 for (int j = 0; j < cards.length; j++) cards[j].setSelected(j == index);
             });
             cards[i] = card;
+            if (i >= names.length) card.setText(catalog.get(i).label);
             card.setSelected(presets[i].equals(photo.optString("filter")));
             card.setMinWidth(dp(84));
             card.setPadding(dp(6), dp(6), dp(6), dp(6));

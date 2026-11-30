@@ -122,14 +122,25 @@ final class SceneRenderer {
             canvas.clipRect(bounds);
             imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         }
-        imagePaint.setColorFilter(new ColorMatrixColorFilter(filter));
-        Rect source = layer.optBoolean("cover") ? coverSource(bitmap, bounds, layer) : null;
+        // Keep the established legacy path unchanged. Extended presets use the creative pipeline.
+        Bitmap rendered = bitmap;
+        boolean extended = com.kp.artstudio.creative.color.ColorMath.needsPixelPipeline(layer);
+        if (extended) {
+            rendered = com.kp.artstudio.creative.color.AndroidColorPipeline.processExtended(bitmap, layer, false);
+        }
+        imagePaint.setColorFilter(rendered == bitmap ? new ColorMatrixColorFilter(filter) : null);
+        Rect source = layer.optBoolean("cover") ? coverSource(rendered, bounds, layer) : null;
         Matrix warp = PhotoWarp.matrix(bounds, layer);
         if (warp != null) {
             canvas.save();
             canvas.concat(warp);
         }
-        canvas.drawBitmap(bitmap, source, bounds, imagePaint);
+        try {
+            canvas.drawBitmap(rendered, source, bounds, imagePaint);
+        } finally {
+            // Hardware Canvas may retain bitmap references for deferred drawing.
+            if (rendered != bitmap && !canvas.isHardwareAccelerated()) rendered.recycle();
+        }
         if (personMask != null) {
             Paint alphaMask = new Paint(Paint.FILTER_BITMAP_FLAG);
             alphaMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
