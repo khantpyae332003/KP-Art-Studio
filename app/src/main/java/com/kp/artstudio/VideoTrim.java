@@ -19,6 +19,11 @@ final class VideoTrim {
 
     static long write(Context context, Uri source, File output, long start, long end,
                       BooleanSupplier cancelled) throws IOException {
+        return write(context, source, output, start, end, true, cancelled);
+    }
+
+    static long write(Context context, Uri source, File output, long start, long end,
+                      boolean keepAudio, BooleanSupplier cancelled) throws IOException {
         if (start < 0 || end <= start) throw new IOException("Invalid trim interval");
         MediaExtractor extractor = new MediaExtractor();
         MediaMuxer muxer = null;
@@ -29,7 +34,7 @@ final class VideoTrim {
             for (int i = 0; i < count; i++) {
                 String mime = extractor.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
                 if (video == -1 && ("video/avc".equals(mime) || "video/hevc".equals(mime))) video = i;
-                if (audio == -1 && "audio/mp4a-latm".equals(mime)) audio = i;
+                if (keepAudio && audio == -1 && "audio/mp4a-latm".equals(mime)) audio = i;
             }
             if (video < 0) throw new IOException("Select an H.264 or HEVC clip");
             extractor.selectTrack(video);

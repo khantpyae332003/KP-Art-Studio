@@ -294,6 +294,21 @@ public class EditorTest {
             } finally {
                 still.delete();
             }
+            File muted = File.createTempFile("trim-muted", ".mp4", context.getCacheDir());
+            try {
+                VideoTrim.write(context, android.net.Uri.fromFile(input), muted,
+                        450_000, 2_200_000, false, () -> false);
+                android.media.MediaExtractor tracks = new android.media.MediaExtractor();
+                try {
+                    tracks.setDataSource(muted.getPath());
+                    assertEquals(1, tracks.getTrackCount());
+                    assertEquals("video/avc", tracks.getTrackFormat(0).getString(android.media.MediaFormat.KEY_MIME));
+                } finally {
+                    tracks.release();
+                }
+            } finally {
+                muted.delete();
+            }
             long start = VideoTrim.write(context, android.net.Uri.fromFile(input), output,
                     450_000, 2_200_000, () -> false);
             assertEquals(1_000_000, start);

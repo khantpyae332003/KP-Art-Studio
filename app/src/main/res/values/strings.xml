@@ -240,4 +240,5 @@
     <string name="about_editor">Your projects and edits stay on this device. The person cutout model is optional. Back up editable projects before changing builds.</string>
     <string name="numeric_value" translatable="false">%1$d</string>
     <string name="model_source_url" translatable="false">https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg</string>
+    <string name="video_mute_export">Mute MP4 export</string>
 </resources>

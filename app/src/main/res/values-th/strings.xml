@@ -238,4 +238,5 @@
     <string name="about">เกี่ยวกับ</string>
     <string name="licenses">สัญญาอนุญาตโอเพนซอร์ส</string>
     <string name="about_editor">โปรเจกต์และการแก้ไขอยู่บนอุปกรณ์นี้ โมเดลตัดภาพบุคคลเป็นตัวเลือก สำรองโปรเจกต์ก่อนเปลี่ยนบิลด์</string>
+    <string name="video_mute_export">ปิดเสียงเมื่อส่งออก MP4</string>
 </resources>

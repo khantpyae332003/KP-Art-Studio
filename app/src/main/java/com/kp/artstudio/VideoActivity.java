@@ -31,6 +31,7 @@ public final class VideoActivity extends Activity {
     private Uri source;
     private int currentStart, currentEnd = -1;
     private volatile boolean cancelExport;
+    private android.widget.CheckBox muteExport;
     private boolean ready, busy;
 
     @Override protected void onCreate(Bundle state) {
@@ -72,6 +73,10 @@ public final class VideoActivity extends Activity {
             cancelExport = true;
             cancel.setEnabled(false);
         });
+        muteExport = new android.widget.CheckBox(this);
+        muteExport.setText(R.string.video_mute_export);
+        muteExport.setChecked(state != null && state.getBoolean("muteExport"));
+        root.addView(muteExport);
         status = new TextView(this);
         status.setTextColor(0xffa7c6ce);
         status.setText(R.string.video_keyframe);
@@ -149,6 +154,7 @@ public final class VideoActivity extends Activity {
         play.setText(video.isPlaying() ? R.string.video_pause : R.string.video_play);
         export.setEnabled(ready && !busy);
         thumbnail.setEnabled(ready && !busy);
+        muteExport.setEnabled(ready && !busy);
         cancel.setEnabled(busy && !cancelExport);
         start.setEnabled(ready && !busy);
         end.setEnabled(ready && !busy);
@@ -225,6 +231,7 @@ public final class VideoActivity extends Activity {
     private void saveOutput(Uri destination, boolean frame) {
         Uri input = source;
         long from = currentStart * 1000L, to = currentEnd * 1000L, frameAt = thumbnailPosition;
+        boolean keepAudio = !muteExport.isChecked();
         busy = true;
         cancelExport = false;
         status.setText(R.string.working);
@@ -236,7 +243,7 @@ public final class VideoActivity extends Activity {
             try {
                 temporary = File.createTempFile("video-export-", frame ? ".png" : ".mp4", getCacheDir());
                 if (frame) VideoTrim.thumbnail(this, input, temporary, frameAt);
-                else actualStart = VideoTrim.write(this, input, temporary, from, to, () -> cancelExport);
+                else actualStart = VideoTrim.write(this, input, temporary, from, to, keepAudio, () -> cancelExport);
                 if (cancelExport) throw new IOException("Export canceled");
                 try (OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
                     if (output == null) throw new IOException("Unable to open video destination");
@@ -279,6 +286,7 @@ public final class VideoActivity extends Activity {
         state.putInt("start", currentStart);
         state.putInt("end", currentEnd);
         state.putLong("thumbnailPosition", thumbnailPosition);
+        state.putBoolean("muteExport", muteExport.isChecked());
     }
 
     @Override protected void onPause() {
