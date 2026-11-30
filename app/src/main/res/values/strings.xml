@@ -254,4 +254,8 @@
     <string name="histogram_empty">No visible pixels to measure</string>
     <string name="histogram_summary">Near black %1$d%% · Near white %2$d%%</string>
     <string name="text_gradient">Toggle text gradient</string>
+    <string name="brush_opacity">Brush opacity</string>
+    <string name="brush_smoothing">Stroke smoothing</string>
+    <string name="raw_stroke">Direct</string>
+    <string name="smooth_stroke">Smooth</string>
 </resources>

@@ -35,12 +35,16 @@ final class EditorCanvas extends View {
     private int handle = -1;
     private int brushColor = Color.WHITE;
     private float brushSize = 8;
+    private float brushOpacity = 1;
+    private boolean smoothBrush;
     private String brush = "pen";
 
-    void setBrush(String style, int color, float size) {
+    void setBrush(String style, int color, float size, float opacity, boolean smooth) {
         brush = style;
         brushColor = color;
         brushSize = size;
+        brushOpacity = opacity;
+        smoothBrush = smooth;
     }
     private float dragAngle;
     private boolean grid;
@@ -200,6 +204,8 @@ final class EditorCanvas extends View {
         Scene.put(layer, "strokeWidth", brushSize);
         Scene.put(layer, "color", brushColor);
         Scene.put(layer, "brush", brush);
+        Scene.put(layer, "opacity", brushOpacity);
+        Scene.put(layer, "smooth", smoothBrush);
         return layer;
     }
 

@@ -263,10 +263,17 @@ final class SceneRenderer {
             canvas.drawCircle(firstX, firstY, paint.getStrokeWidth() / 2, paint);
             return;
         }
+        boolean smooth = layer.optBoolean("smooth");
+        float previousX = firstX, previousY = firstY;
         for (int i = 2; i + 1 < points.length(); i += 2) {
-            path.lineTo(bounds.left + (float) points.optDouble(i) * bounds.width(),
-                    bounds.top + (float) points.optDouble(i + 1) * bounds.height());
+            float x = bounds.left + (float) points.optDouble(i) * bounds.width();
+            float y = bounds.top + (float) points.optDouble(i + 1) * bounds.height();
+            if (smooth) path.quadTo(previousX, previousY, (previousX + x) / 2, (previousY + y) / 2);
+            else path.lineTo(x, y);
+            previousX = x;
+            previousY = y;
         }
+        if (smooth) path.lineTo(previousX, previousY);
         canvas.drawPath(path, paint);
     }
 

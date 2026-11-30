@@ -62,6 +62,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private boolean restoring;
     private int brushColor = android.graphics.Color.WHITE;
     private int brushSize = 8;
+    private int brushOpacity = 100;
+    private boolean smoothBrush = true;
     private String brush = "pen";
     private String exportMime = "image/png";
     private int outputWidth, outputHeight, outputQuality = 100;
@@ -991,13 +993,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         closePanel();
         drawing = true;
         canvas.setDrawing(true);
-        canvas.setBrush(brush, brushColor, brushSize);
+        canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
         LinearLayout row = rail(panel);
         add(row, R.string.done_drawing, this::closePanel);
         add(row, R.string.brush_type, () -> new AlertDialog.Builder(this).setTitle(R.string.brush_type)
                 .setItems(labels(R.string.pen, R.string.marker), (dialog, index) -> {
                     brush = index == 0 ? "pen" : "marker";
-                    canvas.setBrush(brush, brushColor, brushSize);
+                    canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
                 }).show());
         add(row, R.string.stroke_width, () -> {
             SeekBar width = new SeekBar(this);
@@ -1008,12 +1010,31 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.apply, (dialog, index) -> {
                         brushSize = width.getProgress() + 1;
-                        canvas.setBrush(brush, brushColor, brushSize);
+                        canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
                     }).show();
         });
+        add(row, R.string.brush_opacity, () -> {
+            SeekBar opacity = new SeekBar(this);
+            opacity.setContentDescription(getText(R.string.brush_opacity));
+            opacity.setMax(99);
+            opacity.setProgress(brushOpacity - 1);
+            new AlertDialog.Builder(this).setTitle(R.string.brush_opacity).setView(opacity)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.apply, (dialog, index) -> {
+                        brushOpacity = opacity.getProgress() + 1;
+                        canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+                    }).show();
+        });
+        add(row, R.string.brush_smoothing, () -> new AlertDialog.Builder(this)
+                .setTitle(R.string.brush_smoothing).setSingleChoiceItems(labels(R.string.raw_stroke, R.string.smooth_stroke),
+                        smoothBrush ? 1 : 0, (dialog, index) -> {
+                            smoothBrush = index == 1;
+                            canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+                            dialog.dismiss();
+                        }).setNegativeButton(R.string.cancel, null).show());
         add(row, R.string.color, () -> pickColor(brushColor, color -> {
             brushColor = color;
-            canvas.setBrush(brush, brushColor, brushSize);
+            canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
         }));
     }
 

@@ -252,4 +252,8 @@
     <string name="histogram_empty">တိုင်းတာရန် မြင်ရသော pixel မရှိပါ</string>
     <string name="histogram_summary">အနက်နီး %1$d%% · အဖြူနီး %2$d%%</string>
     <string name="text_gradient">စာသားအရောင်ပြေး ထည့်ရန် သို့မဟုတ် ဖယ်ရန်</string>
+    <string name="brush_opacity">စုတ်တံ အလင်းပိတ်မှု</string>
+    <string name="brush_smoothing">မျဉ်းချောမွေ့မှု</string>
+    <string name="raw_stroke">တိုက်ရိုက်</string>
+    <string name="smooth_stroke">ချောမွေ့</string>
 </resources>

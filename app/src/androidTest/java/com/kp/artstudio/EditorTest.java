@@ -27,6 +27,30 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void brushOpacityAndSmoothingAffectRenderedStroke() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Stroke", 100, 100);
+        JSONObject stroke = Scene.layer("stroke", "Pen", 0, 0, 100, 100);
+        Scene.put(stroke, "points", new org.json.JSONArray("[0.2,0.8,0.5,0.2,0.8,0.8]"));
+        Scene.put(stroke, "strokeWidth", 8);
+        Scene.put(stroke, "opacity", .5);
+        scene.layers().put(stroke);
+        Bitmap raw = SceneRenderer.render(folder, scene, false);
+        Scene.put(stroke, "smooth", true);
+        store.save(folder, scene);
+        Bitmap smooth = SceneRenderer.render(folder, store.load(folder), false);
+        try {
+            assertTrue(Color.alpha(raw.getPixel(50, 20)) >= 120);
+            assertEquals(0, Color.alpha(smooth.getPixel(50, 20)));
+            assertEquals(128, Color.alpha(smooth.getPixel(50, 35)));
+        } finally {
+            raw.recycle();
+            smooth.recycle();
+        }
+    }
+
     @Test public void textGradientChangesFillAndLeavesTransparentCanvas() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
