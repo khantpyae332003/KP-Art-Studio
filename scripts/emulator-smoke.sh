@@ -21,3 +21,4 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell am start -W -n com.kp.artstudio/.MainActivity
 adb exec-out screencap -p > emulator-evidence/launch.png
+python3 scripts/check-project-recovery.py | tee emulator-evidence/project-recovery.txt
