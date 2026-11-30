@@ -1364,10 +1364,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void adjust() {
         if (!active("image")) return;
         int[] names = {R.string.brightness, R.string.contrast, R.string.saturation, R.string.exposure,
-                R.string.temperature, R.string.tint, R.string.fade};
-        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade"};
+                R.string.temperature, R.string.tint, R.string.fade, R.string.hue_adjust, R.string.vignette};
+        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade", "hue", "vignette"};
         int[][] ranges = {{-100, 100, 0, 1}, {0, 200, 100, 100}, {0, 200, 100, 100},
-                {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}};
+                {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}, {-180, 180, 0, 1}, {0, 100, 0, 100}};
         new AlertDialog.Builder(this).setTitle(R.string.adjust).setItems(labels(names), (dialog, index) -> {
             int[] range = ranges[index];
             slider(names[index], keys[index], range[0], range[1], range[2], range[3]);

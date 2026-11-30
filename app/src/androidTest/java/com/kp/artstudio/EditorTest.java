@@ -27,6 +27,29 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void vignetteDarkensCornersAndHueChangesColorWithoutChangingAlpha() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Adjust", 100, 100);
+        JSONObject photo = Scene.layer("image", "Photo", 0, 0, 100, 100);
+        Scene.put(photo, "asset", asset(store, folder, Color.RED).getName());
+        scene.layers().put(photo);
+        Scene.put(photo, "vignette", 1);
+        Bitmap darkened = SceneRenderer.render(folder, scene, false);
+        assertEquals(Color.RED, darkened.getPixel(50, 50));
+        assertTrue(Color.red(darkened.getPixel(2, 2)) < 120);
+        assertEquals(255, Color.alpha(darkened.getPixel(2, 2)));
+        darkened.recycle();
+        photo.remove("vignette");
+        Scene.put(photo, "hue", 120);
+        store.save(folder, scene);
+        Bitmap shifted = SceneRenderer.render(folder, store.load(folder), false);
+        assertTrue(Color.green(shifted.getPixel(50, 50)) > Color.red(shifted.getPixel(50, 50)));
+        assertEquals(255, Color.alpha(shifted.getPixel(50, 50)));
+        shifted.recycle();
+    }
+
     @Test public void perspectiveAndSkewRenderSavedPhotoAsDifferentQuads() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

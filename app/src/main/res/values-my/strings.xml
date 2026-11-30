@@ -243,4 +243,6 @@
     <string name="video_join">ဗီဒီယိုများ ဆက်ရန်</string>
     <string name="video_join_hint">အရွယ်အစား၊ codec setting နှင့် အသံ track တူသော H.264 ဗီဒီယို ၂–၈ ခု ရွေးပါ။ ဖိုင်ရွေးချယ်စနစ်မှ ပေးသည့် အစီအစဉ်အတိုင်း ထုတ်ပါမည်။</string>
     <string name="video_join_failed">ဗီဒီယိုများ ဆက်၍မရပါ။ Codec၊ အသံနှင့် အရွယ်အစား တူကြောင်း စစ်ပါ။</string>
+    <string name="hue_adjust">အရောင်မျိုး</string>
+    <string name="vignette">ပုံအနား မှောင်ရန်</string>
 </resources>

@@ -94,6 +94,8 @@ final class SceneRenderer {
         ColorMatrix saturation = new ColorMatrix();
         saturation.setSaturation(Scene.value(layer, "saturation", 1));
         filter.postConcat(saturation);
+        float hue = Scene.value(layer, "hue", 0);
+        if (hue != 0) filter.postConcat(hueRotation(hue));
         float contrast = Scene.value(layer, "contrast", 1);
         float fade = Scene.value(layer, "fade", 0);
         float exposure = (float) Math.pow(2, Scene.value(layer, "exposure", 0));
@@ -117,7 +119,9 @@ final class SceneRenderer {
         org.json.JSONArray mask = layer.optJSONArray("mask");
         Paint imagePaint = paint;
         boolean manualMask = mask != null && mask.length() > 0;
-        if (manualMask || personMask != null) {
+        float vignette = Scene.value(layer, "vignette", 0);
+        boolean isolated = manualMask || personMask != null || vignette > 0;
+        if (isolated) {
             canvas.saveLayer(bounds, paint);
             canvas.clipRect(bounds);
             imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -130,6 +134,7 @@ final class SceneRenderer {
             canvas.concat(warp);
         }
         canvas.drawBitmap(bitmap, source, bounds, imagePaint);
+        if (vignette > 0) drawVignette(canvas, bounds, vignette);
         if (personMask != null) {
             Paint alphaMask = new Paint(Paint.FILTER_BITMAP_FLAG);
             alphaMask.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
@@ -137,9 +142,36 @@ final class SceneRenderer {
         }
         if (warp != null) canvas.restore();
         if (manualMask) PhotoMask.apply(canvas, bounds, mask);
-        if (manualMask || personMask != null) canvas.restore();
+        if (isolated) canvas.restore();
         paint.setColorFilter(null);
         paint.setXfermode(null);
+    }
+
+    private static ColorMatrix hueRotation(float degrees) {
+        float cosine = (float) Math.cos(Math.toRadians(degrees));
+        float sine = (float) Math.sin(Math.toRadians(degrees));
+        float r = .213f, g = .715f, b = .072f;
+        return new ColorMatrix(new float[]{
+                r + cosine * (1 - r) - sine * r, g - cosine * g - sine * g,
+                b - cosine * b + sine * (1 - b), 0, 0,
+                r - cosine * r + sine * .143f, g + cosine * (1 - g) + sine * .140f,
+                b - cosine * b - sine * .283f, 0, 0,
+                r - cosine * r - sine * (1 - r), g - cosine * g + sine * g,
+                b + cosine * (1 - b) + sine * b, 0, 0,
+                0, 0, 0, 1, 0});
+    }
+
+    private static void drawVignette(Canvas canvas, RectF bounds, float strength) {
+        Paint darken = new Paint(Paint.ANTI_ALIAS_FLAG);
+        darken.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+        darken.setShader(new RadialGradient(.5f, .5f, .72f,
+                new int[]{Color.TRANSPARENT, Color.TRANSPARENT, Color.argb(Math.round(210 * strength), 0, 0, 0)},
+                new float[]{0, .4f, 1}, Shader.TileMode.CLAMP));
+        canvas.save();
+        canvas.translate(bounds.left, bounds.top);
+        canvas.scale(bounds.width(), bounds.height());
+        canvas.drawRect(0, 0, 1, 1, darken);
+        canvas.restore();
     }
 
     static Rect coverSource(Bitmap bitmap, RectF bounds, JSONObject layer) {

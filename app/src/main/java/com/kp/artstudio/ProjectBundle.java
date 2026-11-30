@@ -133,6 +133,8 @@ final class ProjectBundle {
                     number(layer, "temperature", 0, -60, 60);
                     number(layer, "tint", 0, -60, 60);
                     number(layer, "fade", 0, 0, .75);
+                    number(layer, "hue", 0, -180, 180);
+                    number(layer, "vignette", 0, 0, 1);
                     number(layer, "filterIntensity", 1, 0, 1);
                     number(layer, "frameZoom", 1, 1, 3);
                     number(layer, "frameX", 0, -1, 1);
