@@ -242,4 +242,7 @@
     <string name="model_source_url" translatable="false">https://github.com/opencv/opencv_zoo/tree/main/models/human_segmentation_pphumanseg</string>
     <string name="video_mute_export">Mute MP4 export</string>
     <string name="video_export_rotation">MP4 rotation</string>
+    <string name="video_join">Join clips</string>
+    <string name="video_join_hint">Select 2–8 H.264 clips with matching dimensions, codec settings and audio tracks. Export uses the order returned by the picker.</string>
+    <string name="video_join_failed">Could not join these clips. Check matching codecs, audio and dimensions.</string>
 </resources>

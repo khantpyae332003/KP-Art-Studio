@@ -310,6 +310,27 @@ public class EditorTest {
             } finally {
                 muted.delete();
             }
+            File joined = File.createTempFile("video-joined", ".mp4", context.getCacheDir());
+            try {
+                android.net.Uri clip = android.net.Uri.fromFile(input);
+                VideoJoin.write(context, java.util.Arrays.asList(clip, clip), joined, true, () -> false);
+                android.media.MediaMetadataRetriever joinedMetadata = new android.media.MediaMetadataRetriever();
+                try {
+                    joinedMetadata.setDataSource(joined.getPath());
+                    int joinedDuration = Integer.parseInt(joinedMetadata.extractMetadata(
+                            android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+                    assertTrue(joinedDuration >= 5_900 && joinedDuration <= 6_150);
+                    assertEquals("yes", joinedMetadata.extractMetadata(
+                            android.media.MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO));
+                    Bitmap secondClip = joinedMetadata.getFrameAtTime(4_000_000);
+                    assertNotNull(secondClip);
+                    secondClip.recycle();
+                } finally {
+                    joinedMetadata.release();
+                }
+            } finally {
+                joined.delete();
+            }
             long start = VideoTrim.write(context, android.net.Uri.fromFile(input), output,
                     450_000, 2_200_000, () -> false);
             assertEquals(1_000_000, start);

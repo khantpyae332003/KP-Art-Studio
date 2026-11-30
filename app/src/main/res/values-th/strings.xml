@@ -240,4 +240,7 @@
     <string name="about_editor">โปรเจกต์และการแก้ไขอยู่บนอุปกรณ์นี้ โมเดลตัดภาพบุคคลเป็นตัวเลือก สำรองโปรเจกต์ก่อนเปลี่ยนบิลด์</string>
     <string name="video_mute_export">ปิดเสียงเมื่อส่งออก MP4</string>
     <string name="video_export_rotation">หมุน MP4</string>
+    <string name="video_join">ต่อคลิป</string>
+    <string name="video_join_hint">เลือกคลิป H.264 จำนวน 2–8 คลิปที่มีขนาด การตั้งค่าโคเดก และแทร็กเสียงตรงกัน ลำดับจะยึดตามตัวเลือกไฟล์</string>
+    <string name="video_join_failed">ต่อคลิปไม่ได้ ตรวจสอบโคเดก เสียง และขนาดให้ตรงกัน</string>
 </resources>

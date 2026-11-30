@@ -20,7 +20,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 public final class VideoActivity extends Activity {
-    private static final int OPEN_CLIP = 1, SAVE_CLIP = 2, SAVE_FRAME = 3;
+    private static final int OPEN_CLIP = 1, SAVE_CLIP = 2, SAVE_FRAME = 3, OPEN_JOIN = 4, SAVE_JOIN = 5;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable stopAtEnd = this::checkPlayback;
     private VideoView video;
@@ -28,6 +28,8 @@ public final class VideoActivity extends Activity {
     private TextView range, status;
     private Button play, export, thumbnail, cancel;
     private long thumbnailPosition;
+    private final java.util.ArrayList<Uri> joinClips = new java.util.ArrayList<>();
+    private Button join;
     private Uri source;
     private int currentStart, currentEnd = -1;
     private volatile boolean cancelExport;
@@ -69,6 +71,7 @@ public final class VideoActivity extends Activity {
         end = slider(root, R.string.video_end, false);
         LinearLayout outputActions = new LinearLayout(this);
         root.addView(outputActions);
+        join = button(outputActions, R.string.video_join, this::pickJoin);
         thumbnail = button(outputActions, R.string.video_thumbnail, this::pickThumbnail);
         cancel = button(outputActions, R.string.cancel, () -> {
             cancelExport = true;
@@ -117,6 +120,8 @@ public final class VideoActivity extends Activity {
         video.setOnCompletionListener(player -> refresh());
         if (state != null) {
             thumbnailPosition = state.getLong("thumbnailPosition");
+            java.util.ArrayList<String> pending = state.getStringArrayList("joinClips");
+            if (pending != null) for (String uri : pending) joinClips.add(Uri.parse(uri));
             String uri = state.getString("source");
             if (uri != null) {
                 source = Uri.parse(uri);
@@ -164,7 +169,8 @@ public final class VideoActivity extends Activity {
         play.setText(video.isPlaying() ? R.string.video_pause : R.string.video_play);
         export.setEnabled(ready && !busy);
         thumbnail.setEnabled(ready && !busy);
-        muteExport.setEnabled(ready && !busy);
+        muteExport.setEnabled(!busy);
+        join.setEnabled(!busy);
         rotation.setEnabled(ready && !busy);
         cancel.setEnabled(busy && !cancelExport);
         start.setEnabled(ready && !busy);
@@ -220,9 +226,45 @@ public final class VideoActivity extends Activity {
         startActivityForResult(intent, SAVE_FRAME);
     }
 
+    private void pickJoin() {
+        if (busy) return;
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.video_join)
+                .setMessage(R.string.video_join_hint).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.video_open, (dialog, index) -> {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*")
+                            .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(picker, OPEN_JOIN);
+                }).show();
+    }
+
+    private void collectJoin(Intent result) {
+        android.content.ClipData clips = result.getClipData();
+        if (clips == null || clips.getItemCount() < 2 || clips.getItemCount() > VideoJoin.MAX_CLIPS) {
+            status.setText(R.string.video_join_hint);
+            return;
+        }
+        joinClips.clear();
+        for (int i = 0; i < clips.getItemCount(); i++) {
+            Uri uri = clips.getItemAt(i).getUri();
+            if (uri != null) joinClips.add(uri);
+        }
+        if (joinClips.size() < 2) {
+            status.setText(R.string.video_join_hint);
+            return;
+        }
+        Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "KP-Joined.mp4");
+        startActivityForResult(picker, SAVE_JOIN);
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null || data.getData() == null || busy) return;
+        if (result != RESULT_OK || data == null || busy) return;
+        if (request == OPEN_JOIN) {
+            collectJoin(data);
+            return;
+        }
+        if (data.getData() == null) return;
         Uri uri = data.getData();
         if (request == OPEN_CLIP) {
             source = uri;
@@ -233,14 +275,17 @@ public final class VideoActivity extends Activity {
             video.setVideoURI(source);
             refresh();
         } else if (request == SAVE_CLIP && source != null && currentEnd > currentStart) {
-            saveOutput(uri, false);
+            saveOutput(uri, false, false);
         } else if (request == SAVE_FRAME && source != null) {
-            saveOutput(uri, true);
+            saveOutput(uri, true, false);
+        } else if (request == SAVE_JOIN && joinClips.size() >= 2) {
+            saveOutput(uri, false, true);
         }
     }
 
-    private void saveOutput(Uri destination, boolean frame) {
+    private void saveOutput(Uri destination, boolean frame, boolean joining) {
         Uri input = source;
+        java.util.List<Uri> clips = joining ? new java.util.ArrayList<>(joinClips) : java.util.Collections.emptyList();
         long from = currentStart * 1000L, to = currentEnd * 1000L, frameAt = thumbnailPosition;
         boolean keepAudio = !muteExport.isChecked();
         int extraRotation = rotation.getSelectedItemPosition() * 90;
@@ -254,7 +299,8 @@ public final class VideoActivity extends Activity {
             long actualStart = 0;
             try {
                 temporary = File.createTempFile("video-export-", frame ? ".png" : ".mp4", getCacheDir());
-                if (frame) VideoTrim.thumbnail(this, input, temporary, frameAt);
+                if (joining) VideoJoin.write(this, clips, temporary, keepAudio, () -> cancelExport);
+                else if (frame) VideoTrim.thumbnail(this, input, temporary, frameAt);
                 else actualStart = VideoTrim.write(this, input, temporary, from, to, keepAudio, extraRotation, () -> cancelExport);
                 if (cancelExport) throw new IOException("Export canceled");
                 try (OutputStream output = getContentResolver().openOutputStream(destination, "wt")) {
@@ -284,9 +330,10 @@ public final class VideoActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 busy = false;
-                if (success) status.setText(frame ? getString(R.string.exported)
+                if (success) status.setText(frame || joining ? getString(R.string.exported)
                         : getString(R.string.video_saved, startTime / 1_000_000.0));
-                else status.setText(cancelExport ? R.string.video_cancelled : R.string.video_failed);
+                else status.setText(cancelExport ? R.string.video_cancelled
+                        : joining ? R.string.video_join_failed : R.string.video_failed);
                 refresh();
             });
         }, "kp-video-export").start();
@@ -300,6 +347,9 @@ public final class VideoActivity extends Activity {
         state.putLong("thumbnailPosition", thumbnailPosition);
         state.putBoolean("muteExport", muteExport.isChecked());
         state.putInt("rotation", rotation.getSelectedItemPosition());
+        java.util.ArrayList<String> pending = new java.util.ArrayList<>();
+        for (Uri clip : joinClips) pending.add(clip.toString());
+        state.putStringArrayList("joinClips", pending);
     }
 
     @Override protected void onPause() {

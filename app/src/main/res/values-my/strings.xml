@@ -240,4 +240,7 @@
     <string name="about_editor">သင့်ပရောဂျက်နှင့် တည်းဖြတ်မှုများကို ဤစက်တွင် သိမ်းထားသည်။ လူပုံ ဖြတ်ထုတ်သည့် မော်ဒယ်ကို လိုမှ ထည့်နိုင်သည်။ Build ပြောင်းမီ ပရောဂျက်များ အရန်သိမ်းပါ။</string>
     <string name="video_mute_export">MP4 ဖိုင်ထုတ်ရာတွင် အသံပိတ်ရန်</string>
     <string name="video_export_rotation">MP4 လှည့်ရန်</string>
+    <string name="video_join">ဗီဒီယိုများ ဆက်ရန်</string>
+    <string name="video_join_hint">အရွယ်အစား၊ codec setting နှင့် အသံ track တူသော H.264 ဗီဒီယို ၂–၈ ခု ရွေးပါ။ ဖိုင်ရွေးချယ်စနစ်မှ ပေးသည့် အစီအစဉ်အတိုင်း ထုတ်ပါမည်။</string>
+    <string name="video_join_failed">ဗီဒီယိုများ ဆက်၍မရပါ။ Codec၊ အသံနှင့် အရွယ်အစား တူကြောင်း စစ်ပါ။</string>
 </resources>
