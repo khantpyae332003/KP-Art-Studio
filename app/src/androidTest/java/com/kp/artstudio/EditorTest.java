@@ -27,6 +27,30 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void filterThumbnailUsesActualRendererAndPreservesSource() {
+        Bitmap source = Bitmap.createBitmap(32, 16, Bitmap.Config.ARGB_8888);
+        source.eraseColor(Color.RED);
+        Bitmap normal = MainActivity.presetPreview(source, "");
+        Bitmap inverted = MainActivity.presetPreview(source, "invert");
+        Bitmap mono = MainActivity.presetPreview(source, "mono");
+        try {
+            assertEquals(96, normal.getWidth());
+            assertEquals(96, normal.getHeight());
+            assertEquals(Color.RED, normal.getPixel(48, 48));
+            assertEquals(Color.CYAN, inverted.getPixel(48, 48));
+            int grey = mono.getPixel(48, 48);
+            assertEquals(Color.red(grey), Color.green(grey));
+            assertEquals(Color.green(grey), Color.blue(grey));
+            assertEquals(Color.TRANSPARENT, normal.getPixel(0, 0));
+            assertEquals(Color.RED, source.getPixel(10, 10));
+        } finally {
+            normal.recycle();
+            inverted.recycle();
+            mono.recycle();
+            source.recycle();
+        }
+    }
+
     @Test public void perspectiveAndSkewRenderSavedPhotoAsDifferentQuads() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
@@ -727,6 +751,18 @@ public class EditorTest {
                 click(instrumentation, activity, R.string.undo);
                 awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 29, 21));
                 click(instrumentation, activity, R.string.redo);
+                awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
+                click(instrumentation, activity, R.string.photo_tools);
+                click(instrumentation, activity, R.string.filters);
+                instrumentation.runOnMainSync(() -> {
+                    Button invert = findButton(activity.getWindow().getDecorView(), activity.getString(R.string.invert));
+                    assertNotNull(invert);
+                    assertTrue(invert.isShown());
+                    assertNotNull("Thumbnail must be present", invert.getCompoundDrawables()[1]);
+                    assertTrue(invert.performClick());
+                    assertTrue(invert.isSelected());
+                });
+                click(instrumentation, activity, R.string.undo);
                 awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
                 instrumentation.runOnMainSync(() -> activity.onActivityResult(12, Activity.RESULT_OK,
                         new Intent().setData(output)));
