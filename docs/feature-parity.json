@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-30.1",
+  "version": "2026-11-30.2",
   "reference_audit": "Public entry pages retrieved 2026-11-29. Workflow details and plan-level entitlements remain incomplete. Mobile, web and AI entry pages are source families; specification rows describe product requirements, not confirmed Picsart mobile availability.",
   "reference_sources": {
     "mobile": "https://picsart.com/apps/picsart-photo-studio/",
@@ -2484,14 +2484,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "ImageHistogram.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "Luminance bins and exclusion of fully transparent pixels are tested. UI displays a reduced-size composite snapshot."
     },
     {
       "id": "ADV-26",
@@ -3664,14 +3664,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "Two-color glyph fill survives a saved scene and retains transparent margins."
     },
     {
       "id": "TYPE-13",
@@ -3684,14 +3684,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "Black outline width changes rendered pixels after reopening."
     },
     {
       "id": "TYPE-14",
@@ -3704,14 +3704,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "Adjustable black shadow changes rendered pixels independently of the outline."
     },
     {
       "id": "TYPE-15",
@@ -3744,14 +3744,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "Text background color and its bounded extent are checked in pixel output."
     },
     {
       "id": "TYPE-17",
@@ -4124,14 +4124,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "EditorCanvas.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "A 50% brush stroke exports with expected alpha."
     },
     {
       "id": "DRAW-16",
@@ -4184,14 +4184,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "EditorCanvas.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "Quadratic smoothing changes a corner while retaining stroke opacity."
     },
     {
       "id": "DRAW-19",
@@ -4344,14 +4344,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "Shapes.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "An editable diagonal line was saved and reopened with correct color and transparent surroundings."
     },
     {
       "id": "DRAW-27",
@@ -4524,14 +4524,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "Shapes.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830",
+      "limitations": "Independent shape fill and outline pixels checked after reopening."
     },
     {
       "id": "MASK-01",

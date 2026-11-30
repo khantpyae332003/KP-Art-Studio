@@ -27,3 +27,7 @@ Verified APK source is 7235e12d97651293d1db09ee9fde0ef2b2038859. The feature inv
 ## November 30 continuation
 
 APK and test source d89470465b06ad4bf7a10e5e91198a3643f645e4. Added muted and rotated MP4 export, compatible clip joins, hue and vignette. Force-stop recovery of a saved project passed. Next unresolved areas include project write-interruption recovery, a multi-clip timeline, transitions and full audio mixing. [CI](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541)
+
+## Typography and drawing continuation
+
+Latest APK source c00eb762c172a894021bdec4172cbb28d67394c7. Adds text outline, configurable shadow, background, gradient, canvas histogram, brush opacity, stroke smoothing, vector line and shape outline. The branch remains on a debug checkpoint while the feature matrix tracks the remaining requirements. [Passing run and artifacts](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830)

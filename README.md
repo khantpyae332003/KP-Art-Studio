@@ -6,7 +6,7 @@ Core editing and export need no account or connection. Person cutout is optional
 
 ## Alpha 03 development checkpoint
 
-[ARM64 debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541/artifacts/15366182411) · [Universal debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541/artifacts/15368525232). Extract the APK from the ZIP before installing.
+[ARM64 debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830/artifacts/15368957630) · [Universal debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830/artifacts/15369811508). Extract the APK from the ZIP before installing.
 
 Start with **Open photo**, **Blank canvas**, **Collage** or **Templates**. Switch between **Canvas**, **Photo** and **Design** tools. **Projects** manages local documents and **Project backup** exports the editable archive.
 

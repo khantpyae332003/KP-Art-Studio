@@ -1,4 +1,4 @@
-# Feature parity inventory 2026-11-30.1
+# Feature parity inventory 2026-11-30.2
 
 Public Android/iOS, web editor, AI and Help Center landing pages returned HTTP 200 on 2026-11-29. The workflow audit is incomplete. Entries labeled `spec` are project capabilities. Entries linked to a product family still need individual platform and entitlement verification. Web PDF/batch requirements remain in scope. AI availability can depend on account, credits or subscription. Cloud and on-device AI are counted separately; account/login, public social networking, messaging and location sharing are excluded.
 
@@ -11,8 +11,8 @@ The fixed denominator includes every inventoried editing row, including unavaila
 
 | Scope | Implemented | Verified |
 |---|---:|---:|
-| Core editor | 151/315 (47.94%) | 45/315 (14.29%) |
-| Overall editor | 162/364 (44.51%) | 52/364 (14.29%) |
+| Core editor | 160/315 (50.79%) | 54/315 (17.14%) |
+| Overall editor | 171/364 (46.98%) | 61/364 (16.76%) |
 
 [Machine-readable inventory](feature-parity.json) includes acceptance criteria, implementation files, prerequisites and evidence.
 
@@ -141,7 +141,7 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | ADV-22 | Color | White balance | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-23 | Color | Color balance | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-24 | Color | Selective color | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| ADV-25 | Color | Histogram | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| ADV-25 | Color | Histogram | mobile | G2 | offline | VERIFIED | QA-05 |
 | ADV-26 | Color | Clipping indicators | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | FX-01 | Effects | Live filter thumbnails | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | FX-02 | Effects | Filter intensity | mobile | G2 | offline | VERIFIED | QA-05 |
@@ -200,11 +200,11 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | TYPE-09 | Typography | Line spacing | mobile | G2 | offline | IMPLEMENTED | QA-08 |
 | TYPE-10 | Typography | Letter spacing | mobile | G2 | offline | NOT_STARTED | QA-08 |
 | TYPE-11 | Typography | Text color | mobile | G2 | offline | VERIFIED | QA-08 |
-| TYPE-12 | Typography | Text gradient | mobile | G2 | offline | NOT_STARTED | QA-08 |
-| TYPE-13 | Typography | Outline | mobile | G2 | offline | NOT_STARTED | QA-08 |
-| TYPE-14 | Typography | Configurable shadow | mobile | G2 | offline | NOT_STARTED | QA-08 |
+| TYPE-12 | Typography | Text gradient | mobile | G2 | offline | VERIFIED | QA-08 |
+| TYPE-13 | Typography | Outline | mobile | G2 | offline | VERIFIED | QA-08 |
+| TYPE-14 | Typography | Configurable shadow | mobile | G2 | offline | VERIFIED | QA-08 |
 | TYPE-15 | Typography | Text glow | mobile | G2 | offline | NOT_STARTED | QA-08 |
-| TYPE-16 | Typography | Text background | mobile | G2 | offline | NOT_STARTED | QA-08 |
+| TYPE-16 | Typography | Text background | mobile | G2 | offline | VERIFIED | QA-08 |
 | TYPE-17 | Typography | Text on a path | mobile | G2 | offline | NOT_STARTED | QA-08 |
 | TYPE-18 | Typography | Typography presets | mobile | G2 | offline | NOT_STARTED | QA-08 |
 | TYPE-19 | Typography | Text masks | mobile | G2 | offline | NOT_STARTED | QA-08 |
@@ -223,10 +223,10 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | DRAW-12 | Drawing | Eraser | mobile | G2 | offline | NOT_STARTED | QA-09 |
 | DRAW-13 | Drawing | Pressure | mobile | G2 | offline | NOT_STARTED | QA-09 |
 | DRAW-14 | Drawing | Thickness control | mobile | G2 | offline | IMPLEMENTED | QA-09 |
-| DRAW-15 | Drawing | Brush opacity | mobile | G2 | offline | NOT_STARTED | QA-09 |
+| DRAW-15 | Drawing | Brush opacity | mobile | G2 | offline | VERIFIED | QA-09 |
 | DRAW-16 | Drawing | Hardness | mobile | G2 | offline | NOT_STARTED | QA-09 |
 | DRAW-17 | Drawing | Flow | mobile | G2 | offline | NOT_STARTED | QA-09 |
-| DRAW-18 | Drawing | Smoothing | mobile | G2 | offline | NOT_STARTED | QA-09 |
+| DRAW-18 | Drawing | Smoothing | mobile | G2 | offline | VERIFIED | QA-09 |
 | DRAW-19 | Drawing | Color wheel | mobile | G2 | offline | NOT_STARTED | QA-09 |
 | DRAW-20 | Drawing | Numeric color | mobile | G2 | offline | IMPLEMENTED | QA-09 |
 | DRAW-21 | Drawing | Eyedropper | mobile | G2 | offline | NOT_STARTED | QA-09 |
@@ -234,7 +234,7 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | DRAW-23 | Drawing | Gradient fill | mobile | G2 | offline | NOT_STARTED | QA-09 |
 | DRAW-24 | Drawing | Bucket fill | mobile | G2 | offline | NOT_STARTED | QA-09 |
 | DRAW-25 | Drawing | Symmetry | mobile | G2 | offline | NOT_STARTED | QA-09 |
-| DRAW-26 | Drawing | Line shape | mobile | G2 | offline | NOT_STARTED | QA-09 |
+| DRAW-26 | Drawing | Line shape | mobile | G2 | offline | VERIFIED | QA-09 |
 | DRAW-27 | Drawing | Rectangle | mobile | G2 | offline | IMPLEMENTED | QA-09 |
 | DRAW-28 | Drawing | Rounded rectangle | mobile | G2 | offline | IMPLEMENTED | QA-09 |
 | DRAW-29 | Drawing | Circle | mobile | G2 | offline | IMPLEMENTED | QA-09 |
@@ -243,7 +243,7 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | DRAW-32 | Drawing | Star | mobile | G2 | offline | IMPLEMENTED | QA-09 |
 | DRAW-33 | Drawing | Arrow | mobile | G2 | offline | IMPLEMENTED | QA-09 |
 | DRAW-34 | Drawing | Bézier path | mobile | G2 | offline | NOT_STARTED | QA-09 |
-| DRAW-35 | Drawing | Shape fill and stroke | mobile | G2 | offline | NOT_STARTED | QA-09 |
+| DRAW-35 | Drawing | Shape fill and stroke | mobile | G2 | offline | VERIFIED | QA-09 |
 | MASK-01 | Masks | Manual mask eraser | mobile | G2 | offline | VERIFIED | QA-10 |
 | MASK-02 | Masks | Restore mask | mobile | G2 | offline | VERIFIED | QA-10 |
 | MASK-03 | Masks | Lasso | mobile | G2 | offline | VERIFIED | QA-10 |
