@@ -37,6 +37,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
             BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16, INSTALL_MODEL = 17;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+    private static final ExecutorService THUMBNAILS = Executors.newSingleThreadExecutor();
 
     private final SceneHistory undo = new SceneHistory();
     private final SceneHistory redo = new SceneHistory();
@@ -802,9 +803,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 labels(R.string.sort_recent, R.string.sort_title)));
         root.addView(sort);
         android.widget.ListView list = new android.widget.ListView(this);
-        root.addView(list, new LinearLayout.LayoutParams(-1, dp(260)));
-        android.widget.ArrayAdapter<String> rows = new android.widget.ArrayAdapter<>(
-                this, android.R.layout.simple_list_item_1, new java.util.ArrayList<>());
+        int listHeight = Math.max(180, Math.min(420, getResources().getConfiguration().screenHeightDp / 2));
+        root.addView(list, new LinearLayout.LayoutParams(-1, dp(listHeight)));
+        list.setDivider(null);
+        list.setDividerHeight(0);
+        ProjectRows rows = new ProjectRows(projects);
         list.setAdapter(rows);
         java.util.ArrayList<Integer> shown = new java.util.ArrayList<>();
         Runnable refresh = () -> {
@@ -812,7 +815,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             shown.addAll(ProjectCatalog.matches(projects.names, search.getText().toString(),
                     sort.getSelectedItemPosition() == 1));
             rows.clear();
-            for (int index : shown) rows.add(projects.names[index]);
+            rows.addAll(shown);
         };
         search.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -832,8 +835,89 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             if (trash) manageTrashed(file);
             else open(file);
         });
+        dialog.setOnDismissListener(unused -> rows.closed = true);
         dialog.show();
         refresh.run();
+    }
+
+    // Generate only visible previews, off the UI thread, with a bounded cache and queue.
+    // Use the same compositing renderer as export, not an unedited source photo.
+    static Bitmap projectThumbnail(File folder, Scene saved) throws IOException {
+        float scale = Math.min(1f, 192f / Math.max(saved.width(), saved.height()));
+        return SceneRenderer.render(folder, saved, false,
+                Math.max(1, Math.round(saved.width() * scale)),
+                Math.max(1, Math.round(saved.height() * scale)));
+    }
+
+    private final class ProjectRows extends android.widget.ArrayAdapter<Integer> {
+        private final ProjectList projects;
+        private final LruCache<Integer, Bitmap> thumbnails = new LruCache<>(24);
+        private final java.util.Set<Integer> pending = new java.util.HashSet<>();
+        private final java.util.Set<Integer> failed = new java.util.HashSet<>();
+        private boolean closed;
+
+        ProjectRows(ProjectList projects) {
+            super(MainActivity.this, android.R.layout.simple_list_item_1, new java.util.ArrayList<Integer>());
+            this.projects = projects;
+        }
+
+        @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+            int index = getItem(position);
+            LinearLayout row;
+            android.widget.ImageView image;
+            TextView name;
+            if (recycled instanceof LinearLayout && recycled.getTag() instanceof android.widget.ImageView) {
+                row = (LinearLayout) recycled;
+                image = (android.widget.ImageView) row.getTag();
+                name = (TextView) row.getChildAt(1);
+            } else {
+                row = new LinearLayout(MainActivity.this);
+                row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(6), dp(6), dp(6), dp(6));
+                image = new android.widget.ImageView(MainActivity.this);
+                image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+                image.setBackgroundColor(0xff141620);
+                image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                row.addView(image, new LinearLayout.LayoutParams(dp(76), dp(76)));
+                name = new TextView(MainActivity.this);
+                name.setTextColor(0xffeef0f8);
+                name.setTextSize(14);
+                name.setPadding(dp(12), 0, dp(4), 0);
+                name.setMaxLines(3);
+                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+                row.setTag(image);
+            }
+            name.setText(projects.names[index]);
+            Bitmap preview = thumbnails.get(index);
+            if (preview != null) image.setImageBitmap(preview);
+            else {
+                image.setImageDrawable(new StudioIcon("photo", dp(36)));
+                if (!closed && !failed.contains(index) && pending.size() < 8 && pending.add(index)) {
+                    THUMBNAILS.execute(() -> {
+                        Bitmap result = null;
+                        try {
+                            File folder = projects.files[index];
+                            result = projectThumbnail(folder, store.load(folder));
+                        } catch (Exception | OutOfMemoryError ignored) {
+                            // A missing or corrupt project remains selectable with a placeholder.
+                        }
+                        Bitmap completed = result;
+                        runOnUiThread(() -> {
+                            pending.remove(index);
+                            if (closed || isDestroyed() || isFinishing()) {
+                                if (completed != null) completed.recycle();
+                                return;
+                            }
+                            if (completed != null) thumbnails.put(index, completed);
+                            else failed.add(index);
+                            notifyDataSetChanged();
+                        });
+                    });
+                }
+            }
+            return row;
+        }
     }
 
     private void projectOptions() {
