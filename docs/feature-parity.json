@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-29.2",
+  "version": "2026-11-30.1",
   "reference_audit": "Public entry pages retrieved 2026-11-29. Workflow details and plan-level entitlements remain incomplete. Mobile, web and AI entry pages are source families; specification rows describe product requirements, not confirmed Picsart mobile availability.",
   "reference_sources": {
     "mobile": "https://picsart.com/apps/picsart-photo-studio/",
@@ -304,14 +304,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IN_PROGRESS",
+      "path": "scripts/check-project-recovery.py, ProjectStore.java",
       "prerequisites": "editor foundation",
       "test_ids": [
         "QA-07"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541",
+      "limitations": "Same saved project reopened after force-stop. Recovery from interruption during a write remains pending."
     },
     {
       "id": "PM-10",
@@ -2284,14 +2284,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541",
+      "limitations": "Vignette changed corner luminance and retained center pixels and alpha."
     },
     {
       "id": "ADV-16",
@@ -2324,14 +2324,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541",
+      "limitations": "Hue changed output color without changing opacity."
     },
     {
       "id": "ADV-18",
@@ -6804,14 +6804,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "VideoJoin.java, VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541",
+      "limitations": "Compatible H.264/AAC fixture joined, audible track retained and the second clip decoded. Multi-clip timeline remains pending."
     },
     {
       "id": "VID-07",
@@ -6864,14 +6864,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "VideoTrim.java, VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541",
+      "limitations": "90 degree orientation metadata verified in a readable MP4."
     },
     {
       "id": "VID-10",
@@ -7064,14 +7064,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IN_PROGRESS",
+      "path": "VideoTrim.java, VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541",
+      "limitations": "Muted output verified. Variable volume and fades remain pending."
     },
     {
       "id": "VID-20",

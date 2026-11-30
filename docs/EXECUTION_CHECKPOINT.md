@@ -23,3 +23,7 @@ Verified APK source is 7235e12d97651293d1db09ee9fde0ef2b2038859. The feature inv
 - [Passing build and test run](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651)
 - [ARM64 APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15317065626)
 - Next work includes explicit video rotation and multi-clip assembly, edit recovery after process death and advanced photo restoration.
+
+## November 30 continuation
+
+APK and test source d89470465b06ad4bf7a10e5e91198a3643f645e4. Added muted and rotated MP4 export, compatible clip joins, hue and vignette. Force-stop recovery of a saved project passed. Next unresolved areas include project write-interruption recovery, a multi-clip timeline, transitions and full audio mixing. [CI](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541)

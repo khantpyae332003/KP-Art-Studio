@@ -1,12 +1,12 @@
 # KP Art Studio
 
-KP Art Studio is an offline Android photo and design editor. Editable projects support reusable image, text, vector and pen layers. The editor includes free crop, perspective, color adjustments, lasso and color-key masks, collages, templates and image export. Quick tools handle batch image conversion and PDF, and Video trims a local clip or saves a frame as PNG.
+KP Art Studio is an offline Android photo and design editor. Editable projects support reusable image, text, vector and pen layers. The editor includes free crop, perspective, color adjustments, lasso and color-key masks, collages, templates and image export. Quick tools handle batch image conversion and PDF, and Video trims or joins compatible clips, rotates or mutes MP4 exports, and saves frames as PNG.
 
 Core editing and export need no account or connection. Person cutout is optional and imports a checksum-pinned model explicitly. [Model registry](docs/MODEL_REGISTRY.md)
 
 ## Alpha 03 development checkpoint
 
-[ARM64 debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15317065626) · [Universal debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15317010912). Extract the APK from the ZIP before installing.
+[ARM64 debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541/artifacts/15366182411) · [Universal debug APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541/artifacts/15368525232). Extract the APK from the ZIP before installing.
 
 Start with **Open photo**, **Blank canvas**, **Collage** or **Templates**. Switch between **Canvas**, **Photo** and **Design** tools. **Projects** manages local documents and **Project backup** exports the editable archive.
 

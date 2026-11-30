@@ -1,4 +1,4 @@
-# Feature parity inventory 2026-11-29.2
+# Feature parity inventory 2026-11-30.1
 
 Public Android/iOS, web editor, AI and Help Center landing pages returned HTTP 200 on 2026-11-29. The workflow audit is incomplete. Entries labeled `spec` are project capabilities. Entries linked to a product family still need individual platform and entitlement verification. Web PDF/batch requirements remain in scope. AI availability can depend on account, credits or subscription. Cloud and on-device AI are counted separately; account/login, public social networking, messaging and location sharing are excluded.
 
@@ -11,8 +11,8 @@ The fixed denominator includes every inventoried editing row, including unavaila
 
 | Scope | Implemented | Verified |
 |---|---:|---:|
-| Core editor | 149/315 (47.30%) | 43/315 (13.65%) |
-| Overall editor | 158/364 (43.41%) | 48/364 (13.19%) |
+| Core editor | 151/315 (47.94%) | 45/315 (14.29%) |
+| Overall editor | 162/364 (44.51%) | 52/364 (14.29%) |
 
 [Machine-readable inventory](feature-parity.json) includes acceptance criteria, implementation files, prerequisites and evidence.
 
@@ -32,7 +32,7 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | PM-06 | Projects | Project data deletion | spec | G1 | offline | VERIFIED | QA-07 |
 | PM-07 | Projects | Relink missing assets | spec | G1 | offline | NOT_STARTED | QA-07 |
 | PM-08 | Projects | Schema migration | spec | G1 | offline | NOT_STARTED | QA-07 |
-| PM-09 | Projects | Crash recovery | spec | G1 | offline | NOT_STARTED | QA-07 |
+| PM-09 | Projects | Crash recovery | spec | G1 | offline | IN_PROGRESS | QA-07 |
 | PM-10 | Projects | Quota management | spec | G1 | offline | NOT_STARTED | QA-07 |
 | PM-11 | Projects | Configurable blank dimensions | spec | G1 | offline | IMPLEMENTED | QA-07 |
 | CAN-01 | Canvas | Pinch zoom | mobile | G1 | offline | IMPLEMENTED | QA-03 |
@@ -131,9 +131,9 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | ADV-12 | Color | Texture | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-13 | Color | Dehaze | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-14 | Color | Fade | mobile | G2 | offline | IMPLEMENTED | QA-05 |
-| ADV-15 | Color | Vignette | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| ADV-15 | Color | Vignette | mobile | G2 | offline | VERIFIED | QA-05 |
 | ADV-16 | Color | Grain | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| ADV-17 | Color | Hue | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| ADV-17 | Color | Hue | mobile | G2 | offline | VERIFIED | QA-05 |
 | ADV-18 | Color | Curves | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-19 | Color | Levels | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-20 | Color | HSL | mobile | G2 | offline | NOT_STARTED | QA-05 |
@@ -357,10 +357,10 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | VID-03 | Video | Scrubbing and seeking | mobile | G5 | offline | IMPLEMENTED | QA-15 |
 | VID-04 | Video | Trim | mobile | G5 | offline | VERIFIED | QA-15 |
 | VID-05 | Video | Split | mobile | G5 | offline | NOT_STARTED | QA-15 |
-| VID-06 | Video | Merge | mobile | G5 | offline | NOT_STARTED | QA-15 |
+| VID-06 | Video | Merge | mobile | G5 | offline | VERIFIED | QA-15 |
 | VID-07 | Video | Video crop | mobile | G5 | offline | NOT_STARTED | QA-15 |
 | VID-08 | Video | Video resize | mobile | G5 | offline | NOT_STARTED | QA-15 |
-| VID-09 | Video | Video rotate | mobile | G5 | offline | NOT_STARTED | QA-15 |
+| VID-09 | Video | Video rotate | mobile | G5 | offline | VERIFIED | QA-15 |
 | VID-10 | Video | Video flip | mobile | G5 | offline | NOT_STARTED | QA-15 |
 | VID-11 | Video | Speed | mobile | G5 | offline | NOT_STARTED | QA-15 |
 | VID-12 | Video | Freeze frame | mobile | G5 | offline | NOT_STARTED | QA-15 |
@@ -370,7 +370,7 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | VID-16 | Video | Sticker overlays | mobile | G5 | offline | NOT_STARTED | QA-15 |
 | VID-17 | Video | Transitions | mobile | G5 | offline | NOT_STARTED | QA-15 |
 | VID-18 | Video | Background audio | mobile | G5 | offline | NOT_STARTED | QA-15 |
-| VID-19 | Video | Volume and fades | mobile | G5 | offline | NOT_STARTED | QA-15 |
+| VID-19 | Video | Volume and fades | mobile | G5 | offline | IN_PROGRESS | QA-15 |
 | VID-20 | Video | Voice recording | mobile | G5 | offline | NOT_STARTED | QA-15 |
 | VID-21 | Video | Subtitles | mobile | G5 | offline | NOT_STARTED | QA-15 |
 | VID-22 | Video | Video collage | mobile | G5 | offline | NOT_STARTED | QA-15 |

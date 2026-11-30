@@ -80,3 +80,9 @@ A differently signed Android 15 x86_64 emulator build exercises the same applica
 The 2026-11-29.2 inventory keeps 364 overall rows, including incomplete workflows. Advanced video, restoration, full template assets, project migrations and device performance remain open. [Feature matrix](FEATURE_PARITY_MATRIX.md)
 
 Android 15 instrumentation passed 24/24 with zero skips. [Emulator logs and screenshots](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15316173766)
+
+## November 30 continuation
+
+- Source d89470465b06ad4bf7a10e5e91198a3643f645e4. Unit 4/4, Android 15 instrumentation 25/25, Lint 0 errors and 5 warnings. In a separate host test, the editor reopened the same saved project after an Android force-stop. [CI run](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541) · [Emulator evidence](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541/artifacts/15369430384)
+- A join test exposed negative AAC priming timestamps. The corrected build joined two H.264/AAC fixtures, retained audio and decoded a frame in the second clip. MP4 mute, rotation, hue and vignette were exercised in the same run.
+- ARM64 APK 18,638,149 bytes, SHA-256 253bcad6fe0f5941e3f39c2f5bbd45b430ba3ed1c18c79ca32d07da33ffed14b. ZIP integrity, signature v2, manifest and 16 KiB ZIP alignment checked. [ARM64 APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46396991541/artifacts/15366182411)
