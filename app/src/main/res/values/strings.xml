@@ -258,4 +258,6 @@
     <string name="brush_smoothing">Stroke smoothing</string>
     <string name="raw_stroke">Direct</string>
     <string name="smooth_stroke">Smooth</string>
+    <string name="line_shape">Line</string>
+    <string name="shape_stroke_color">Outline color</string>
 </resources>

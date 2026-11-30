@@ -256,4 +256,6 @@
     <string name="brush_smoothing">ปรับเส้นให้เรียบ</string>
     <string name="raw_stroke">ตามจุดสัมผัส</string>
     <string name="smooth_stroke">เรียบ</string>
+    <string name="line_shape">เส้นตรง</string>
+    <string name="shape_stroke_color">สีเส้นขอบ</string>
 </resources>

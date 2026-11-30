@@ -27,6 +27,30 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void editableVectorLineAndOutlineRenderAfterSaving() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Vectors", 100, 100);
+        JSONObject rectangle = StudioLayout.shape("Rectangle", "rectangle", 10, 10, 30, 30, Color.RED);
+        Scene.put(rectangle, "shapeStroke", 6);
+        Scene.put(rectangle, "shapeStrokeColor", Color.BLUE);
+        scene.layers().put(rectangle);
+        JSONObject line = StudioLayout.shape("Line", "line", 55, 55, 30, 30, Color.GREEN);
+        Scene.put(line, "shapeStroke", 6);
+        scene.layers().put(line);
+        store.save(folder, scene);
+        Bitmap result = SceneRenderer.render(folder, store.load(folder), false);
+        try {
+            assertEquals(Color.RED, result.getPixel(25, 25));
+            assertEquals(Color.BLUE, result.getPixel(10, 25));
+            assertEquals(Color.GREEN, result.getPixel(70, 70));
+            assertEquals(Color.TRANSPARENT, result.getPixel(58, 58));
+        } finally {
+            result.recycle();
+        }
+    }
+
     @Test public void brushOpacityAndSmoothingAffectRenderedStroke() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

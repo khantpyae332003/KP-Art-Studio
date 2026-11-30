@@ -9,7 +9,7 @@ import android.graphics.RectF;
 import org.json.JSONObject;
 
 final class Shapes {
-    static final String[] TYPES = {"rectangle", "rounded", "ellipse", "triangle", "star", "arrow", "heart"};
+    static final String[] TYPES = {"rectangle", "rounded", "ellipse", "triangle", "star", "arrow", "heart", "line"};
 
     static boolean supports(String type) {
         for (String candidate : TYPES) if (candidate.equals(type)) return true;
@@ -22,6 +22,11 @@ final class Shapes {
         paint.setAlpha(alpha);
         Path path = new Path();
         switch (layer.optString("shape")) {
+            case "line":
+                paint.setStrokeWidth(Scene.value(layer, "shapeStroke", 4));
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                canvas.drawLine(bounds.left, bounds.bottom, bounds.right, bounds.top, paint);
+                return;
             case "rectangle":
                 path.addRect(bounds, Path.Direction.CW);
                 break;
@@ -43,22 +48,30 @@ final class Shapes {
                         .56f,1,.56f,.67f,0,.67f});
                 break;
             case "heart":
-                canvas.save();
-                canvas.translate(bounds.left, bounds.top);
-                canvas.scale(bounds.width(), bounds.height());
                 path.moveTo(.5f, .95f);
                 path.cubicTo(.32f, .8f, 0, .54f, 0, .27f);
                 path.cubicTo(0, .02f, .31f, -.04f, .5f, .2f);
                 path.cubicTo(.69f, -.04f, 1, .02f, 1, .27f);
                 path.cubicTo(1, .54f, .68f, .8f, .5f, .95f);
                 path.close();
-                canvas.drawPath(path, paint);
-                canvas.restore();
-                return;
+                android.graphics.Matrix transform = new android.graphics.Matrix();
+                transform.setScale(bounds.width(), bounds.height());
+                transform.postTranslate(bounds.left, bounds.top);
+                path.transform(transform);
+                break;
             default:
                 return;
         }
         canvas.drawPath(path, paint);
+        float stroke = Scene.value(layer, "shapeStroke", 0);
+        if (stroke > 0) {
+            paint.setColor(layer.optInt("shapeStrokeColor", Color.BLACK));
+            paint.setAlpha(alpha);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(stroke);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            canvas.drawPath(path, paint);
+        }
     }
 
     private static void polygon(Path path, RectF r, float[] points) {

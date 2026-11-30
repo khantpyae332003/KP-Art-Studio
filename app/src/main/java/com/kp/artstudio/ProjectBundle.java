@@ -153,6 +153,7 @@ final class ProjectBundle {
                     if (layer.optString("fontFamily").length() > 32) throw new IOException("Invalid font family");
                     break;
                 case "shape":
+                    number(layer, "shapeStroke", 0, 0, 64);
                     if (!Shapes.supports(layer.optString("shape"))) throw new IOException("Invalid shape");
                     break;
                 case "stroke":

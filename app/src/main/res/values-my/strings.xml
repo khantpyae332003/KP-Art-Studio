@@ -256,4 +256,6 @@
     <string name="brush_smoothing">မျဉ်းချောမွေ့မှု</string>
     <string name="raw_stroke">တိုက်ရိုက်</string>
     <string name="smooth_stroke">ချောမွေ့</string>
+    <string name="line_shape">မျဉ်းဖြောင့်</string>
+    <string name="shape_stroke_color">အနားမျဉ်းအရောင်</string>
 </resources>

@@ -1039,8 +1039,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void shapes() {
-        addVector(R.string.shapes, new String[]{"rectangle", "rounded", "ellipse", "triangle"},
-                R.string.rectangle, R.string.rounded_rectangle, R.string.ellipse, R.string.triangle);
+        addVector(R.string.shapes, new String[]{"rectangle", "rounded", "ellipse", "triangle", "line"},
+                R.string.rectangle, R.string.rounded_rectangle, R.string.ellipse, R.string.triangle, R.string.line_shape);
     }
 
     private void stickers() {
@@ -1310,6 +1310,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(row, R.string.duplicate, this::duplicateLayer);
         if ("image".equals(layer.optString("type"))) add(row, R.string.blend, this::blend);
         if (layer.optBoolean("cover")) add(row, R.string.photo_frame, this::frameSettings);
+        if ("shape".equals(layer.optString("type"))) {
+            boolean line = "line".equals(layer.optString("shape"));
+            add(row, R.string.stroke_width, () -> slider(R.string.stroke_width, "shapeStroke",
+                    line ? 1 : 0, 64, line ? 4 : 0, 1));
+            if (!line) add(row, R.string.shape_stroke_color, () ->
+                    pickColor(layer.optInt("shapeStrokeColor", android.graphics.Color.BLACK),
+                            color -> change(item -> Scene.put(item, "shapeStrokeColor", color))));
+        }
         if ("shape".equals(layer.optString("type")) || "stroke".equals(layer.optString("type"))) {
             add(row, R.string.color, () -> pickColor(layer.optInt("color", 0xff64e6ca),
                     color -> change(item -> Scene.put(item, "color", color))));
