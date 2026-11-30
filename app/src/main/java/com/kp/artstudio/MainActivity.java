@@ -908,7 +908,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         closePanel();
         int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
                 R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
-                R.string.text_outline, R.string.text_shadow, R.string.text_background};
+                R.string.text_outline, R.string.text_shadow, R.string.text_background, R.string.text_gradient};
         new AlertDialog.Builder(this).setTitle(R.string.typography).setItems(labels(entries), (dialog, item) -> {
             switch (item) {
                 case 0:
@@ -962,6 +962,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                         change(layer -> layer.remove("textBackground"));
                     } else {
                         pickColor(0xff121a26, value -> change(layer -> Scene.put(layer, "textBackground", value)));
+                    }
+                    break;
+                case 12:
+                    if (scene.layer(selected).has("textGradient")) {
+                        change(layer -> layer.remove("textGradient"));
+                    } else {
+                        pickColor(0xff64e6ca, value -> change(layer -> Scene.put(layer, "textGradient", value)));
                     }
                     break;
                 default:

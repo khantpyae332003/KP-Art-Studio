@@ -27,6 +27,37 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void textGradientChangesFillAndLeavesTransparentCanvas() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Gradient", 180, 100);
+        JSONObject text = Scene.layer("text", "Text", 10, 10, 150, 80);
+        Scene.put(text, "text", "KP");
+        Scene.put(text, "fontSize", 52);
+        Scene.put(text, "color", Color.RED);
+        Scene.put(text, "textGradient", Color.BLUE);
+        Scene.put(text, "textShadow", 0);
+        scene.layers().put(text);
+        store.save(folder, scene);
+        Bitmap gradient = SceneRenderer.render(folder, store.load(folder), false);
+        try {
+            assertEquals(Color.TRANSPARENT, gradient.getPixel(0, 0));
+            int low = 255, high = 0;
+            for (int y = 10; y < 90; y++) {
+                for (int x = 10; x < 160; x++) {
+                    int pixel = gradient.getPixel(x, y);
+                    if (Color.alpha(pixel) != 255) continue;
+                    low = Math.min(low, Color.blue(pixel));
+                    high = Math.max(high, Color.blue(pixel));
+                }
+            }
+            assertTrue(high - low > 60);
+        } finally {
+            gradient.recycle();
+        }
+    }
+
     @Test public void histogramCountsVisiblePixelsByLuminance() {
         Bitmap sample = Bitmap.createBitmap(new int[]{Color.BLACK, Color.WHITE, Color.WHITE,
                 Color.GREEN, Color.TRANSPARENT}, 5, 1, Bitmap.Config.ARGB_8888);

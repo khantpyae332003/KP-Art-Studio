@@ -251,4 +251,5 @@
     <string name="histogram">ฮิสโตแกรมความสว่างของผ้าใบ</string>
     <string name="histogram_empty">ไม่มีพิกเซลที่มองเห็นให้วัด</string>
     <string name="histogram_summary">ใกล้สีดำ %1$d%% · ใกล้สีขาว %2$d%%</string>
+    <string name="text_gradient">เปิดหรือปิดการไล่สีข้อความ</string>
 </resources>

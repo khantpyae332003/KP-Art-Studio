@@ -229,6 +229,13 @@ final class SceneRenderer {
             paint.setColor(fill);
         }
         if (shadow > 0) paint.setShadowLayer(shadow, shadow / 3, shadow * 2 / 3, Color.BLACK);
+        if (layer.has("textGradient")) {
+            int start = layer.optInt("color", Color.WHITE) | 0xff000000;
+            int end = layer.optInt("textGradient") | 0xff000000;
+            paint.setShader(new LinearGradient(0, 0, 0, Math.max(1, layout.getHeight()),
+                    start, end, Shader.TileMode.CLAMP));
+            paint.setAlpha(alpha);
+        }
         layout.draw(canvas);
     }
 
