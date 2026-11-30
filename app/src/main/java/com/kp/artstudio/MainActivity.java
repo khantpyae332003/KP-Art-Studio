@@ -1383,35 +1383,79 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void drawMode() {
         if (!ready()) return;
-        if (drawing) {
-            closePanel();
-            return;
-        }
+        if (drawing) { closePanel(); return; }
         closePanel();
         drawing = true;
         canvas.setDrawing(true);
         canvas.setBrush(brush, brushColor, brushSize);
-        LinearLayout row = rail(panel);
-        add(row, R.string.done_drawing, this::closePanel);
-        add(row, R.string.brush_type, () -> new AlertDialog.Builder(this).setTitle(R.string.brush_type)
-                .setItems(labels(R.string.pen, R.string.marker, R.string.g2_pencil, R.string.g2_ink,
-                        R.string.g2_airbrush, R.string.g2_neon_brush), (dialog, index) -> {
-                    brush = new String[]{"pen", "marker", "pencil", "ink", "airbrush", "neon"}[index];
-                    canvas.setBrush(brush, brushColor, brushSize);
-                }).show());
-        add(row, R.string.stroke_width, () -> {
-            SeekBar width = new SeekBar(this);
-            width.setContentDescription(getText(R.string.stroke_width));
-            width.setMax(127);
-            width.setProgress(brushSize - 1);
-            new AlertDialog.Builder(this).setTitle(R.string.stroke_width).setView(width)
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.apply, (dialog, index) -> {
-                        brushSize = width.getProgress() + 1;
-                        canvas.setBrush(brush, brushColor, brushSize);
-                    }).show();
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView caption = new TextView(this);
+        caption.setText(R.string.draw);
+        caption.setTextColor(0xfff4f0ff);
+        caption.setTextSize(16);
+        caption.setPadding(dp(12), 0, 0, 0);
+        heading.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
+        add(heading, R.string.done_drawing, this::closePanel);
+        panel.addView(heading);
+        LinearLayout brushes = rail(panel);
+        String[] ids = {"pen", "marker", "pencil", "ink", "airbrush", "neon"};
+        int[] names = {R.string.pen, R.string.marker, R.string.g2_pencil,
+                R.string.g2_ink, R.string.g2_airbrush, R.string.g2_neon_brush};
+        Button[] buttons = new Button[ids.length];
+        for (int i = 0; i < ids.length; i++) {
+            final int index = i;
+            Button button = add(brushes, names[i], () -> {
+                brush = ids[index];
+                canvas.setBrush(brush, brushColor, brushSize);
+                for (int j = 0; j < buttons.length; j++) buttons[j].setSelected(j == index);
+            });
+            button.setSelected(ids[i].equals(brush));
+            button.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("pen", dp(22)), null, null);
+            buttons[i] = button;
+        }
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView sizeLabel = new TextView(this);
+        sizeLabel.setTextColor(0xfff4f0ff);
+        sizeLabel.setText(getString(R.string.parameter, getString(R.string.stroke_width), brushSize));
+        controls.addView(sizeLabel);
+        SeekBar width = new SeekBar(this);
+        width.setContentDescription(getText(R.string.stroke_width));
+        width.setMax(127);
+        width.setProgress(brushSize - 1);
+        width.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
+        controls.addView(width, new LinearLayout.LayoutParams(0, -2, 1));
+        width.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                brushSize = value + 1;
+                sizeLabel.setText(getString(R.string.parameter, getString(R.string.stroke_width), brushSize));
+                canvas.setBrush(brush, brushColor, brushSize);
+            }
         });
-        add(row, R.string.color, () -> pickColor(brushColor, color -> {
+        panel.addView(controls);
+        LinearLayout colors = rail(panel);
+        int[] palette = {0xffffffff, 0xff000000, 0xffef4444, 0xfff59e0b, 0xff22c55e,
+                0xff22d3ee, 0xff3b82f6, 0xffa855f7, 0xffec4899};
+        for (int value : palette) {
+            View swatch = new View(this);
+            android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+            circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            circle.setColor(value);
+            circle.setStroke(dp(1), 0xff8a8799);
+            swatch.setBackground(circle);
+            swatch.setContentDescription(String.format(java.util.Locale.ROOT, "#%06X", value & 0xffffff));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            colors.addView(swatch, lp);
+            swatch.setOnClickListener(view -> {
+                brushColor = value;
+                canvas.setBrush(brush, brushColor, brushSize);
+            });
+        }
+        add(colors, R.string.color, () -> pickColor(brushColor, color -> {
             brushColor = color;
             canvas.setBrush(brush, brushColor, brushSize);
         }));
