@@ -27,6 +27,26 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void projectThumbnailUsesEditedSceneAndPreservesAspectRatio() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "thumb-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Thumbnail", 400, 200);
+        JSONObject layer = Scene.layer("image", "Photo", 0, 0, 400, 200);
+        Scene.put(layer, "asset", asset(store, folder, Color.RED).getName());
+        Scene.put(layer, "filter", "invert");
+        scene.layers().put(layer);
+        store.save(folder, scene);
+        Bitmap thumbnail = MainActivity.projectThumbnail(folder, store.load(folder));
+        try {
+            assertEquals(192, thumbnail.getWidth());
+            assertEquals(96, thumbnail.getHeight());
+            assertEquals(Color.CYAN, thumbnail.getPixel(96, 48));
+        } finally {
+            thumbnail.recycle();
+        }
+    }
+
     @Test public void filterThumbnailUsesActualRendererAndPreservesSource() {
         Bitmap source = Bitmap.createBitmap(32, 16, Bitmap.Config.ARGB_8888);
         source.eraseColor(Color.RED);
