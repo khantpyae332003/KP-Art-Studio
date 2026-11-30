@@ -148,6 +148,8 @@ final class ProjectBundle {
                     number(layer, "fontSize", 32, 1, 8192);
                     number(layer, "fontStyle", 0, 0, 3);
                     number(layer, "lineSpacing", 1, .75, 2);
+                    number(layer, "textOutline", 0, 0, 32);
+                    number(layer, "textShadow", 3, 0, 32);
                     if (layer.optString("fontFamily").length() > 32) throw new IOException("Invalid font family");
                     break;
                 case "shape":

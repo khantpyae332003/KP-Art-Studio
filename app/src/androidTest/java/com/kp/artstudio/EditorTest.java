@@ -27,6 +27,32 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void textEffectsSurviveReopenAndRenderSeparately() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Text effects", 180, 100);
+        JSONObject text = Scene.layer("text", "Text", 10, 10, 150, 80);
+        Scene.put(text, "text", "KP");
+        Scene.put(text, "fontSize", 42);
+        Scene.put(text, "textBackground", Color.BLUE);
+        Scene.put(text, "textShadow", 0);
+        scene.layers().put(text);
+        Bitmap plain = SceneRenderer.render(folder, scene, false);
+        assertEquals(Color.BLUE, plain.getPixel(15, 15));
+        assertEquals(Color.TRANSPARENT, plain.getPixel(5, 5));
+        Scene.put(text, "textOutline", 6);
+        store.save(folder, scene);
+        Bitmap outlined = SceneRenderer.render(folder, store.load(folder), false);
+        assertFalse(plain.sameAs(outlined));
+        Scene.put(text, "textShadow", 12);
+        Bitmap shadowed = SceneRenderer.render(folder, scene, false);
+        assertFalse(outlined.sameAs(shadowed));
+        plain.recycle();
+        outlined.recycle();
+        shadowed.recycle();
+    }
+
     @Test public void vignetteDarkensCornersAndHueChangesColorWithoutChangingAlpha() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

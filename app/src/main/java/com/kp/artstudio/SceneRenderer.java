@@ -194,7 +194,8 @@ final class SceneRenderer {
         paint.setTypeface(Typeface.create(layer.optString("fontFamily", "sans-serif"), style));
         paint.setUnderlineText(layer.optBoolean("underline"));
         paint.setStrikeThruText(layer.optBoolean("strike"));
-        paint.setShadowLayer(3, 1, 2, Color.BLACK);
+        float shadow = Scene.value(layer, "textShadow", 3);
+        float outline = Scene.value(layer, "textOutline", 0);
         Layout.Alignment alignment;
         switch (layer.optString("alignment", "center")) {
             case "start": alignment = Layout.Alignment.ALIGN_NORMAL; break;
@@ -210,6 +211,24 @@ final class SceneRenderer {
                 .build();
         canvas.translate(bounds.left, bounds.top);
         canvas.clipRect(0, 0, bounds.width(), bounds.height());
+        if (layer.has("textBackground")) {
+            Paint background = new Paint();
+            background.setColor(layer.optInt("textBackground"));
+            background.setAlpha(alpha);
+            canvas.drawRect(0, 0, bounds.width(), layout.getHeight(), background);
+        }
+        if (outline > 0) {
+            int fill = paint.getColor();
+            paint.setColor(Color.BLACK);
+            paint.setAlpha(alpha);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStrokeWidth(outline);
+            layout.draw(canvas);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(fill);
+        }
+        if (shadow > 0) paint.setShadowLayer(shadow, shadow / 3, shadow * 2 / 3, Color.BLACK);
         layout.draw(canvas);
     }
 

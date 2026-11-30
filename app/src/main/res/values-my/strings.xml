@@ -245,4 +245,7 @@
     <string name="video_join_failed">ဗီဒီယိုများ ဆက်၍မရပါ။ Codec၊ အသံနှင့် အရွယ်အစား တူကြောင်း စစ်ပါ။</string>
     <string name="hue_adjust">အရောင်မျိုး</string>
     <string name="vignette">ပုံအနား မှောင်ရန်</string>
+    <string name="text_outline">စာသားအနားမျဉ်း အထူ</string>
+    <string name="text_shadow">စာသားအရိပ် အရွယ်</string>
+    <string name="text_background">စာသားနောက်ခံ ထည့်ရန် သို့မဟုတ် ဖယ်ရန်</string>
 </resources>

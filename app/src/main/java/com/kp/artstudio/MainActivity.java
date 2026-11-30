@@ -907,7 +907,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         if (!active("text")) return;
         closePanel();
         int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
-                R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike};
+                R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
+                R.string.text_outline, R.string.text_shadow, R.string.text_background};
         new AlertDialog.Builder(this).setTitle(R.string.typography).setItems(labels(entries), (dialog, item) -> {
             switch (item) {
                 case 0:
@@ -949,6 +950,19 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     break;
                 case 8:
                     change(layer -> Scene.put(layer, "strike", !layer.optBoolean("strike")));
+                    break;
+                case 9:
+                    slider(R.string.text_outline, "textOutline", 0, 32, 0, 1);
+                    break;
+                case 10:
+                    slider(R.string.text_shadow, "textShadow", 0, 32, 3, 1);
+                    break;
+                case 11:
+                    if (scene.layer(selected).has("textBackground")) {
+                        change(layer -> layer.remove("textBackground"));
+                    } else {
+                        pickColor(0xff121a26, value -> change(layer -> Scene.put(layer, "textBackground", value)));
+                    }
                     break;
                 default:
                     break;

@@ -245,4 +245,7 @@
     <string name="video_join_failed">ต่อคลิปไม่ได้ ตรวจสอบโคเดก เสียง และขนาดให้ตรงกัน</string>
     <string name="hue_adjust">เฉดสี</string>
     <string name="vignette">ขอบภาพมืด</string>
+    <string name="text_outline">ความหนาเส้นขอบข้อความ</string>
+    <string name="text_shadow">ขนาดเงาข้อความ</string>
+    <string name="text_background">เปิดหรือปิดพื้นหลังข้อความ</string>
 </resources>
