@@ -1563,10 +1563,18 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade"};
         int[][] ranges = {{-100, 100, 0, 1}, {0, 200, 100, 100}, {0, 200, 100, 100},
                 {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}};
-        new AlertDialog.Builder(this).setTitle(R.string.adjust).setItems(labels(names), (dialog, index) -> {
-            int[] range = ranges[index];
-            slider(names[index], keys[index], range[0], range[1], range[2], range[3]);
-        }).show();
+        closePanel();
+        panelHeading(R.string.adjust);
+        LinearLayout row = rail(panel);
+        for (int i = 0; i < names.length; i++) {
+            final int index = i;
+            Button item = add(row, names[i], () -> {
+                if (!active("image")) { closePanel(); return; }
+                int[] range = ranges[index];
+                slider(names[index], keys[index], range[0], range[1], range[2], range[3]);
+            });
+            item.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("sliders", dp(22)), null, null);
+        }
     }
 
     private void slider(int label, String key, int min, int max, int neutral, int divisor) {
@@ -1574,7 +1582,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         Scene preview = scene.copy();
         int layerIndex = selected;
         TextView caption = new TextView(this);
+        caption.setTextColor(0xfff4f0ff);
+        caption.setTextSize(16);
+        caption.setPadding(dp(12), dp(10), dp(12), dp(4));
         SeekBar slider = new SeekBar(this);
+        slider.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
+        slider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffd5c6ff));
         slider.setContentDescription(getText(label));
         slider.setMax(max - min);
         slider.setProgress(Math.max(0, Math.min(max - min,
@@ -1601,23 +1614,84 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         });
     }
 
+    private void panelHeading(int titleId) {
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView caption = new TextView(this);
+        caption.setText(titleId);
+        caption.setTextColor(0xfff4f0ff);
+        caption.setTextSize(16);
+        caption.setTypeface(null, android.graphics.Typeface.BOLD);
+        caption.setPadding(dp(12), dp(4), 0, dp(4));
+        header.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
+        add(header, R.string.done, this::closePanel);
+        panel.addView(header, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    // A bounded thumbnail of the selected photo, using the same filter renderer as export.
+    static Bitmap presetPreview(Bitmap source, String preset) {
+        final int side = 96;
+        Bitmap output = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        float scale = Math.min(side / (float) source.getWidth(), side / (float) source.getHeight());
+        int w = Math.max(1, Math.round(source.getWidth() * scale));
+        int h = Math.max(1, Math.round(source.getHeight() * scale));
+        Bitmap small = Bitmap.createScaledBitmap(source, w, h, true);
+        try {
+            Scene sample = Scene.create("", side, side);
+            JSONObject layer = Scene.layer("image", "", (side - w) / 2f, (side - h) / 2f, w, h);
+            Scene.put(layer, "asset", "preview");
+            Scene.put(layer, "filter", preset);
+            sample.layers().put(layer);
+            SceneRenderer.draw(new android.graphics.Canvas(output), sample,
+                    java.util.Collections.singletonMap("preview", small));
+            return output;
+        } finally {
+            if (small != source) small.recycle();
+        }
+    }
+
     private void filters() {
         if (!active("image")) return;
         closePanel();
+        panelHeading(R.string.filters);
         String[] presets = {"", "mono", "vivid", "warm", "invert", "cool", "film", "sepia"};
-        new AlertDialog.Builder(this).setTitle(R.string.filters)
-                .setItems(labels(R.string.normal, R.string.mono, R.string.vivid, R.string.warm, R.string.invert,
-                        R.string.cool, R.string.film, R.string.sepia, R.string.filter_intensity),
-                        (dialog, index) -> {
-                            if (index == presets.length) {
-                                slider(R.string.filter_intensity, "filterIntensity", 0, 100, 100, 100);
-                            } else {
-                                change(layer -> {
-                                    Scene.put(layer, "filter", presets[index]);
-                                    layer.remove("filterIntensity");
-                                });
-                            }
-                        }).show();
+        int[] names = {R.string.normal, R.string.mono, R.string.vivid, R.string.warm,
+                R.string.invert, R.string.cool, R.string.film, R.string.sepia};
+        JSONObject photo = scene.layer(selected);
+        String photoId = photo.optString("id");
+        Bitmap source = previews.get(photo.optString("asset"));
+        LinearLayout row = rail(panel);
+        Button[] cards = new Button[presets.length];
+        for (int i = 0; i < presets.length; i++) {
+            final int index = i;
+            Button card = add(row, names[i], () -> {
+                if (!active("image") || !photoId.equals(scene.layer(selected).optString("id"))) {
+                    closePanel();
+                    return;
+                }
+                change(layer -> {
+                    Scene.put(layer, "filter", presets[index]);
+                    layer.remove("filterIntensity");
+                });
+                for (int j = 0; j < cards.length; j++) cards[j].setSelected(j == index);
+            });
+            cards[i] = card;
+            card.setSelected(presets[i].equals(photo.optString("filter")));
+            card.setMinWidth(dp(84));
+            card.setPadding(dp(6), dp(6), dp(6), dp(6));
+            if (source != null && !source.isRecycled()) {
+                android.graphics.drawable.BitmapDrawable thumb = new android.graphics.drawable.BitmapDrawable(
+                        getResources(), presetPreview(source, presets[i]));
+                thumb.setBounds(0, 0, dp(66), dp(66));
+                card.setCompoundDrawables(null, thumb, null, null);
+            }
+        }
+        Button intensity = add(panel, R.string.filter_intensity, () -> {
+            if (active("image") && photoId.equals(scene.layer(selected).optString("id"))) {
+                slider(R.string.filter_intensity, "filterIntensity", 0, 100, 100, 100);
+            } else closePanel();
+        });
+        intensity.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void crop() {
@@ -1869,15 +1943,59 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         LinearLayout options = new LinearLayout(this);
         options.setOrientation(LinearLayout.VERTICAL);
         options.setPadding(dp(20), dp(8), dp(20), dp(8));
-        android.widget.Spinner format = new android.widget.Spinner(this);
-        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_dropdown_item, labels(R.string.png, R.string.jpeg, R.string.webp));
-        format.setAdapter(adapter);
+        android.widget.RadioGroup format = new android.widget.RadioGroup(this);
+        format.setOrientation(LinearLayout.HORIZONTAL);
+        int[] formats = {R.string.png, R.string.jpeg, R.string.webp};
+        for (int i = 0; i < formats.length; i++) {
+            android.widget.RadioButton option = new android.widget.RadioButton(this);
+            option.setId(View.generateViewId());
+            option.setText(formats[i]);
+            option.setTag(i);
+            option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
+            format.addView(option, new android.widget.RadioGroup.LayoutParams(0, -2, 1));
+            if (i == 0) format.check(option.getId());
+        }
         options.addView(format);
         EditText width = exportNumber(options, R.string.output_width, scene.width());
         EditText height = exportNumber(options, R.string.output_height, scene.height());
-        EditText quality = exportNumber(options, R.string.output_quality, 95);
-        AlertDialog.Builder exportDialog = new AlertDialog.Builder(this).setTitle(R.string.export).setView(options)
+        LinearLayout sizes = new LinearLayout(this);
+        options.addView(sizes);
+        for (int percent : new int[]{50, 75, 100}) {
+            Button size = add(sizes, R.string.reset, () -> {
+                width.setText(Integer.toString(Math.max(1, Math.round(scene.width() * percent / 100f))));
+                height.setText(Integer.toString(Math.max(1, Math.round(scene.height() * percent / 100f))));
+            });
+            size.setText(java.text.NumberFormat.getPercentInstance().format(percent / 100.0));
+            equalWidth(size);
+        }
+        TextView qualityLabel = new TextView(this);
+        qualityLabel.setTextColor(0xfff4f0ff);
+        options.addView(qualityLabel);
+        SeekBar quality = new SeekBar(this);
+        quality.setContentDescription(getText(R.string.output_quality));
+        quality.setMax(99);
+        quality.setProgress(94);
+        quality.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
+        quality.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffd5c6ff));
+        options.addView(quality);
+        Runnable qualityState = () -> {
+            View choice = format.findViewById(format.getCheckedRadioButtonId());
+            boolean lossy = choice != null && ((Integer) choice.getTag()) != 0;
+            quality.setEnabled(lossy);
+            qualityLabel.setText(lossy
+                    ? getString(R.string.parameter, getString(R.string.output_quality), quality.getProgress() + 1)
+                    : getString(R.string.png));
+        };
+        quality.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) { qualityState.run(); }
+        });
+        format.setOnCheckedChangeListener((group, id) -> qualityState.run());
+        qualityState.run();
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(options);
+        AlertDialog.Builder exportDialog = new AlertDialog.Builder(this).setTitle(R.string.export).setView(scroll)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.export, null);
         if (exportedUri != null) {
             exportDialog.setNeutralButton(R.string.share_export, (dialog, index) -> {
@@ -1892,11 +2010,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             try {
                 int w = Integer.parseInt(width.getText().toString());
                 int h = Integer.parseInt(height.getText().toString());
-                int q = Integer.parseInt(quality.getText().toString());
+                int q = quality.getProgress() + 1;
                 if (w < 1 || h < 1 || w > ProjectStore.MAX_EDGE || h > ProjectStore.MAX_EDGE || q < 1 || q > 100) {
                     throw new NumberFormatException();
                 }
-                int index = format.getSelectedItemPosition();
+                int index = (Integer) format.findViewById(format.getCheckedRadioButtonId()).getTag();
                 outputWidth = w;
                 outputHeight = h;
                 outputQuality = q;
