@@ -53,8 +53,12 @@ final class VideoJoin {
                     }
                     reader.selectTrack(video);
                     if (audio >= 0) reader.selectTrack(audio);
+                    // AAC priming can have a legitimate negative timestamp on MP4 inputs.
+                    while (audio >= 0 && reader.getSampleTrackIndex() == audio && reader.getSampleTime() < 0) {
+                        reader.advance();
+                    }
+                    if (reader.getSampleTrackIndex() < 0) throw new IOException("Empty clip");
                     long first = reader.getSampleTime(), last = 0;
-                    if (first < 0) throw new IOException("Empty clip");
                     boolean videoWritten = false;
                     while (reader.getSampleTrackIndex() >= 0) {
                         if (cancelled.getAsBoolean()) throw new IOException("Canceled");
