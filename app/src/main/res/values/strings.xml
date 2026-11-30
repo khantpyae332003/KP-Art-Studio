@@ -250,4 +250,7 @@
     <string name="text_outline">Outline width</string>
     <string name="text_shadow">Shadow size</string>
     <string name="text_background">Toggle text background</string>
+    <string name="histogram">Canvas luminance histogram</string>
+    <string name="histogram_empty">No visible pixels to measure</string>
+    <string name="histogram_summary">Near black %1$d%% · Near white %2$d%%</string>
 </resources>

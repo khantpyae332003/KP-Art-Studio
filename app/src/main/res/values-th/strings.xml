@@ -248,4 +248,7 @@
     <string name="text_outline">ความหนาเส้นขอบข้อความ</string>
     <string name="text_shadow">ขนาดเงาข้อความ</string>
     <string name="text_background">เปิดหรือปิดพื้นหลังข้อความ</string>
+    <string name="histogram">ฮิสโตแกรมความสว่างของผ้าใบ</string>
+    <string name="histogram_empty">ไม่มีพิกเซลที่มองเห็นให้วัด</string>
+    <string name="histogram_summary">ใกล้สีดำ %1$d%% · ใกล้สีขาว %2$d%%</string>
 </resources>

@@ -248,4 +248,7 @@
     <string name="text_outline">စာသားအနားမျဉ်း အထူ</string>
     <string name="text_shadow">စာသားအရိပ် အရွယ်</string>
     <string name="text_background">စာသားနောက်ခံ ထည့်ရန် သို့မဟုတ် ဖယ်ရန်</string>
+    <string name="histogram">ကင်းဗတ်အလင်းဖြန့်ဝေမှု</string>
+    <string name="histogram_empty">တိုင်းတာရန် မြင်ရသော pixel မရှိပါ</string>
+    <string name="histogram_summary">အနက်နီး %1$d%% · အဖြူနီး %2$d%%</string>
 </resources>

@@ -27,6 +27,20 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void histogramCountsVisiblePixelsByLuminance() {
+        Bitmap sample = Bitmap.createBitmap(new int[]{Color.BLACK, Color.WHITE, Color.WHITE,
+                Color.GREEN, Color.TRANSPARENT}, 5, 1, Bitmap.Config.ARGB_8888);
+        try {
+            int[] bins = ImageHistogram.luminance(sample);
+            assertEquals(1, bins[0]);
+            assertEquals(2, bins[63]);
+            assertEquals(1, bins[45]);
+            assertEquals(4, java.util.Arrays.stream(bins).sum());
+        } finally {
+            sample.recycle();
+        }
+    }
+
     @Test public void textEffectsSurviveReopenAndRenderSeparately() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

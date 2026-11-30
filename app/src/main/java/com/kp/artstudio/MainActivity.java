@@ -1378,14 +1378,65 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void adjust() {
         if (!active("image")) return;
         int[] names = {R.string.brightness, R.string.contrast, R.string.saturation, R.string.exposure,
-                R.string.temperature, R.string.tint, R.string.fade, R.string.hue_adjust, R.string.vignette};
+                R.string.temperature, R.string.tint, R.string.fade, R.string.hue_adjust, R.string.vignette, R.string.histogram};
         String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade", "hue", "vignette"};
         int[][] ranges = {{-100, 100, 0, 1}, {0, 200, 100, 100}, {0, 200, 100, 100},
                 {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}, {-180, 180, 0, 1}, {0, 100, 0, 100}};
         new AlertDialog.Builder(this).setTitle(R.string.adjust).setItems(labels(names), (dialog, index) -> {
+            if (index == keys.length) {
+                showHistogram();
+                return;
+            }
             int[] range = ranges[index];
             slider(names[index], keys[index], range[0], range[1], range[2], range[3]);
         }).show();
+    }
+
+    private void showHistogram() {
+        Scene snapshot = scene.copy();
+        File source = project;
+        float scale = Math.min(1, 384f / Math.max(snapshot.width(), snapshot.height()));
+        int width = Math.max(1, Math.round(snapshot.width() * scale));
+        int height = Math.max(1, Math.round(snapshot.height() * scale));
+        runJob(() -> {
+            Bitmap result = SceneRenderer.render(source, snapshot, false, width, height);
+            try {
+                return ImageHistogram.luminance(result);
+            } finally {
+                result.recycle();
+            }
+        }, bins -> {
+            int total = 0, peak = 1;
+            for (int count : bins) {
+                total += count;
+                peak = Math.max(peak, count);
+            }
+            if (total == 0) {
+                toast(R.string.histogram_empty);
+                return;
+            }
+            int max = peak;
+            View graph = new View(this) {
+                private final android.graphics.Paint ink = new android.graphics.Paint();
+                @Override protected void onDraw(android.graphics.Canvas canvas) {
+                    canvas.drawColor(0xff121a26);
+                    ink.setColor(0xff64e6ca);
+                    float bar = getWidth() / (float) bins.length;
+                    for (int i = 0; i < bins.length; i++) {
+                        float height = (getHeight() - dp(12)) * bins[i] / (float) max;
+                        canvas.drawRect(i * bar, getHeight() - height, (i + 1) * bar, getHeight(), ink);
+                    }
+                }
+            };
+            int shadow = bins[0] + bins[1];
+            int highlights = bins[bins.length - 1] + bins[bins.length - 2];
+            graph.setContentDescription(getString(R.string.histogram_summary,
+                    Math.round(100f * shadow / total), Math.round(100f * highlights / total)));
+            LinearLayout content = new LinearLayout(this);
+            content.addView(graph, new LinearLayout.LayoutParams(-1, dp(150)));
+            new AlertDialog.Builder(this).setTitle(R.string.histogram).setView(content)
+                    .setPositiveButton(R.string.done, null).show();
+        });
     }
 
     private void slider(int label, String key, int min, int max, int neutral, int divisor) {
