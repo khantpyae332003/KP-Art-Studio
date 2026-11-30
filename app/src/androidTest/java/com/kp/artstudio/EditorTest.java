@@ -27,6 +27,50 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void projectThumbnailUsesEditedSceneAndPreservesAspectRatio() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "thumb-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Thumbnail", 400, 200);
+        JSONObject layer = Scene.layer("image", "Photo", 0, 0, 400, 200);
+        Scene.put(layer, "asset", asset(store, folder, Color.RED).getName());
+        Scene.put(layer, "filter", "invert");
+        scene.layers().put(layer);
+        store.save(folder, scene);
+        Bitmap thumbnail = MainActivity.projectThumbnail(folder, store.load(folder));
+        try {
+            assertEquals(192, thumbnail.getWidth());
+            assertEquals(96, thumbnail.getHeight());
+            assertEquals(Color.CYAN, thumbnail.getPixel(96, 48));
+        } finally {
+            thumbnail.recycle();
+        }
+    }
+
+    @Test public void filterThumbnailUsesActualRendererAndPreservesSource() {
+        Bitmap source = Bitmap.createBitmap(32, 16, Bitmap.Config.ARGB_8888);
+        source.eraseColor(Color.RED);
+        Bitmap normal = MainActivity.presetPreview(source, "");
+        Bitmap inverted = MainActivity.presetPreview(source, "invert");
+        Bitmap mono = MainActivity.presetPreview(source, "mono");
+        try {
+            assertEquals(96, normal.getWidth());
+            assertEquals(96, normal.getHeight());
+            assertEquals(Color.RED, normal.getPixel(48, 48));
+            assertEquals(Color.CYAN, inverted.getPixel(48, 48));
+            int grey = mono.getPixel(48, 48);
+            assertEquals(Color.red(grey), Color.green(grey));
+            assertEquals(Color.green(grey), Color.blue(grey));
+            assertEquals(Color.TRANSPARENT, normal.getPixel(0, 0));
+            assertEquals(Color.RED, source.getPixel(10, 10));
+        } finally {
+            normal.recycle();
+            inverted.recycle();
+            mono.recycle();
+            source.recycle();
+        }
+    }
+
     @Test public void perspectiveAndSkewRenderSavedPhotoAsDifferentQuads() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
@@ -607,7 +651,27 @@ public class EditorTest {
                 Button blank = findButton(activity.getWindow().getDecorView(),
                         context.getString(R.string.blank));
                 assertNotNull(blank);
+                assertTrue("Blank canvas must be on the visible home page", blank.isShown());
+                Button export = findButton(activity.getWindow().getDecorView(), context.getString(R.string.export));
+                assertNotNull(export);
+                assertFalse("Export must not appear before a project exists", export.isShown());
                 assertTrue(blank.performClick());
+            });
+            awaitDimensions(instrumentation, activity);
+            instrumentation.runOnMainSync(() -> {
+                View root = activity.getWindow().getDecorView();
+                Button export = findButton(root, context.getString(R.string.export));
+                assertTrue("Export must appear inside the editor", export.isShown());
+                assertFalse(findButton(root, context.getString(R.string.blank)).isShown());
+                activity.onBackPressed();
+                assertTrue("Back returns to home without deleting project",
+                        findButton(root, context.getString(R.string.blank)).isShown());
+                assertFalse(export.isShown());
+                Button resume = findButton(root, context.getString(R.string.canvas));
+                assertNotNull(resume);
+                assertTrue(resume.isShown());
+                assertTrue(resume.performClick());
+                assertTrue(export.isShown());
             });
             awaitDimensions(instrumentation, activity);
         } finally {
@@ -707,6 +771,18 @@ public class EditorTest {
                 click(instrumentation, activity, R.string.undo);
                 awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 29, 21));
                 click(instrumentation, activity, R.string.redo);
+                awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
+                click(instrumentation, activity, R.string.photo_tools);
+                click(instrumentation, activity, R.string.filters);
+                instrumentation.runOnMainSync(() -> {
+                    Button invert = findButton(activity.getWindow().getDecorView(), activity.getString(R.string.invert));
+                    assertNotNull(invert);
+                    assertTrue(invert.isShown());
+                    assertNotNull("Thumbnail must be present", invert.getCompoundDrawables()[1]);
+                    assertTrue(invert.performClick());
+                    assertTrue(invert.isSelected());
+                });
+                click(instrumentation, activity, R.string.undo);
                 awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
                 instrumentation.runOnMainSync(() -> activity.onActivityResult(12, Activity.RESULT_OK,
                         new Intent().setData(output)));
