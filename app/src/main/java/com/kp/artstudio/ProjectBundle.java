@@ -134,6 +134,11 @@ final class ProjectBundle {
                     number(layer, "tint", 0, -60, 60);
                     number(layer, "fade", 0, 0, .75);
                     number(layer, "filterIntensity", 1, 0, 1);
+                    for (com.kp.artstudio.creative.color.ColorAdjustmentSpec spec :
+                            com.kp.artstudio.creative.color.ColorAdjustmentSpec.all().values()) {
+                        if (!spec.legacy) number(layer, spec.key, spec.neutralValue(),
+                                spec.min / (double) spec.divisor, spec.max / (double) spec.divisor);
+                    }
                     number(layer, "frameZoom", 1, 1, 3);
                     number(layer, "frameX", 0, -1, 1);
                     number(layer, "frameY", 0, -1, 1);
@@ -146,6 +151,8 @@ final class ProjectBundle {
                     number(layer, "fontSize", 32, 1, 8192);
                     number(layer, "fontStyle", 0, 0, 3);
                     number(layer, "lineSpacing", 1, .75, 2);
+                    number(layer, "letterSpacing", 0, -.1, .5);
+                    number(layer, "textStrokeWidth", 0, 0, 48);
                     if (layer.optString("fontFamily").length() > 32) throw new IOException("Invalid font family");
                     break;
                 case "shape":

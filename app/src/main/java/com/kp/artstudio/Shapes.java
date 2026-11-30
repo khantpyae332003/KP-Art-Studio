@@ -1,10 +1,11 @@
 package com.kp.artstudio;
 
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+
+import com.kp.artstudio.creative.assets.ShapeAndStickerCatalog;
 
 import org.json.JSONObject;
 
@@ -13,15 +14,26 @@ final class Shapes {
 
     static boolean supports(String type) {
         for (String candidate : TYPES) if (candidate.equals(type)) return true;
-        return false;
+        return ShapeAndStickerCatalog.supports(type);
     }
 
     static void draw(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        String shape = layer.optString("shape");
+        for (String legacy : TYPES) {
+            if (legacy.equals(shape) && !layer.has("shapeStrokeWidth") && !layer.optBoolean("outlineOnly")) {
+                drawLegacy(canvas, bounds, layer, alpha, shape);
+                return;
+            }
+        }
+        ShapeAndStickerCatalog.draw(canvas, bounds, layer, alpha);
+    }
+
+    private static void drawLegacy(Canvas canvas, RectF bounds, JSONObject layer, int alpha, String shape) {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(layer.optInt("color", 0xff64e6ca));
         paint.setAlpha(alpha);
         Path path = new Path();
-        switch (layer.optString("shape")) {
+        switch (shape) {
             case "rectangle":
                 path.addRect(bounds, Path.Direction.CW);
                 break;

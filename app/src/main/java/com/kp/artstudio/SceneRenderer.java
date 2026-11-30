@@ -164,6 +164,10 @@ final class SceneRenderer {
     }
 
     private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        if (layer.has("letterSpacing") || layer.has("textStrokeWidth") || layer.has("textBgColor")) {
+            com.kp.artstudio.creative.text.TypographyEngine.draw(canvas, bounds, layer, alpha, null);
+            return;
+        }
         String text = layer.optString("text");
         TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(layer.optInt("color", Color.WHITE));
@@ -193,6 +197,11 @@ final class SceneRenderer {
     }
 
     private static void drawStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        String brush = layer.optString("brush", "pen");
+        if (!"pen".equals(brush) && !"marker".equals(brush)) {
+            com.kp.artstudio.creative.brush.BrushEngine.draw(canvas, bounds, layer, alpha);
+            return;
+        }
         org.json.JSONArray points = layer.optJSONArray("points");
         if (points == null || points.length() < 2) return;
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

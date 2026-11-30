@@ -658,9 +658,17 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void templates() {
         if (busy) return;
         int[] names = {R.string.template_post, R.string.template_story};
-        new AlertDialog.Builder(this).setTitle(R.string.templates).setItems(labels(names), (dialog, index) -> {
-            Scene next = StudioLayout.template(getString(names[index]), getString(R.string.template_heading),
-                    getString(R.string.template_caption), index == 1);
+        java.util.List<com.kp.artstudio.creative.templates.TemplateCatalog.TemplateSpec> catalog =
+                com.kp.artstudio.creative.templates.TemplateCatalog.all();
+        String[] choices = new String[names.length + catalog.size()];
+        for (int i = 0; i < names.length; i++) choices[i] = getString(names[i]);
+        for (int i = 0; i < catalog.size(); i++) choices[i + names.length] = catalog.get(i).title;
+        new AlertDialog.Builder(this).setTitle(R.string.templates).setItems(choices, (dialog, index) -> {
+            Scene next = index < names.length
+                    ? StudioLayout.template(getString(names[index]), getString(R.string.template_heading),
+                            getString(R.string.template_caption), index == 1)
+                    : new Scene(com.kp.artstudio.creative.templates.TemplateCatalog.buildSceneJson(
+                            catalog.get(index - names.length)));
             runJob(() -> {
                 File stage = store.stage();
                 try {
@@ -1186,7 +1194,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         if (!active("text")) return;
         closePanel();
         int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
-                R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike};
+                R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
+                R.string.g2_letter_spacing, R.string.g2_text_outline, R.string.g2_text_outline_color,
+                R.string.g2_text_bg, R.string.g2_text_bg_clear};
         new AlertDialog.Builder(this).setTitle(R.string.typography).setItems(labels(entries), (dialog, item) -> {
             switch (item) {
                 case 0:
@@ -1229,6 +1239,23 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 case 8:
                     change(layer -> Scene.put(layer, "strike", !layer.optBoolean("strike")));
                     break;
+                case 9:
+                    slider(R.string.g2_letter_spacing, "letterSpacing", -10, 50, 0, 100);
+                    break;
+                case 10:
+                    slider(R.string.g2_text_outline, "textStrokeWidth", 0, 48, 0, 1);
+                    break;
+                case 11:
+                    pickColor(scene.layer(selected).optInt("textStrokeColor", 0xff000000),
+                            color -> change(layer -> Scene.put(layer, "textStrokeColor", color)));
+                    break;
+                case 12:
+                    pickColor(scene.layer(selected).optInt("textBgColor", 0xff222222),
+                            color -> change(layer -> Scene.put(layer, "textBgColor", color)));
+                    break;
+                case 13:
+                    change(layer -> layer.remove("textBgColor"));
+                    break;
                 default:
                     break;
             }
@@ -1253,8 +1280,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         LinearLayout row = rail(panel);
         add(row, R.string.done_drawing, this::closePanel);
         add(row, R.string.brush_type, () -> new AlertDialog.Builder(this).setTitle(R.string.brush_type)
-                .setItems(labels(R.string.pen, R.string.marker), (dialog, index) -> {
-                    brush = index == 0 ? "pen" : "marker";
+                .setItems(labels(R.string.pen, R.string.marker, R.string.g2_pencil, R.string.g2_ink,
+                        R.string.g2_airbrush, R.string.g2_neon_brush), (dialog, index) -> {
+                    brush = new String[]{"pen", "marker", "pencil", "ink", "airbrush", "neon"}[index];
                     canvas.setBrush(brush, brushColor, brushSize);
                 }).show());
         add(row, R.string.stroke_width, () -> {
@@ -1276,13 +1304,38 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void shapes() {
-        addVector(R.string.shapes, new String[]{"rectangle", "rounded", "ellipse", "triangle"},
-                R.string.rectangle, R.string.rounded_rectangle, R.string.ellipse, R.string.triangle);
+        creativeVectors(true);
     }
 
     private void stickers() {
-        addVector(R.string.stickers, new String[]{"star", "arrow", "heart"},
-                R.string.star, R.string.arrow, R.string.heart);
+        creativeVectors(false);
+    }
+
+    private void creativeVectors(boolean basic) {
+        if (!ready()) return;
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
+            toast(R.string.layer_limit);
+            return;
+        }
+        closePanel();
+        java.util.ArrayList<com.kp.artstudio.creative.assets.ShapeAndStickerCatalog.AssetSpec> assets =
+                new java.util.ArrayList<>();
+        for (com.kp.artstudio.creative.assets.ShapeAndStickerCatalog.AssetSpec asset :
+                com.kp.artstudio.creative.assets.ShapeAndStickerCatalog.all()) {
+            if ("basic".equals(asset.category) == basic) assets.add(asset);
+        }
+        String[] choices = new String[assets.size()];
+        for (int i = 0; i < choices.length; i++) choices[i] = assets.get(i).label;
+        new AlertDialog.Builder(this).setTitle(basic ? R.string.shapes : R.string.stickers)
+                .setItems(choices, (dialog, index) -> {
+                    Scene next = scene.copy();
+                    float size = Math.min(next.width(), next.height()) * .4f;
+                    JSONObject layer = Scene.layer("shape", choices[index], (next.width() - size) / 2,
+                            (next.height() - size) / 2, size, size);
+                    Scene.put(layer, "shape", assets.get(index).id);
+                    next.layers().put(layer);
+                    commit(next, next.layers().length() - 1);
+                }).show();
     }
 
     private void addVector(int title, String[] kinds, int... entries) {
@@ -1643,10 +1696,21 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void adjust() {
         if (!active("image")) return;
         int[] names = {R.string.brightness, R.string.contrast, R.string.saturation, R.string.exposure,
-                R.string.temperature, R.string.tint, R.string.fade};
-        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade"};
-        int[][] ranges = {{-100, 100, 0, 1}, {0, 200, 100, 100}, {0, 200, 100, 100},
-                {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}};
+                R.string.temperature, R.string.tint, R.string.fade,
+                R.string.g2_vibrance, R.string.g2_highlights, R.string.g2_shadows,
+                R.string.g2_whites, R.string.g2_blacks, R.string.g2_gamma, R.string.g2_hue,
+                R.string.g2_clarity, R.string.g2_sharpness, R.string.g2_dehaze,
+                R.string.g2_vignette, R.string.g2_grain, R.string.g2_split_tone,
+                R.string.g2_split_tone_hue};
+        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade",
+                "vibrance", "highlights", "shadows", "whites", "blacks", "gamma", "hue",
+                "clarity", "sharpness", "dehaze", "vignette", "grain", "splitToneAmount", "splitToneHue"};
+        int[][] ranges = new int[keys.length][];
+        for (int i = 0; i < keys.length; i++) {
+            com.kp.artstudio.creative.color.ColorAdjustmentSpec spec =
+                    com.kp.artstudio.creative.color.ColorAdjustmentSpec.find(keys[i]);
+            ranges[i] = new int[]{spec.min, spec.max, spec.neutral, spec.divisor};
+        }
         closePanel();
         panelHeading(R.string.adjust);
         LinearLayout row = rail(panel);

@@ -150,13 +150,9 @@ final class EditorCanvas extends View {
                 JSONObject layer = preview.layer(i);
                 if ("image".equals(layer.optString("type"))) {
                     layer.remove("filter");
-                    layer.remove("brightness");
-                    layer.remove("contrast");
-                    layer.remove("saturation");
-                    layer.remove("exposure");
-                    layer.remove("temperature");
-                    layer.remove("tint");
-                    layer.remove("fade");
+                    com.kp.artstudio.creative.color.ColorAdjustmentSpec.resetAll(layer);
+                    layer.remove("filterIntensity");
+                    layer.remove("customFilterJson");
                     layer.remove("personMask");
                     original.layers().put(layer);
                 }
