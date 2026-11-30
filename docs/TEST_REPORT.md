@@ -63,3 +63,20 @@ Each row is a single run on a solid-color fixture. Cold launch distributions, in
 3. Add text using Myanmar and Thai characters, rotate a photo layer, undo and redo. Close and reopen the editor. Expect the last saved scene and editable layers.
 4. Erase a spot with Cutout, restore part of it and export PNG. Reopen the export and check the expected crop, text, color and transparent area.
 5. Check gesture navigation, system bars, keyboard, landscape and large text. Record observed results and Android build in issue #1.
+
+## Alpha 03 build evidence
+
+Application source 7235e12d97651293d1db09ee9fde0ef2b2038859, version 0.3.0, version code 3. GitHub Actions built universal and ARM64 packages. The debug APK was independently downloaded and checked for signature, ZIP integrity, SHA-256, package ID, SDK bounds, manifest permissions and 16 KiB ZIP/ELF alignment.
+
+The ARM64 package is 18,635,941 bytes, SHA-256 88261830c9f45489d9024ec003a8b56c816e1bfeeb539090efc0f664f29e95bb. Package com.kp.artstudio, minimum API 26, target/compile API 35. The APK requests no permissions and contains neither model weights nor instrumentation assets.
+
+- [APK artifacts and CI](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651)
+- [ARM64 APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15317065626)
+- [Universal APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15317010912)
+- Unit 4/4, Lint 0 errors and 5 warnings. [Reports](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15316582779)
+
+A differently signed Android 15 x86_64 emulator build exercises the same application source. Physical Android testing and a compatible upgrade from the prior CI-signed Alpha 02 are pending. The two supplied debug packages have different certificates. Do not clear the older app's data to test an update.
+
+The 2026-11-29.2 inventory keeps 364 overall rows, including incomplete workflows. Advanced video, restoration, full template assets, project migrations and device performance remain open. [Feature matrix](FEATURE_PARITY_MATRIX.md)
+
+Android 15 instrumentation passed 24/24 with zero skips. [Emulator logs and screenshots](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15316173766)

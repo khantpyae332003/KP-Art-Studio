@@ -1,7 +1,8 @@
-# Alpha 02 limits
+# Alpha 03 checkpoint limits
 
-- Projects use an edge limit of 4096 px and support up to 32 layers. Source files are bounded at 64 MiB and 120 MP each. Large exports can exceed the Android app heap.
-- Preview uses proxies. Multiply requires Android 10+. The Android 8.0–8.1 fallback uses BitmapFactory and does not apply EXIF orientation.
-- Undo and redo are session-local. Backups contain the currently referenced sources and may include their embedded metadata. Discarded source assets are retained locally.
-- Crop uses fixed centered ratios. Cutouts offer fixed-width erase and restore brushes. Drawing initially supports a white pen with one stroke per layer. Collage, asset packs, AI and video remain pending.
-- UI follows the Android system language. Human translation review, TalkBack, high text scaling and physical-device checks remain pending.
+- The 4096 px canvas limit, 32 layers and per-file input budgets still apply. Stress tests for large exports are synthetic.
+- Editing uses the system language and Android fonts. Font import, advanced text effects, a full accessibility audit and native-speaker reviews remain pending.
+- Layers support the listed photo blend modes on Android 10+. Masks include brushes, lasso, color key and optional person segmentation. Full layer-tree grouping, selection feathering and broad photo restoration remain pending.
+- Built-in designer content is limited to two templates and a small editable sticker library. Batch conversion and PDF tools use local document providers and bounded inputs.
+- Video supports single-clip preview, keyframe trimming to MP4 and PNG frame extraction. Multi-clip timeline, overlays, transitions and audio mixing remain pending.
+- Physical vivo V27 behavior and production signing remain unverified. Debug certificates can differ between builds. Preserve project backups before attempting an upgrade. If Android rejects an upgrade, leave the older app installed to retain its data.

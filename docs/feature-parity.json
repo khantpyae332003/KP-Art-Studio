@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-29.1",
+  "version": "2026-11-29.2",
   "reference_audit": "Public entry pages retrieved 2026-11-29. Workflow details and plan-level entitlements remain incomplete. Mobile, web and AI entry pages are source families; specification rows describe product requirements, not confirmed Picsart mobile availability.",
   "reference_sources": {
     "mobile": "https://picsart.com/apps/picsart-photo-studio/",
@@ -184,14 +184,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, ProjectCatalog.java",
       "prerequisites": "editor foundation",
       "test_ids": [
         "QA-07"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Title/recency sorting and search; 1–4096 px fields. Device interaction pending."
     },
     {
       "id": "PM-04",
@@ -204,14 +204,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, ProjectCatalog.java",
       "prerequisites": "editor foundation",
       "test_ids": [
         "QA-07"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Title/recency sorting and search; 1–4096 px fields. Device interaction pending."
     },
     {
       "id": "PM-05",
@@ -344,14 +344,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, ProjectCatalog.java",
       "prerequisites": "editor foundation",
       "test_ids": [
         "QA-07"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Title/recency sorting and search; 1–4096 px fields. Device interaction pending."
     },
     {
       "id": "CAN-01",
@@ -564,14 +564,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "EditorCanvas.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Rotated-corner anchor and snap math exercised on Android 15. Physical zoom gestures pending."
     },
     {
       "id": "GEO-02",
@@ -584,14 +584,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IN_PROGRESS",
+      "path": "EditorCanvas.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Single-layer edge and center alignment; multi-layer distribution pending."
     },
     {
       "id": "GEO-03",
@@ -604,14 +604,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "EditorCanvas.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Rotated-corner anchor and snap math exercised on Android 15. Physical zoom gestures pending."
     },
     {
       "id": "GEO-04",
@@ -624,14 +624,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IN_PROGRESS",
+      "path": "EditorCanvas.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Rule-of-thirds guides; ruler pending."
     },
     {
       "id": "GEO-05",
@@ -644,14 +644,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Crop-handle gesture test covers selection and cancel; complete UI-to-export coverage pending."
     },
     {
       "id": "GEO-06",
@@ -664,14 +664,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Crop-handle gesture test covers selection and cancel; complete UI-to-export coverage pending."
     },
     {
       "id": "GEO-07",
@@ -684,14 +684,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Crop-handle gesture test covers selection and cancel; complete UI-to-export coverage pending."
     },
     {
       "id": "GEO-08",
@@ -704,14 +704,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Centered circle crop; transparent corners checked in Android 15 pixel output."
     },
     {
       "id": "GEO-09",
@@ -724,14 +724,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Custom pixel sizes through the shared renderer; Android document picker and percent UI pending."
     },
     {
       "id": "GEO-10",
@@ -744,14 +744,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Crop-handle gesture test covers selection and cancel; complete UI-to-export coverage pending."
     },
     {
       "id": "GEO-11",
@@ -764,14 +764,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "PhotoWarp.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Saved photo perspective and horizontal skew validated with exported color and transparent corner pixels."
     },
     {
       "id": "GEO-12",
@@ -784,14 +784,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "PhotoWarp.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-03"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Saved photo perspective and horizontal skew validated with exported color and transparent corner pixels."
     },
     {
       "id": "LAY-01",
@@ -1064,14 +1064,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "Shapes.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Editable vector ellipse renderer checked."
     },
     {
       "id": "LC-02",
@@ -1084,14 +1084,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "Shapes.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Editable local vectors and solid background layer; device UI and broader asset collection pending."
     },
     {
       "id": "LC-03",
@@ -1104,14 +1104,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "Shapes.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Editable local vectors and solid background layer; device UI and broader asset collection pending."
     },
     {
       "id": "LC-04",
@@ -1224,14 +1224,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, Scene.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Flatten to one PNG layer with session undo, and share last image export. Device UI pending."
     },
     {
       "id": "LC-10",
@@ -1264,14 +1264,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-12",
@@ -1284,14 +1284,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-13",
@@ -1304,14 +1304,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-14",
@@ -1324,14 +1324,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Difference pixel checked on Android 15. Available for photo layers on Android 10+."
     },
     {
       "id": "LC-15",
@@ -1344,14 +1344,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-16",
@@ -1364,14 +1364,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-17",
@@ -1384,14 +1384,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-18",
@@ -1404,14 +1404,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-19",
@@ -1424,14 +1424,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-20",
@@ -1444,14 +1444,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-21",
@@ -1484,14 +1484,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-23",
@@ -1504,14 +1504,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-24",
@@ -1524,14 +1524,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "LC-25",
@@ -1544,14 +1544,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "LayerBlend.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-04"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Photo layers on Android 10+. Individual compositing acceptance tests pending."
     },
     {
       "id": "HIS-01",
@@ -2004,14 +2004,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Exposure gain and unchanged original pixels checked."
     },
     {
       "id": "ADV-02",
@@ -2044,14 +2044,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Physical-device validation pending."
     },
     {
       "id": "ADV-04",
@@ -2064,14 +2064,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Physical-device validation pending."
     },
     {
       "id": "ADV-05",
@@ -2264,14 +2264,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Physical-device validation pending."
     },
     {
       "id": "ADV-15",
@@ -2544,14 +2544,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Half-intensity invert checked against pixel values."
     },
     {
       "id": "FX-03",
@@ -2684,14 +2684,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Physical-device validation pending."
     },
     {
       "id": "FX-10",
@@ -2724,14 +2724,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Physical-device validation pending."
     },
     {
       "id": "FX-12",
@@ -3444,14 +3444,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-02",
@@ -3484,14 +3484,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-04",
@@ -3504,14 +3504,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-05",
@@ -3524,14 +3524,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-06",
@@ -3544,14 +3544,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-07",
@@ -3564,14 +3564,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-08",
@@ -3584,14 +3584,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-09",
@@ -3604,14 +3604,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Android system typefaces. Individual tool acceptance and shaping review pending."
     },
     {
       "id": "TYPE-10",
@@ -3644,14 +3644,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-08"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Mixed-language text saved, reopened and rendered in chosen color."
     },
     {
       "id": "TYPE-12",
@@ -3864,14 +3864,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, EditorCanvas.java, SceneRenderer.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Editable marker opacity and vector ellipse checked with transparent pixels."
     },
     {
       "id": "DRAW-03",
@@ -4104,14 +4104,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Numeric hex color, two brush modes, and limited vector presets."
     },
     {
       "id": "DRAW-15",
@@ -4224,14 +4224,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Numeric hex color, two brush modes, and limited vector presets."
     },
     {
       "id": "DRAW-21",
@@ -4364,14 +4364,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Numeric hex color, two brush modes, and limited vector presets."
     },
     {
       "id": "DRAW-28",
@@ -4384,14 +4384,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Numeric hex color, two brush modes, and limited vector presets."
     },
     {
       "id": "DRAW-29",
@@ -4404,14 +4404,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Numeric hex color, two brush modes, and limited vector presets."
     },
     {
       "id": "DRAW-30",
@@ -4424,14 +4424,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, EditorCanvas.java, SceneRenderer.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Editable marker opacity and vector ellipse checked with transparent pixels."
     },
     {
       "id": "DRAW-31",
@@ -4464,14 +4464,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Numeric hex color, two brush modes, and limited vector presets."
     },
     {
       "id": "DRAW-33",
@@ -4484,14 +4484,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, EditorCanvas.java, Shapes.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-09"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Numeric hex color, two brush modes, and limited vector presets."
     },
     {
       "id": "DRAW-34",
@@ -4584,14 +4584,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "PhotoMask.java, EditorCanvas.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-10"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Erase and keep lasso interior verified in saved PNG pixels."
     },
     {
       "id": "MASK-04",
@@ -4744,14 +4744,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "ColorKey.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-10"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Exact key, partial transition and unrelated pixels checked. Existing mask composition is nondestructive."
     },
     {
       "id": "MASK-12",
@@ -4764,14 +4764,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "Shapes.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-10"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Editable local vectors and solid background layer; device UI and broader asset collection pending."
     },
     {
       "id": "MASK-13",
@@ -4864,14 +4864,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, StudioLayout.java, Shapes.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "2–9 local images, two starter templates and three built-in sticker objects. Physical picker UX pending."
     },
     {
       "id": "STU-02",
@@ -4924,14 +4924,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, StudioLayout.java, Shapes.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "2–9 local images, two starter templates and three built-in sticker objects. Physical picker UX pending."
     },
     {
       "id": "STU-05",
@@ -4984,14 +4984,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Independent corner rounding; inspect edge pixels on device."
     },
     {
       "id": "STU-08",
@@ -5024,14 +5024,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Independent cell crop zoom and offsets checked against source rectangles."
     },
     {
       "id": "STU-10",
@@ -5044,14 +5044,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "StudioLayout.java, MainActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Starter story template text is editable and survives save/reopen. Larger library remains pending."
     },
     {
       "id": "STU-11",
@@ -5064,14 +5064,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, StudioLayout.java, Shapes.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "2–9 local images, two starter templates and three built-in sticker objects. Physical picker UX pending."
     },
     {
       "id": "STU-12",
@@ -5084,14 +5084,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "StudioLayout.java, MainActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Starter story template text is editable and survives save/reopen. Larger library remains pending."
     },
     {
       "id": "STU-13",
@@ -5344,14 +5344,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, StudioLayout.java, Shapes.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-11"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "2–9 local images, two starter templates and three built-in sticker objects. Physical picker UX pending."
     },
     {
       "id": "STU-26",
@@ -5504,14 +5504,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Converted PNG to JPEG, verified new dimensions and confirmed source bytes were unchanged."
     },
     {
       "id": "BAT-02",
@@ -5524,14 +5524,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Local folder outputs with per-item results and cooperative cancel between stages; system folder picker acceptance pending."
     },
     {
       "id": "BAT-03",
@@ -5544,14 +5544,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Converted PNG to JPEG, verified new dimensions and confirmed source bytes were unchanged."
     },
     {
       "id": "BAT-04",
@@ -5584,14 +5584,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "PdfTools.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Two-image PDF written, second page reopened as PNG, and invalid page rejected."
     },
     {
       "id": "BAT-06",
@@ -5604,14 +5604,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "PdfTools.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Two-image PDF written, second page reopened as PNG, and invalid page rejected."
     },
     {
       "id": "BAT-07",
@@ -5624,14 +5624,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Local folder outputs with per-item results and cooperative cancel between stages; system folder picker acceptance pending."
     },
     {
       "id": "BAT-08",
@@ -5644,14 +5644,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Local folder outputs with per-item results and cooperative cancel between stages; system folder picker acceptance pending."
     },
     {
       "id": "BAT-09",
@@ -5664,14 +5664,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Local folder outputs with per-item results and cooperative cancel between stages; system folder picker acceptance pending."
     },
     {
       "id": "BAT-10",
@@ -5704,14 +5704,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Local folder outputs with per-item results and cooperative cancel between stages; system folder picker acceptance pending."
     },
     {
       "id": "BAT-12",
@@ -5724,14 +5724,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Local folder outputs with per-item results and cooperative cancel between stages; system folder picker acceptance pending."
     },
     {
       "id": "OUT-01",
@@ -5864,14 +5864,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-16"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Custom pixel sizes through the shared renderer; Android document picker and percent UI pending."
     },
     {
       "id": "EX-04",
@@ -5884,14 +5884,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, SceneRenderer.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-16"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Physical-device validation pending."
     },
     {
       "id": "EX-05",
@@ -5904,14 +5904,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "MainActivity.java, Scene.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-16"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Flatten to one PNG layer with session undo, and share last image export. Device UI pending."
     },
     {
       "id": "EX-06",
@@ -6324,14 +6324,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "optional model",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "PersonSegmentation.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "license-compatible model and runtime",
       "test_ids": [
         "QA-14"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Optional PPHumanSeg CPU inference and a persisted alpha mask tested on an Android 15 emulator with a licensed portrait fixture."
     },
     {
       "id": "AI-02",
@@ -6644,14 +6644,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "optional model",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "PersonSegmentation.java, MainActivity.java",
       "prerequisites": "license-compatible model and runtime",
       "test_ids": [
         "QA-14"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Local explicit import/removal with SHA-256 and length verification. Bad file rejection tested; managed downloading remains pending."
     },
     {
       "id": "AI-18",
@@ -6664,14 +6664,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "optional model",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "PersonSegmentation.java, MainActivity.java, SceneRenderer.java",
       "prerequisites": "license-compatible model and runtime",
       "test_ids": [
         "QA-14"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "Optional PPHumanSeg CPU inference and a persisted alpha mask tested on an Android 15 emulator with a licensed portrait fixture."
     },
     {
       "id": "AI-19",
@@ -6704,14 +6704,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "VideoActivity.java, VideoTrim.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "One local clip with seek controls; device playback and system picker interaction pending."
     },
     {
       "id": "VID-02",
@@ -6724,14 +6724,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IN_PROGRESS",
+      "path": "VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Single clip and two trim controls; multi-clip timeline pending."
     },
     {
       "id": "VID-03",
@@ -6744,14 +6744,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "VideoActivity.java, VideoTrim.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "One local clip with seek controls; device playback and system picker interaction pending."
     },
     {
       "id": "VID-04",
@@ -6764,14 +6764,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "VideoTrim.java, VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "One H.264/AAC fixture trimmed at a sync frame, decoded and checked for duration, dimensions and audio presence. HEVC and hardware playback pending."
     },
     {
       "id": "VID-05",
@@ -7144,14 +7144,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "VideoTrim.java, VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "A source frame was extracted as PNG and reopened at the expected dimensions."
     },
     {
       "id": "VID-24",
@@ -7164,14 +7164,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "VideoTrim.java, VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46276761158",
+      "limitations": "One H.264/AAC fixture trimmed at a sync frame, decoded and checked for duration, dimensions and audio presence. HEVC and hardware playback pending."
     },
     {
       "id": "VID-25",
@@ -7184,14 +7184,14 @@
       "reference_date": "2026-11-29",
       "scope": "overall",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "VideoTrim.java, VideoActivity.java",
       "prerequisites": "Android codec and timeline",
       "test_ids": [
         "QA-15"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Cooperative cancellation while writing or remuxing. Document provider cleanup is best effort."
     },
     {
       "id": "VID-26",

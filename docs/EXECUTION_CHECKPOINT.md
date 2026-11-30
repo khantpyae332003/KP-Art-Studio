@@ -15,3 +15,11 @@
     git status --short
     ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
     ./gradlew --no-daemon :app:connectedDebugAndroidTest
+
+## Alpha 03 checkpoint
+
+Verified APK source is 7235e12d97651293d1db09ee9fde0ef2b2038859. The feature inventory now covers the editor, design, optional person cutout, quick tools and single-clip video workflows. This is an ongoing development branch.
+
+- [Passing build and test run](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651)
+- [ARM64 APK ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46277091651/artifacts/15317065626)
+- Next work includes explicit video rotation and multi-clip assembly, edit recovery after process death and advanced photo restoration.
