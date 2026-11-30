@@ -27,6 +27,28 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void creativeGalleryPreviewsRenderActualEditableContent() {
+        Bitmap vector = MainActivity.vectorCardPreview("heart");
+        Bitmap design = MainActivity.sceneCardPreview(StudioLayout.template("Demo", "Title", "Caption", true));
+        try {
+            assertEquals(160, vector.getWidth());
+            assertEquals(160, vector.getHeight());
+            assertEquals(Color.TRANSPARENT, vector.getPixel(0, 0));
+            int colored = 0;
+            for (int y = 20; y < 140; y++) {
+                for (int x = 20; x < 140; x++) {
+                    if (Color.alpha(vector.getPixel(x, y)) > 0) colored++;
+                }
+            }
+            assertTrue(colored > 100);
+            assertEquals(Color.TRANSPARENT, design.getPixel(0, 0));
+            assertEquals(255, Color.alpha(design.getPixel(80, 80)));
+        } finally {
+            vector.recycle();
+            design.recycle();
+        }
+    }
+
     @Test public void projectThumbnailUsesEditedSceneAndPreservesAspectRatio() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "thumb-" + System.nanoTime()));
