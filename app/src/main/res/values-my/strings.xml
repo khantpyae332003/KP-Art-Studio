@@ -279,4 +279,7 @@
     <string name="g2_ink">မင်</string>
     <string name="g2_airbrush">လေမှုတ်စုတ်တံ</string>
     <string name="g2_neon_brush">နီယွန်အလင်း</string>
+    <string name="video_order_title">ဗီဒီယိုအစီအစဉ် — ရွှေ့ရန်နှိပ်ပါ</string>
+    <string name="video_move_clip">ဗီဒီယိုကို ရွှေ့မည့်နေရာ</string>
+    <string name="video_join_progress">ပေါင်းပြီးသော ဗီဒီယို: %1$d/%2$d</string>
 </resources>

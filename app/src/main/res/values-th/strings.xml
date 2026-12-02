@@ -279,4 +279,7 @@
     <string name="g2_ink">หมึก</string>
     <string name="g2_airbrush">แอร์บรัช</string>
     <string name="g2_neon_brush">นีออนเรืองแสง</string>
+    <string name="video_order_title">ลำดับคลิป — แตะเพื่อย้าย</string>
+    <string name="video_move_clip">ย้ายคลิปไปยังตำแหน่ง</string>
+    <string name="video_join_progress">รวมคลิปแล้ว: %1$d/%2$d</string>
 </resources>

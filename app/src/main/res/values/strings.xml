@@ -281,4 +281,7 @@
     <string name="g2_ink">Ink</string>
     <string name="g2_airbrush">Airbrush</string>
     <string name="g2_neon_brush">Neon glow</string>
+    <string name="video_order_title">Clip order — tap to move</string>
+    <string name="video_move_clip">Move clip to position</string>
+    <string name="video_join_progress">Joined clips: %1$d/%2$d</string>
 </resources>

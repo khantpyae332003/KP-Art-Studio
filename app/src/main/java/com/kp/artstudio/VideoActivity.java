@@ -252,9 +252,40 @@ public final class VideoActivity extends Activity {
             status.setText(R.string.video_join_hint);
             return;
         }
-        Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
-                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "KP-Joined.mp4");
-        startActivityForResult(picker, SAVE_JOIN);
+        showJoinOrder();
+    }
+
+    private void showJoinOrder() {
+        String[] labels = new String[joinClips.size()];
+        for (int i = 0; i < labels.length; i++) {
+            Uri uri = joinClips.get(i);
+            String name = uri.getLastPathSegment();
+            try (android.database.Cursor cursor = getContentResolver().query(uri,
+                    new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (cursor != null && cursor.moveToFirst()) name = cursor.getString(0);
+            } catch (RuntimeException ignored) { }
+            labels[i] = (i + 1) + ". " + (name == null ? uri.toString() : name);
+        }
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.video_order_title)
+                .setItems(labels, (dialog, index) -> showMoveClip(index))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.video_export, (dialog, index) -> {
+                    video.pause();
+                    Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
+                            .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "KP-Joined.mp4");
+                    startActivityForResult(picker, SAVE_JOIN);
+                }).show();
+    }
+
+    private void showMoveClip(int index) {
+        String[] positions = new String[joinClips.size()];
+        for (int i = 0; i < positions.length; i++) positions[i] = Integer.toString(i + 1);
+        new android.app.AlertDialog.Builder(this).setTitle(R.string.video_move_clip)
+                .setSingleChoiceItems(positions, index, (dialog, destination) -> {
+                    ClipOrder.move(joinClips, index, destination);
+                    dialog.dismiss();
+                    showJoinOrder();
+                }).setNegativeButton(R.string.cancel, (dialog, which) -> showJoinOrder()).show();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -299,7 +330,11 @@ public final class VideoActivity extends Activity {
             long actualStart = 0;
             try {
                 temporary = File.createTempFile("video-export-", frame ? ".png" : ".mp4", getCacheDir());
-                if (joining) VideoJoin.write(this, clips, temporary, keepAudio, () -> cancelExport);
+                if (joining) VideoJoin.write(this, clips, temporary, keepAudio, () -> cancelExport,
+                        completed -> runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed() && busy && !cancelExport)
+                                status.setText(getString(R.string.video_join_progress, completed, clips.size()));
+                        }));
                 else if (frame) VideoTrim.thumbnail(this, input, temporary, frameAt);
                 else actualStart = VideoTrim.write(this, input, temporary, from, to, keepAudio, extraRotation, () -> cancelExport);
                 if (cancelExport) throw new IOException("Export canceled");
