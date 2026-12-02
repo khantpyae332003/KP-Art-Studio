@@ -21,7 +21,7 @@ final class PersonSegmentation {
     private static final int EDGE = 192;
     private static final String OUTPUT = "save_infer_model/scale_0.tmp_1";
 
-    static void install(File target, InputStream input) throws Exception {
+    static synchronized void install(File target, InputStream input) throws Exception {
         if (input == null) throw new IOException("Missing model");
         File stage = File.createTempFile("model-", ".onnx", target.getParentFile());
         try {
@@ -48,7 +48,8 @@ final class PersonSegmentation {
         }
     }
 
-    static Bitmap mask(File model, Bitmap bitmap) throws OrtException, IOException {
+    static synchronized Bitmap mask(File model, Bitmap bitmap) throws OrtException, IOException {
+        ModelIntegrity.verify(model, MODEL_SIZE, SHA256);
         int area = EDGE * EDGE;
         int[] pixels = new int[area];
         Bitmap input = Bitmap.createScaledBitmap(bitmap, EDGE, EDGE, true);
@@ -66,16 +67,23 @@ final class PersonSegmentation {
         OrtEnvironment environment = OrtEnvironment.getEnvironment();
         try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
             options.setIntraOpNumThreads(2);
-            try (OrtSession session = environment.createSession(model.getPath(), options);
-                 OnnxTensor tensor = OnnxTensor.createTensor(environment, FloatBuffer.wrap(data),
+            try (OrtSession session = environment.createSession(model.getPath(), options)) {
+                if (session.getInputNames().size() != 1 || !session.getOutputNames().contains(OUTPUT))
+                    throw new IOException("Incompatible model signature");
+                try (OnnxTensor tensor = OnnxTensor.createTensor(environment, FloatBuffer.wrap(data),
                          new long[]{1, 3, EDGE, EDGE});
                  OrtSession.Result result = session.run(Collections.singletonMap(
                          session.getInputNames().iterator().next(), tensor), Collections.singleton(OUTPUT))) {
                 Object raw = result.get(0).getValue();
                 if (!(raw instanceof float[][][][])) throw new IOException("Unexpected model output");
                 float[][][][] scores = (float[][][][]) raw;
-                if (scores.length != 1 || scores[0].length != 2 || scores[0][0].length != EDGE
-                        || scores[0][0][0].length != EDGE) throw new IOException("Unexpected mask shape");
+                if (scores.length != 1 || scores[0] == null || scores[0].length != 2)
+                    throw new IOException("Unexpected mask shape");
+                for (float[][] channel : scores[0]) {
+                    if (channel == null || channel.length != EDGE) throw new IOException("Unexpected mask height");
+                    for (float[] row : channel)
+                        if (row == null || row.length != EDGE) throw new IOException("Unexpected mask width");
+                }
                 for (int y = 0; y < EDGE; y++) {
                     for (int x = 0; x < EDGE; x++) {
                         float background = scores[0][0][y][x], foreground = scores[0][1][y][x];
@@ -86,6 +94,7 @@ final class PersonSegmentation {
                     }
                 }
                 return Bitmap.createBitmap(pixels, EDGE, EDGE, Bitmap.Config.ARGB_8888);
+                }
             }
         }
     }
