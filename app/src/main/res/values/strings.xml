@@ -301,4 +301,8 @@
     <string name="offline_denoise">Median denoise (local algorithm)</string>
     <string name="offline_upscale">Upscale up to 2× (bilinear)</string>
     <string name="offline_limit">Offline processing: choose a maximum edge of 2048 or less.</string>
+    <string name="timeline_playhead">Playback position</string>
+    <string name="timeline_play_all">Play timeline</string>
+    <string name="timeline_duplicate">Duplicate clip</string>
+    <string name="timeline_saved_invalid">Saved timeline is unreadable; original data retained. Editing is disabled.</string>
 </resources>

@@ -299,4 +299,8 @@
     <string name="offline_denoise">ပုံအနှောင့်အယှက် လျှော့ရန် (Median)</string>
     <string name="offline_upscale">၂ ဆအထိ ပုံချဲ့ရန် (Bilinear)</string>
     <string name="offline_limit">Offline processing အတွက် အနားအရှည် 2048 သို့မဟုတ် ထိုထက်နည်းရန် ရွေးပါ။</string>
+    <string name="timeline_playhead">ဗီဒီယိုဖွင့်သည့်နေရာ</string>
+    <string name="timeline_play_all">Timeline ဖွင့်ရန်</string>
+    <string name="timeline_duplicate">ဗီဒီယိုပွားရန်</string>
+    <string name="timeline_saved_invalid">သိမ်းထားသော Timeline ဖတ်မရပါ။ မူရင်းဒေတာကို မဖျက်ထားပါ။ ပြင်ဆင်ခြင်း ပိတ်ထားသည်။</string>
 </resources>

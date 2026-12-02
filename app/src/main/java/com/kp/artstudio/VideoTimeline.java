@@ -44,6 +44,19 @@ final class VideoTimeline {
     }
     void move(int from, int to) { ClipOrder.move(clips, from, to); }
     void remove(int i) { clips.remove(i); }
+    void duplicate(int i) {
+        Clip c = get(i);
+        if (size() >= MAX_CLIPS) throw new IllegalStateException("Timeline full");
+        clips.add(i + 1, c);
+    }
+    int next(int i) {
+        if (i < 0 || i >= size()) throw new IndexOutOfBoundsException("Invalid clip index");
+        return i + 1 < size() ? i + 1 : -1;
+    }
+    static int clampPlayhead(int start, int end, int value) {
+        if (start < 0 || end <= start) throw new IllegalArgumentException("Invalid interval");
+        return Math.max(start, Math.min(end - 1, value));
+    }
     String encode() throws IOException {
         ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(buffer)) {

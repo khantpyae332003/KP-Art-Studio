@@ -24,12 +24,13 @@ public final class VideoActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable stopAtEnd = this::checkPlayback;
     private VideoView video;
-    private SeekBar start, end;
+    private SeekBar start, end, playhead;
     private TextView range, status;
     private Button play, export, thumbnail, cancel;
     private long thumbnailPosition;
     private final java.util.ArrayList<Uri> joinClips = new java.util.ArrayList<>();
-    private Button join, timelineButton;
+    private Button join, timelineButton, sequenceButton;
+    private boolean sequencePlaying, timelineReadOnly;
     private VideoTimeline timeline = new VideoTimeline();
     private int selectedClip = -1;
     private Uri source;
@@ -71,6 +72,19 @@ public final class VideoActivity extends Activity {
         root.addView(range);
         start = slider(root, R.string.video_start, true);
         end = slider(root, R.string.video_end, false);
+        playhead = new SeekBar(this);
+        playhead.setContentDescription(getText(R.string.timeline_playhead));
+        root.addView(playhead);
+        playhead.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar bar) { stopSequence(); video.pause(); }
+            @Override public void onStopTrackingTouch(SeekBar bar) { refresh(); }
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                if (!fromUser || !ready || busy) return;
+                int position = VideoTimeline.clampPlayhead(currentStart, currentEnd, value);
+                if (position != value) bar.setProgress(position);
+                video.seekTo(position);
+            }
+        });
         LinearLayout outputActions = new LinearLayout(this);
         root.addView(outputActions);
         join = button(outputActions, R.string.video_join, this::pickJoin);
@@ -82,6 +96,7 @@ public final class VideoActivity extends Activity {
         LinearLayout timelineActions = new LinearLayout(this);
         root.addView(timelineActions);
         timelineButton = button(timelineActions, R.string.timeline_title, this::showTimeline);
+        sequenceButton = button(timelineActions, R.string.timeline_play_all, this::playSequence);
         muteExport = new android.widget.CheckBox(this);
         muteExport.setText(R.string.video_mute_export);
         muteExport.setChecked(state != null && state.getBoolean("muteExport"));
@@ -101,31 +116,47 @@ public final class VideoActivity extends Activity {
         root.addView(status);
         try {
             timeline = VideoTimeline.decode(getPreferences(MODE_PRIVATE).getString("timeline_v1", ""));
-        } catch (IOException invalid) { status.setText(R.string.timeline_invalid); }
+        } catch (IOException invalid) {
+            timelineReadOnly = true;
+            status.setText(R.string.timeline_saved_invalid);
+        }
         refresh();
         video.setOnPreparedListener(player -> {
             int duration = video.getDuration();
             if (duration <= 0) {
+                stopSequence();
                 status.setText(R.string.failed);
+                refresh();
                 return;
             }
             currentStart = Math.max(0, Math.min(currentStart, duration - 1));
             currentEnd = currentEnd < 0 ? duration : Math.min(duration, Math.max(currentStart + 1, currentEnd));
             start.setMax(duration);
             end.setMax(duration);
+            playhead.setMax(duration);
             start.setProgress(currentStart);
             end.setProgress(currentEnd);
             ready = true;
             video.seekTo(currentStart);
+            playhead.setProgress(currentStart);
+            if (sequencePlaying) {
+                video.start();
+                handler.removeCallbacks(stopAtEnd);
+                handler.postDelayed(stopAtEnd, 70);
+            }
             refresh();
         });
         video.setOnErrorListener((player, what, extra) -> {
             ready = false;
+            stopSequence();
             status.setText(R.string.failed);
             refresh();
             return true;
         });
-        video.setOnCompletionListener(player -> refresh());
+        video.setOnCompletionListener(player -> {
+            if (sequencePlaying) advanceSequence();
+            else refresh();
+        });
         if (state != null) {
             selectedClip = state.getInt("selectedClip", -1);
             if (selectedClip >= timeline.size()) selectedClip = -1;
@@ -159,7 +190,7 @@ public final class VideoActivity extends Activity {
         slider.setContentDescription(getText(label));
         root.addView(slider);
         slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onStartTrackingTouch(SeekBar bar) { video.pause(); }
+            @Override public void onStartTrackingTouch(SeekBar bar) { stopSequence(); video.pause(); }
             @Override public void onStopTrackingTouch(SeekBar bar) { refresh(); }
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
                 if (!fromUser || !ready || busy) return;
@@ -168,6 +199,7 @@ public final class VideoActivity extends Activity {
                 int applied = startHandle ? currentStart : currentEnd;
                 if (applied != value) bar.setProgress(applied);
                 video.seekTo(applied);
+                playhead.setProgress(applied);
                 refresh();
             }
         });
@@ -181,7 +213,10 @@ public final class VideoActivity extends Activity {
         thumbnail.setEnabled(ready && !busy);
         muteExport.setEnabled(!busy);
         join.setEnabled(!busy);
-        timelineButton.setEnabled(!busy);
+        timelineButton.setEnabled(!busy && !timelineReadOnly);
+        sequenceButton.setEnabled(!busy && (sequencePlaying || timeline.size() > 0));
+        sequenceButton.setText(sequencePlaying ? R.string.video_pause : R.string.timeline_play_all);
+        playhead.setEnabled(ready && !busy && !sequencePlaying);
         rotation.setEnabled(ready && !busy);
         cancel.setEnabled(busy && !cancelExport);
         start.setEnabled(ready && !busy);
@@ -191,7 +226,9 @@ public final class VideoActivity extends Activity {
 
     private void checkPlayback() {
         if (!video.isPlaying()) return;
+        playhead.setProgress(video.getCurrentPosition());
         if (video.getCurrentPosition() >= currentEnd) {
+            if (sequencePlaying) { advanceSequence(); return; }
             video.pause();
             video.seekTo(currentStart);
             refresh();
@@ -200,7 +237,42 @@ public final class VideoActivity extends Activity {
         }
     }
 
+    private void stopSequence() {
+        sequencePlaying = false;
+        handler.removeCallbacks(stopAtEnd);
+    }
+
+    private void playSequence() {
+        if (busy || timeline.size() == 0) return;
+        if (sequencePlaying) {
+            stopSequence(); video.pause(); refresh(); return;
+        }
+        sequencePlaying = true;
+        loadTimelineClip(0);
+    }
+
+    private void advanceSequence() {
+        if (!sequencePlaying) return;
+        handler.removeCallbacks(stopAtEnd);
+        int next = timeline.next(selectedClip);
+        video.pause();
+        if (next < 0) {
+            stopSequence(); video.seekTo(currentStart); refresh();
+        } else loadTimelineClip(next);
+    }
+
+    private void loadTimelineClip(int index) {
+        VideoTimeline.Clip c = timeline.get(index);
+        selectedClip = index;
+        source = Uri.parse(c.uri);
+        ready = false; currentStart = c.start; currentEnd = c.end;
+        video.stopPlayback();
+        video.setVideoURI(source);
+        refresh();
+    }
+
     private void togglePlayback() {
+        if (sequencePlaying) { stopSequence(); video.pause(); refresh(); return; }
         handler.removeCallbacks(stopAtEnd);
         if (video.isPlaying()) {
             video.pause();
@@ -215,6 +287,7 @@ public final class VideoActivity extends Activity {
 
     private void pickClip() {
         if (busy) return;
+        stopSequence(); video.pause(); refresh();
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*")
                 .addCategory(Intent.CATEGORY_OPENABLE);
         startActivityForResult(intent, OPEN_CLIP);
@@ -222,6 +295,7 @@ public final class VideoActivity extends Activity {
 
     private void pickOutput() {
         if (!ready || busy) return;
+        stopSequence();
         video.pause();
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("video/mp4")
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, "KP-Trim.mp4");
@@ -230,6 +304,7 @@ public final class VideoActivity extends Activity {
 
     private void pickThumbnail() {
         if (!ready || busy) return;
+        stopSequence();
         thumbnailPosition = video.getCurrentPosition() * 1000L;
         video.pause();
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png")
@@ -239,6 +314,7 @@ public final class VideoActivity extends Activity {
 
     private void pickJoin() {
         if (busy) return;
+        stopSequence(); video.pause(); refresh();
         new android.app.AlertDialog.Builder(this).setTitle(R.string.video_join)
                 .setMessage(R.string.video_join_hint).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.video_open, (dialog, index) -> {
@@ -404,15 +480,16 @@ public final class VideoActivity extends Activity {
     }
 
     private void persistTimeline() {
+        if (timelineReadOnly) return;
         try {
             getPreferences(MODE_PRIVATE).edit().putString("timeline_v1", timeline.encode()).apply();
         } catch (IOException invalid) { status.setText(R.string.timeline_invalid); }
     }
 
     private void showTimeline() {
-        if (busy) return;
+        if (busy || timelineReadOnly) return;
         video.pause();
-        handler.removeCallbacks(stopAtEnd);
+        stopSequence();
         refresh();
         String[] labels = new String[timeline.size()];
         for (int i=0; i<labels.length; i++) {
@@ -446,15 +523,12 @@ public final class VideoActivity extends Activity {
     private void showTimelineClip(int index) {
         String[] actions = {getString(R.string.video_preview), getString(R.string.timeline_save_trim),
                 getString(R.string.timeline_split), getString(R.string.timeline_up),
-                getString(R.string.timeline_down), getString(R.string.timeline_remove)};
+                getString(R.string.timeline_down), getString(R.string.timeline_remove),
+                getString(R.string.timeline_duplicate)};
         new android.app.AlertDialog.Builder(this).setItems(actions, (d, action) -> {
             try {
                 if (action == 0) {
-                    VideoTimeline.Clip c = timeline.get(index);
-                    selectedClip = index;
-                    source = Uri.parse(c.uri);
-                    ready = false; currentStart = c.start; currentEnd = c.end;
-                    video.setVideoURI(source); refresh();
+                    loadTimelineClip(index);
                     return;
                 }
                 if (action == 1 || action == 2) {
@@ -480,6 +554,9 @@ public final class VideoActivity extends Activity {
                     selectedClip = -1;
                 } else if (action == 5) {
                     timeline.remove(index); selectedClip = -1;
+                } else if (action == 6) {
+                    timeline.duplicate(index);
+                    selectedClip = -1;
                 }
                 persistTimeline(); showTimeline();
             } catch (IllegalArgumentException | IllegalStateException invalid) {
@@ -543,12 +620,13 @@ public final class VideoActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        handler.removeCallbacks(stopAtEnd);
+        stopSequence();
         video.pause();
         super.onPause();
     }
 
     @Override protected void onDestroy() {
+        stopSequence();
         cancelExport = true;
         super.onDestroy();
     }
