@@ -1495,13 +1495,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                             value -> change(layer -> Scene.put(layer, "text", value)));
                     break;
                 case 1:
-                    textOption(R.string.font, "fontFamily",
-                            new String[]{"sans-serif", "serif", "monospace"},
-                            R.string.font_sans, R.string.font_serif, R.string.font_mono);
+                    fontOptions(false);
                     break;
                 case 2:
-                    textOption(R.string.font_style, "fontStyle", new Integer[]{0, 1, 2, 3},
-                            R.string.normal, R.string.font_bold, R.string.font_italic, R.string.font_bold_italic);
+                    fontOptions(true);
                     break;
                 case 3:
                     slider(R.string.font_size, "fontSize", 1,
@@ -1554,6 +1551,34 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         }
     }
 
+    private void fontOptions(boolean styles) {
+        if (!active("text")) return;
+        JSONObject layer = scene.layer(selected);
+        String id = layer.optString("id");
+        String family = layer.optString("fontFamily", "sans-serif");
+        int style = layer.optInt("fontStyle", 0);
+        String sample = layer.optString("text");
+        String[] families = {"sans-serif", "serif", "monospace"};
+        int[] labels = styles
+                ? new int[]{R.string.normal, R.string.font_bold, R.string.font_italic, R.string.font_bold_italic}
+                : new int[]{R.string.font_sans, R.string.font_serif, R.string.font_mono};
+        android.widget.ArrayAdapter<Integer> adapter = new android.widget.ArrayAdapter<Integer>(
+                this, android.R.layout.simple_list_item_1) {
+            @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+                return StudioToolPreview.fontRow(MainActivity.this, getString(labels[position]), sample,
+                        styles ? family : families[position], styles ? position : style,
+                        styles ? position == style : families[position].equals(family));
+            }
+        };
+        for (int i = 0; i < labels.length; i++) adapter.add(i);
+        new AlertDialog.Builder(this).setTitle(styles ? R.string.font_style : R.string.font)
+                .setAdapter(adapter, (dialog, index) -> {
+                    if (!active("text") || !id.equals(scene.layer(selected).optString("id"))) return;
+                    if (styles) change(item -> Scene.put(item, "fontStyle", index));
+                    else change(item -> Scene.put(item, "fontFamily", families[index]));
+                }).setNegativeButton(R.string.cancel, null).show();
+    }
+
     private void textOption(int title, String key, Object[] values, int... names) {
         new AlertDialog.Builder(this).setTitle(title).setItems(labels(names),
                 (dialog, index) -> change(layer -> Scene.put(layer, key, values[index]))).show();
@@ -1589,7 +1614,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 for (int j = 0; j < buttons.length; j++) buttons[j].setSelected(j == index);
             });
             button.setSelected(ids[i].equals(brush));
-            button.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("pen", dp(22)), null, null);
+            android.graphics.drawable.BitmapDrawable preview = new android.graphics.drawable.BitmapDrawable(
+                    getResources(), StudioToolPreview.brush(ids[i]));
+            preview.setBounds(0, 0, dp(64), dp(32));
+            button.setCompoundDrawables(null, preview, null, null);
             buttons[i] = button;
         }
         LinearLayout controls = new LinearLayout(this);

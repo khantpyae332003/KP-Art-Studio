@@ -1,0 +1,11 @@
+# UI worker V5 handoff — visual tool previews
+
+Base worker checkpoint: 2fa1e7ae59aafd5c4cfcbf204b7c0529a36175ed. Independent APK/emulator run 46933589181 passed; do not transfer that result to this batch or integration. Combined run 46933642216 APK failed at checkDebugAarMetadata resolving ONNX Runtime 1.22.0; emulator passed. Dependency ownership stays with PM/Video+AI.
+
+## Shared MainActivity contract
+- fontOptions(boolean styles): UI thread only; existing text-layer ID is checked before applying. Android system family identifiers (sans-serif, serif, monospace) and integer Typeface styles 0–3 use existing fontFamily/fontStyle fields/defaults. Selection calls change() once; cancel does not modify the scene. No schema changes or custom fonts.
+- StudioToolPreview.fontRow(Context,String,String,String,int,boolean): actual selected text, system shaping, visual selected state; display only, not export. TextView may ellipsize to two lines; no truncation of saved text.
+- StudioToolPreview.brush(String): 96×48 ARGB synthetic scene with normalized points, fixed sample color/size; existing SceneRenderer.draw on UI thread, six bounded previews per opening. No new model or renderer fields. Actual strokes keep existing canvas.strokeLayer contract; sample is not added to history. Export unaffected.
+- Tests: StudioToolPreviewTest verifies rendered stroke alpha/difference, all six previews, mixed-script sample and bold style. New CI not yet observed; physical and full open/edit/undo/redo/save/reopen/export acceptance remain NOT_RUN.
+- Relevant IDs: TYPE-01, TYPE-04, TYPE-05, DRAW-01/02/03/04/09, TXT-03/04/05. Existing inventory statuses unchanged pending integrated evidence. PM-01 and FX-01 have independent source evidence; integrated acceptance still pending.
+- Remaining: TYPE-02/12/14/15/17/18/19, FX-03/04/05/06, DRAW-05–08/10–13/15–19/21–26/31/34/35, STU-02/03/05/06/08/13–24/26–32, QA-01–06, EX-01/02/06–09 and shared creative-engine controls, subject to inventory reconciliation.
