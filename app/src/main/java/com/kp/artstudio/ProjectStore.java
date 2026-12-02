@@ -5,9 +5,9 @@ import android.graphics.BitmapFactory;
 import android.graphics.ColorSpace;
 import android.graphics.ImageDecoder;
 import android.os.Build;
-import android.util.AtomicFile;
 
 import org.json.JSONObject;
+import org.json.JSONException;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -112,7 +112,7 @@ final class ProjectStore {
         File[] projects = root.listFiles(file -> {
             String name = file.getName();
             boolean validId = trashed ? name.matches("[.]trash-[0-9a-f-]{36}") : name.matches("[0-9a-f-]{36}");
-            return validId && (new File(file, "scene.json").isFile() || new File(file, "scene.json.bak").isFile());
+            return validId && file.isDirectory() && AtomicManifest.hasManifest(file);
         });
         if (projects == null) return new File[0];
         Arrays.sort(projects, Comparator.comparingLong(ProjectStore::modified).reversed());
@@ -123,40 +123,34 @@ final class ProjectStore {
         return new File(project, "scene.json").lastModified();
     }
 
-    Scene load(File directory) throws Exception {
-        AtomicFile manifest = manifest(directory);
-        try (InputStream input = manifest.openRead()) {
-            byte[] buffer = new byte[8192];
-            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-            int count;
-            while ((count = input.read(buffer)) != -1) {
-                if ((long) bytes.size() + count > MAX_MANIFEST_BYTES) {
-                    throw new IOException("Manifest too large");
-                }
-                bytes.write(buffer, 0, count);
-            }
-            Scene scene = new Scene(new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8)));
-            ProjectBundle.validate(scene);
-            return scene;
-        }
+    Scene load(File directory) throws IOException {
+        return parseManifest(manifest(directory).load(), directory);
     }
 
     void save(File directory, Scene scene) throws IOException {
         byte[] bytes = scene.data.toString().getBytes(StandardCharsets.UTF_8);
-        if (bytes.length > MAX_MANIFEST_BYTES) throw new IOException("Manifest too large");
-        AtomicFile manifest = manifest(directory);
-        FileOutputStream out = manifest.startWrite();
-        try {
-            out.write(bytes);
-            manifest.finishWrite(out);
-        } catch (IOException | RuntimeException error) {
-            manifest.failWrite(out);
-            throw error;
-        }
+        manifest(directory).save(bytes);
     }
 
-    private static AtomicFile manifest(File directory) {
-        return new AtomicFile(new File(directory, "scene.json"));
+    private static AtomicManifest manifest(File directory) {
+        return new AtomicManifest(directory, MAX_MANIFEST_BYTES,
+                bytes -> parseManifest(bytes, directory));
+    }
+
+    private static Scene parseManifest(byte[] bytes, File directory) throws IOException {
+        final Scene scene;
+        try {
+            scene = new Scene(new JSONObject(new String(bytes, StandardCharsets.UTF_8)));
+        } catch (JSONException invalid) {
+            throw new IOException("Invalid project JSON", invalid);
+        }
+        for (String name : ProjectBundle.validate(scene)) {
+            File source = asset(directory, name);
+            if (!source.isFile() || source.length() == 0 || source.length() > MAX_ASSET_BYTES) {
+                throw new IOException("Missing or oversized project asset: " + name);
+            }
+        }
+        return scene;
     }
 
     File importAsset(File directory, InputStream in) throws IOException {
