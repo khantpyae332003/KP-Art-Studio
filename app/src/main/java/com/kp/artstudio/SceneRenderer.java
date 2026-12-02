@@ -52,10 +52,9 @@ final class SceneRenderer {
         return new RectF(x, y, x + Scene.value(layer, "w", 1), y + Scene.value(layer, "h", 1));
     }
 
-    private static void drawImage(Canvas canvas, Bitmap bitmap, RectF bounds,
-                                  JSONObject layer, Paint paint, Bitmap personMask) {
+    static ColorMatrix preset(String name) {
         ColorMatrix filter = new ColorMatrix();
-        switch (layer.optString("filter")) {
+        switch (name) {
             case "mono":
                 filter.setSaturation(0);
                 break;
@@ -80,8 +79,43 @@ final class SceneRenderer {
                 filter.set(new float[]{.393f,.769f,.189f,0,0, .349f,.686f,.168f,0,0,
                         .272f,.534f,.131f,0,0, 0,0,0,1,0});
                 break;
+            case "natural":
+                filter.setSaturation(.92f);
+                filter.postConcat(channelCurve(1.04f, 1.02f, 1.01f, 2, 2, 1));
+                break;
+            case "cinematic":
+                filter.setSaturation(.74f);
+                filter.postConcat(channelCurve(1.16f, 1.08f, .94f, -15, -3, 11));
+                break;
+            case "retro":
+                filter.setSaturation(.82f);
+                filter.postConcat(channelCurve(1.05f, .90f, .72f, 14, 11, 18));
+                break;
+            case "pastel":
+                filter.setSaturation(.65f);
+                filter.postConcat(channelCurve(.85f, .87f, .88f, 30, 27, 29));
+                break;
+            case "noir":
+                filter.setSaturation(0);
+                filter.postConcat(channelCurve(1.32f, 1.32f, 1.32f, -34, -34, -34));
+                break;
             default:
                 break;
+        }
+        return filter;
+    }
+
+    private static ColorMatrix channelCurve(float red, float green, float blue, float dr, float dg, float db) {
+        return new ColorMatrix(new float[]{red, 0, 0, 0, dr, 0, green, 0, 0, dg,
+                0, 0, blue, 0, db, 0, 0, 0, 1, 0});
+    }
+
+    private static void drawImage(Canvas canvas, Bitmap bitmap, RectF bounds,
+                                  JSONObject layer, Paint paint, Bitmap personMask) {
+        ColorMatrix filter = preset(layer.optString("filter"));
+        org.json.JSONArray stack = layer.optJSONArray("filterStack");
+        if (stack != null) {
+            for (int i = 0; i < stack.length(); i++) filter.postConcat(preset(stack.optString(i)));
         }
         float intensity = Scene.value(layer, "filterIntensity", 1);
         if (intensity != 1) {

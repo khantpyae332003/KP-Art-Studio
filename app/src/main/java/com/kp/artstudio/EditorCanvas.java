@@ -154,6 +154,7 @@ final class EditorCanvas extends View {
                 JSONObject layer = preview.layer(i);
                 if ("image".equals(layer.optString("type"))) {
                     layer.remove("filter");
+                    layer.remove("filterStack");
                     layer.remove("brightness");
                     layer.remove("contrast");
                     layer.remove("saturation");

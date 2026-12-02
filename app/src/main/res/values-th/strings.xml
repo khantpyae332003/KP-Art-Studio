@@ -258,4 +258,14 @@
     <string name="smooth_stroke">เรียบ</string>
     <string name="line_shape">เส้นตรง</string>
     <string name="shape_stroke_color">สีเส้นขอบ</string>
+    <string name="filter_count">ฟิลเตอร์ · ใช้งาน %1$d</string>
+    <string name="filter_replace">แทนที่ฟิลเตอร์</string>
+    <string name="filter_append">เพิ่มฟิลเตอร์</string>
+    <string name="filter_pop">ลบฟิลเตอร์ล่าสุด</string>
+    <string name="filter_limit">จำนวนฟิลเตอร์ถึงขีดจำกัด</string>
+    <string name="filter_natural">โทนธรรมชาติ</string>
+    <string name="filter_cinematic">โทนภาพยนตร์</string>
+    <string name="filter_retro">ย้อนยุค</string>
+    <string name="filter_pastel">พาสเทล</string>
+    <string name="filter_noir">ขาวดำเข้ม</string>
 </resources>

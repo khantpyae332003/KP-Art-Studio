@@ -27,6 +27,34 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void stackedFiltersApplyInOrderAfterReopen() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Stack", 12, 12);
+        JSONObject photo = Scene.layer("image", "Input", 0, 0, 12, 12);
+        Scene.put(photo, "asset", asset(store, folder, Color.rgb(31, 73, 125)).getName());
+        Scene.put(photo, "filter", "invert");
+        Scene.put(photo, "filterStack", new org.json.JSONArray("[\"invert\"]"));
+        scene.layers().put(photo);
+        store.save(folder, scene);
+        Bitmap restored = SceneRenderer.render(folder, store.load(folder), false);
+        try {
+            assertEquals(Color.rgb(31, 73, 125), restored.getPixel(6, 6));
+        } finally {
+            restored.recycle();
+        }
+        java.util.Set<Integer> tones = new java.util.HashSet<>();
+        photo.remove("filterStack");
+        for (String preset : new String[]{"natural", "cinematic", "retro", "pastel", "noir"}) {
+            Scene.put(photo, "filter", preset);
+            Bitmap result = SceneRenderer.render(folder, scene, false);
+            tones.add(result.getPixel(6, 6));
+            result.recycle();
+        }
+        assertEquals(5, tones.size());
+    }
+
     @Test public void editableVectorLineAndOutlineRenderAfterSaving() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));

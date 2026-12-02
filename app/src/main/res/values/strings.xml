@@ -260,4 +260,14 @@
     <string name="smooth_stroke">Smooth</string>
     <string name="line_shape">Line</string>
     <string name="shape_stroke_color">Outline color</string>
+    <string name="filter_count">Filters · %1$d active</string>
+    <string name="filter_replace">Replace filters</string>
+    <string name="filter_append">Add to stack</string>
+    <string name="filter_pop">Remove last filter</string>
+    <string name="filter_limit">Filter stack is full</string>
+    <string name="filter_natural">Natural</string>
+    <string name="filter_cinematic">Cinematic</string>
+    <string name="filter_retro">Retro</string>
+    <string name="filter_pastel">Pastel</string>
+    <string name="filter_noir">Noir</string>
 </resources>

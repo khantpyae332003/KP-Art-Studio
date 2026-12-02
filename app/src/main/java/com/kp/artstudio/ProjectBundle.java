@@ -136,6 +136,15 @@ final class ProjectBundle {
                     number(layer, "hue", 0, -180, 180);
                     number(layer, "vignette", 0, 0, 1);
                     number(layer, "filterIntensity", 1, 0, 1);
+                    if (layer.has("filterStack")) {
+                        JSONArray stack = layer.optJSONArray("filterStack");
+                        if (stack == null || stack.length() > 8) throw new IOException("Invalid filter stack");
+                        for (int filterIndex = 0; filterIndex < stack.length(); filterIndex++) {
+                            if (!stack.optString(filterIndex).matches("mono|vivid|warm|invert|cool|film|sepia|natural|cinematic|retro|pastel|noir")) {
+                                throw new IOException("Unsupported stacked filter");
+                            }
+                        }
+                    }
                     number(layer, "frameZoom", 1, 1, 3);
                     number(layer, "frameX", 0, -1, 1);
                     number(layer, "frameY", 0, -1, 1);

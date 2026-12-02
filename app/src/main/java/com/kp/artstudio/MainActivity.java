@@ -1507,23 +1507,69 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         });
     }
 
+    private static final String[] FILTERS = {"mono", "vivid", "warm", "invert", "cool", "film", "sepia",
+            "natural", "cinematic", "retro", "pastel", "noir"};
+    private static final int[] FILTER_NAMES = {R.string.mono, R.string.vivid, R.string.warm, R.string.invert,
+            R.string.cool, R.string.film, R.string.sepia, R.string.filter_natural, R.string.filter_cinematic,
+            R.string.filter_retro, R.string.filter_pastel, R.string.filter_noir};
+
     private void filters() {
         if (!active("image")) return;
         closePanel();
-        String[] presets = {"", "mono", "vivid", "warm", "invert", "cool", "film", "sepia"};
-        new AlertDialog.Builder(this).setTitle(R.string.filters)
-                .setItems(labels(R.string.normal, R.string.mono, R.string.vivid, R.string.warm, R.string.invert,
-                        R.string.cool, R.string.film, R.string.sepia, R.string.filter_intensity),
-                        (dialog, index) -> {
-                            if (index == presets.length) {
-                                slider(R.string.filter_intensity, "filterIntensity", 0, 100, 100, 100);
-                            } else {
-                                change(layer -> {
-                                    Scene.put(layer, "filter", presets[index]);
-                                    layer.remove("filterIntensity");
-                                });
-                            }
-                        }).show();
+        JSONObject layer = scene.layer(selected);
+        org.json.JSONArray stack = layer.optJSONArray("filterStack");
+        int count = stack == null ? 0 : stack.length();
+        if (!layer.optString("filter").isEmpty()) count++;
+        new AlertDialog.Builder(this).setTitle(getString(R.string.filter_count, count))
+                .setItems(labels(R.string.filter_replace, R.string.filter_append, R.string.filter_pop,
+                        R.string.normal, R.string.filter_intensity), (dialog, index) -> {
+                    switch (index) {
+                        case 0: chooseFilter(false); break;
+                        case 1: chooseFilter(true); break;
+                        case 2:
+                            change(item -> {
+                                org.json.JSONArray list = item.optJSONArray("filterStack");
+                                if (list != null && list.length() > 0) list.remove(list.length() - 1);
+                                else item.remove("filter");
+                            });
+                            break;
+                        case 3:
+                            change(item -> {
+                                item.remove("filter");
+                                item.remove("filterStack");
+                                item.remove("filterIntensity");
+                            });
+                            break;
+                        case 4:
+                            slider(R.string.filter_intensity, "filterIntensity", 0, 100, 100, 100);
+                            break;
+                        default: break;
+                    }
+                }).show();
+    }
+
+    private void chooseFilter(boolean append) {
+        JSONObject current = scene.layer(selected);
+        org.json.JSONArray stack = current.optJSONArray("filterStack");
+        if (append && stack != null && stack.length() >= 8) {
+            toast(R.string.filter_limit);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.filters).setItems(labels(FILTER_NAMES), (dialog, index) ->
+                change(layer -> {
+                    if (!append || layer.optString("filter").isEmpty() && !layer.has("filterStack")) {
+                        Scene.put(layer, "filter", FILTERS[index]);
+                        layer.remove("filterStack");
+                        layer.remove("filterIntensity");
+                        return;
+                    }
+                    org.json.JSONArray list = layer.optJSONArray("filterStack");
+                    if (list == null) {
+                        list = new org.json.JSONArray();
+                        Scene.put(layer, "filterStack", list);
+                    }
+                    list.put(FILTERS[index]);
+                })).show();
     }
 
     private void crop() {
