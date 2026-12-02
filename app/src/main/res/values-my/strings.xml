@@ -282,4 +282,15 @@
     <string name="video_order_title">ဗီဒီယိုအစီအစဉ် — ရွှေ့ရန်နှိပ်ပါ</string>
     <string name="video_move_clip">ဗီဒီယိုကို ရွှေ့မည့်နေရာ</string>
     <string name="video_join_progress">ပေါင်းပြီးသော ဗီဒီယို: %1$d/%2$d</string>
+    <string name="timeline_title">ဗီဒီယို Timeline</string>
+    <string name="timeline_summary">Timeline: ဗီဒီယို %1$d ခု · %2$.2f စက္ကန့်</string>
+    <string name="timeline_clip">ဗီဒီယို %1$d: %2$.2f–%3$.2f စက္ကန့်</string>
+    <string name="timeline_save_trim">ဖြတ်ထားသည့်အပိုင်း သိမ်းရန်</string>
+    <string name="timeline_split">ဖွင့်ထားသည့်နေရာတွင် ခွဲရန်</string>
+    <string name="timeline_up">အပေါ်ရွှေ့ရန်</string>
+    <string name="timeline_down">အောက်ရွှေ့ရန်</string>
+    <string name="timeline_remove">ဗီဒီယိုဖယ်ရန်</string>
+    <string name="timeline_invalid">Timeline မှားနေသည်၊ ဖိုင်မရနိုင်ပါ သို့မဟုတ် ပယ်ဖျက်ထားသည်</string>
+    <string name="timeline_select_first">ဗီဒီယိုကို အရင်ဖွင့်ပြီး ဖြတ်မည့်နေရာ သတ်မှတ်ပါ</string>
+    <string name="timeline_limit">Keyframe အတိုင်း ဖြတ်မည်။ ဗီဒီယိုများ၏ H.264 နှင့် AAC format တူရမည်။ လှည့်ခြင်းနှင့် အသံပိတ်ခြင်းကို အားလုံးတွင် သုံးမည်။</string>
 </resources>

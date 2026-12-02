@@ -284,4 +284,15 @@
     <string name="video_order_title">Clip order — tap to move</string>
     <string name="video_move_clip">Move clip to position</string>
     <string name="video_join_progress">Joined clips: %1$d/%2$d</string>
+    <string name="timeline_title">Timeline</string>
+    <string name="timeline_summary">Timeline: %1$d clips · %2$.2f s</string>
+    <string name="timeline_clip">Clip %1$d: %2$.2f–%3$.2f s</string>
+    <string name="timeline_save_trim">Save selected trim</string>
+    <string name="timeline_split">Split at playhead</string>
+    <string name="timeline_up">Move up</string>
+    <string name="timeline_down">Move down</string>
+    <string name="timeline_remove">Remove clip</string>
+    <string name="timeline_invalid">Invalid timeline, inaccessible clip or canceled import</string>
+    <string name="timeline_select_first">Preview this clip first; adjust trim or playhead before editing</string>
+    <string name="timeline_limit">Keyframe export: cuts may shift to the next sync frame. Multiple clips must have matching H.264 and AAC formats. Rotation and mute apply to all clips.</string>
 </resources>

@@ -282,4 +282,15 @@
     <string name="video_order_title">ลำดับคลิป — แตะเพื่อย้าย</string>
     <string name="video_move_clip">ย้ายคลิปไปยังตำแหน่ง</string>
     <string name="video_join_progress">รวมคลิปแล้ว: %1$d/%2$d</string>
+    <string name="timeline_title">ไทม์ไลน์</string>
+    <string name="timeline_summary">ไทม์ไลน์: %1$d คลิป · %2$.2f วินาที</string>
+    <string name="timeline_clip">คลิป %1$d: %2$.2f–%3$.2f วินาที</string>
+    <string name="timeline_save_trim">บันทึกช่วงที่ตัด</string>
+    <string name="timeline_split">แยกที่ตำแหน่งเล่น</string>
+    <string name="timeline_up">เลื่อนขึ้น</string>
+    <string name="timeline_down">เลื่อนลง</string>
+    <string name="timeline_remove">ลบคลิป</string>
+    <string name="timeline_invalid">ไทม์ไลน์ไม่ถูกต้อง เปิดคลิปไม่ได้ หรือยกเลิกนำเข้า</string>
+    <string name="timeline_select_first">ดูคลิปก่อน แล้วปรับช่วงตัดหรือตำแหน่งเล่น</string>
+    <string name="timeline_limit">ส่งออกตามคีย์เฟรม จุดตัดอาจเลื่อนไปเฟรมถัดไป คลิปต้องมีรูปแบบ H.264 และ AAC ตรงกัน การหมุนและปิดเสียงใช้กับทุกคลิป</string>
 </resources>
