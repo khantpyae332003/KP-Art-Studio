@@ -262,6 +262,7 @@ final class SceneRenderer {
 
     /** Uses DrawingEngine for persisted non-legacy brush strokes in preview and export. */
     private static void drawRasterBrush(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        String brush = layer.optString("brush", "round");
         org.json.JSONArray raw = layer.optJSONArray("points");
         if (raw == null || raw.length() < 2) return;
         int width = Math.max(1, Math.min(2048, Math.round(bounds.width())));
