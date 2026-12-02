@@ -268,4 +268,6 @@
     <string name="filter_retro">ခေတ်ဟောင်းအရောင်</string>
     <string name="filter_pastel">အရောင်နု</string>
     <string name="filter_noir">အဖြူအမည်း ပြတ်သား</string>
+    <string name="filter_favorite">%1$s ကို အကြိုက်ဆုံးစာရင်းထည့်ရန်</string>
+    <string name="filter_unfavorite">%1$s ကို အကြိုက်ဆုံးစာရင်းမှ ဖယ်ရန်</string>
 </resources>

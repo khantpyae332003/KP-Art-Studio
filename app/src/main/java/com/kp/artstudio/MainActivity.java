@@ -1555,7 +1555,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             toast(R.string.filter_limit);
             return;
         }
-        new AlertDialog.Builder(this).setTitle(R.string.filters).setItems(labels(FILTER_NAMES), (dialog, index) ->
+        Bitmap thumbnail = previews.get(current.optString("asset"));
+        FilterPicker.show(this, getPreferences(MODE_PRIVATE), thumbnail, FILTERS, labels(FILTER_NAMES), index ->
                 change(layer -> {
                     if (!append || layer.optString("filter").isEmpty() && !layer.has("filterStack")) {
                         Scene.put(layer, "filter", FILTERS[index]);
@@ -1569,7 +1570,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                         Scene.put(layer, "filterStack", list);
                     }
                     list.put(FILTERS[index]);
-                })).show();
+                }));
     }
 
     private void crop() {

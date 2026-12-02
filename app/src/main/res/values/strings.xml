@@ -270,4 +270,8 @@
     <string name="filter_retro">Retro</string>
     <string name="filter_pastel">Pastel</string>
     <string name="filter_noir">Noir</string>
+    <string name="filter_favorite">Favorite %1$s</string>
+    <string name="filter_unfavorite">Remove %1$s from favorites</string>
+    <string name="filter_star_on" translatable="false">★</string>
+    <string name="filter_star_off" translatable="false">☆</string>
 </resources>

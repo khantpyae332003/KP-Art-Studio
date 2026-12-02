@@ -268,4 +268,6 @@
     <string name="filter_retro">ย้อนยุค</string>
     <string name="filter_pastel">พาสเทล</string>
     <string name="filter_noir">ขาวดำเข้ม</string>
+    <string name="filter_favorite">เพิ่ม %1$s ในรายการโปรด</string>
+    <string name="filter_unfavorite">ลบ %1$s จากรายการโปรด</string>
 </resources>
