@@ -192,7 +192,11 @@ final class SceneRenderer {
     }
 
     private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        if (layer.has("letterSpacing") || layer.has("textStrokeWidth") || layer.has("textBgColor")) {
+        if (com.kp.artstudio.creative.text.TypographyEngine.hasExtendedStyle(layer)
+                || layer.has("letterSpacing") || layer.has("textStrokeWidth") || layer.has("textBgColor")
+                || layer.has("textGradientStart") || layer.has("textGradientEnd")
+                || layer.has("shadowRadius") || layer.has("shadowDx") || layer.has("shadowDy")
+                || layer.has("shadowColor")) {
             com.kp.artstudio.creative.text.TypographyEngine.draw(canvas, bounds, layer, alpha, null);
             return;
         }
@@ -225,11 +229,39 @@ final class SceneRenderer {
     }
 
     private static void drawStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        if (com.kp.artstudio.creative.brush.BrushEngine.hasExtendedStyle(layer)) {
+            com.kp.artstudio.creative.brush.BrushEngine.draw(canvas, bounds, layer, alpha);
+            return;
+        }
         String brush = layer.optString("brush", "pen");
         if (!"pen".equals(brush) && !"marker".equals(brush)) {
             drawRasterBrush(canvas, bounds, layer, alpha);
             return;
         }
+        // Preserve legacy pen/marker geometry and caps even when mirroring.
+        drawLegacyStroke(canvas, bounds, layer, alpha);
+        String symmetry = layer.optString("symmetry", "none");
+        if ("horizontal".equals(symmetry) || "quad".equals(symmetry)) {
+            canvas.save();
+            canvas.scale(-1, 1, bounds.centerX(), bounds.centerY());
+            drawLegacyStroke(canvas, bounds, layer, alpha);
+            canvas.restore();
+        }
+        if ("vertical".equals(symmetry) || "quad".equals(symmetry)) {
+            canvas.save();
+            canvas.scale(1, -1, bounds.centerX(), bounds.centerY());
+            drawLegacyStroke(canvas, bounds, layer, alpha);
+            canvas.restore();
+        }
+        if ("quad".equals(symmetry)) {
+            canvas.save();
+            canvas.scale(-1, -1, bounds.centerX(), bounds.centerY());
+            drawLegacyStroke(canvas, bounds, layer, alpha);
+            canvas.restore();
+        }
+    }
+
+    private static void drawLegacyStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
         org.json.JSONArray points = layer.optJSONArray("points");
         if (points == null || points.length() < 2) return;
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);

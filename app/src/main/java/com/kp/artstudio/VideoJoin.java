@@ -20,6 +20,11 @@ final class VideoJoin {
 
     static void write(Context context, List<Uri> clips, File output, boolean keepAudio,
                       BooleanSupplier cancelled) throws IOException {
+        write(context, clips, output, keepAudio, cancelled, completed -> {});
+    }
+
+    static void write(Context context, List<Uri> clips, File output, boolean keepAudio,
+                      BooleanSupplier cancelled, java.util.function.IntConsumer completed) throws IOException {
         if (clips.size() < 2 || clips.size() > MAX_CLIPS) throw new IOException("Invalid number of clips");
         MediaMuxer muxer = new MediaMuxer(output.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
         try {
@@ -82,10 +87,12 @@ final class VideoJoin {
                     long frameTime = 1_000_000L / Math.max(1, integer(videoFormat, MediaFormat.KEY_FRAME_RATE));
                     if (!videoFormat.containsKey(MediaFormat.KEY_FRAME_RATE)) frameTime = 33_333;
                     offset += Math.max(last + frameTime, Math.max(duration(videoFormat), duration(audioFormat)));
+                    completed.accept(clip + 1);
                 } finally {
                     reader.release();
                 }
             }
+            if (cancelled.getAsBoolean()) throw new IOException("Canceled");
             muxer.stop();
         } finally {
             muxer.release();

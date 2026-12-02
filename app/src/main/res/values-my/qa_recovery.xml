@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_repair_title">Project ပြန်ယူရန် ပျောက်ဆုံးနေသော asset ကို ရွေးပါ</string>
+    <string name="qa_storage_full">သိုလှောင်နေရာ မလုံလောက်ပါ။ ရှိပြီးသား project များကို မဖျက်ထားပါ။</string>
+    <string name="qa_schema_newer">ဤ project ပုံစံကို ယခုဗားရှင်းတွင် မပံ့ပိုးသေးပါ။</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="qa_repair_title">Recover project: choose the missing asset to replace</string>
+    <string name="qa_storage_full">Not enough storage. Existing projects are retained.</string>
+    <string name="qa_schema_newer">Project format is not supported by this version.</string>
+</resources>

@@ -311,6 +311,22 @@ public final class ColorEngine {
 
     // ---- Histogram & clipping ----------------------------------------------
 
+    /** Accumulates [R,G,B,Luma] bins from a bounded pixel chunk into an existing histogram. */
+    public static void accumulateHistogram(int[] px, int[][] out) {
+        if (px == null || out == null || out.length < 4) return;
+        if (out[0] == null || out[1] == null || out[2] == null || out[3] == null
+                || out[0].length < 256 || out[1].length < 256
+                || out[2].length < 256 || out[3].length < 256) return;
+        for (int c : px) {
+            if (((c >>> 24) & 0xff) == 0) continue;
+            int r = (c >>> 16) & 0xff, g = (c >>> 8) & 0xff, b = c & 0xff;
+            out[0][r]++;
+            out[1][g]++;
+            out[2][b]++;
+            out[3][clamp8(Math.round(luma(r, g, b)))]++;
+        }
+    }
+
     /** 256-bin luminance histogram. */
     public static int[] histogram(int[] px) {
         int[] hist = new int[256];

@@ -20,6 +20,8 @@ jobs:
           sdkmanager --version
           test -f "$ANDROID_HOME/platforms/android-35/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+      - name: Native alignment verifier unit tests
+        run: python3 -m unittest discover -s scripts -p test_apk_native_alignment.py
       - name: Assemble debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
       - name: Verify and stage debug APK
@@ -28,6 +30,7 @@ jobs:
           apk=artifacts/KP-Art-Studio-v0.3.0-debug-universal.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           unzip -t "$apk"
+          python3 scripts/apk_native_alignment.py "$apk" | tee artifacts/native-alignment.txt
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee artifacts/manifest.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | tee artifacts/signature.txt
@@ -44,6 +47,7 @@ jobs:
           apk=arm64-artifact/KP-Art-Studio-v0.3.0-debug-arm64.apk
           cp app/build/outputs/apk/debug/app-debug.apk "$apk"
           unzip -t "$apk"
+          python3 scripts/apk_native_alignment.py "$apk" --arm64-only | tee arm64-artifact/native-alignment.txt
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$apk"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | tee arm64-artifact/manifest.txt
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | tee arm64-artifact/signature.txt

@@ -42,3 +42,20 @@ await_label("1080 × 1080")
 if current_project() != before:
     raise RuntimeError("Editor opened a different project after process death")
 print("PASS: the same 1080 × 1080 local project reopened after a force-stop")
+
+# Same signed build reinstall is a preservation check, not a cross-version release upgrade.
+import json
+def scene_bytes(project):
+    return adb("shell", "run-as", PACKAGE, "cat", "files/projects/" + project + "/scene.json")
+
+saved_scene = scene_bytes(before)
+assert json.loads(saved_scene)["schema"] == 1
+adb("shell", "am", "force-stop", PACKAGE)
+install = adb("install", "-r", "app/build/outputs/apk/debug/app-debug.apk")
+if "Success" not in install:
+    raise RuntimeError("Same-signed APK reinstall did not succeed: " + install)
+adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+await_label("1080 × 1080")
+if current_project() != before or scene_bytes(before) != saved_scene:
+    raise RuntimeError("Same-signed reinstall changed the saved project")
+print("PASS: same-signed, same-version reinstall retained project ID and manifest")

@@ -117,4 +117,73 @@ public class AtomicManifestTest {
         assertTrue(preserved(dir, "scene.json.previous", "corrupt"));
         assertEquals("valid:first", get(dir, "scene.json.previous"));
     }
+    @Test public void lowStorageDoesNotTouchCommittedGenerations() throws Exception {
+        File dir = folder.newFolder();
+        AtomicManifest healthy = store(dir);
+        healthy.save(bytes("valid:first"));
+        healthy.save(bytes("valid:second"));
+        AtomicManifest low = new AtomicManifest(dir, 32, b -> {}, new StorageBudget(d -> 0));
+        assertThrows(StorageBudget.InsufficientSpaceException.class, () -> low.save(bytes("valid:third")));
+        assertEquals("valid:second", get(dir, "scene.json"));
+        assertEquals("valid:first", get(dir, "scene.json.previous"));
+    }
+    @Test public void readOnlyInspectionNeverRepairsCorruptBase() throws Exception {
+        File dir = folder.newFolder();
+        AtomicManifest m = store(dir);
+        m.save(bytes("valid:first"));
+        m.save(bytes("valid:second"));
+        put(dir, "scene.json", "broken");
+        assertEquals("valid:first", text(m.inspect()));
+        assertEquals("broken", get(dir, "scene.json"));
+        assertFalse(preserved(dir, "scene.json", "broken"));
+    }
+    @Test public void unsupportedOrIncompleteCurrentNeverSilentlyRollsBack() throws Exception {
+        File dir = folder.newFolder();
+        put(dir, "scene.json", "blocked");
+        put(dir, "scene.json.previous", "valid:old");
+        AtomicManifest m = new AtomicManifest(dir, 32, b -> {
+            if (text(b).equals("blocked")) throw new AtomicManifest.RecoveryBlocked("Blocked");
+        });
+        assertThrows(AtomicManifest.RecoveryBlocked.class, m::load);
+        assertEquals("blocked", get(dir, "scene.json"));
+        assertEquals("valid:old", get(dir, "scene.json.previous"));
+    }
+    @Test public void lowStorageDuringRecoveryRetainsCorruptAndBackup() throws Exception {
+        File dir = folder.newFolder();
+        put(dir, "scene.json", "broken");
+        put(dir, "scene.json.previous", "valid:old");
+        AtomicManifest low = new AtomicManifest(dir, 32, b -> {
+            if (!text(b).startsWith("valid:")) throw new IOException("Invalid");
+        }, new StorageBudget(d -> 0));
+        assertThrows(StorageBudget.InsufficientSpaceException.class, low::load);
+        assertEquals("broken", get(dir, "scene.json"));
+        assertEquals("valid:old", get(dir, "scene.json.previous"));
+    }
+    @Test public void nonFileManifestNeverTriggersRollback() throws Exception {
+        File dir = folder.newFolder();
+        assertTrue(new File(dir, "scene.json").mkdir());
+        put(dir, "scene.json.previous", "valid:old");
+        assertThrows(AtomicManifest.RecoveryBlocked.class, () -> store(dir).load());
+        assertTrue(new File(dir, "scene.json").isDirectory());
+        assertEquals("valid:old", get(dir, "scene.json.previous"));
+    }
+    @Test public void repeatedPreservationDoesNotDuplicateIdenticalBytes() throws Exception {
+        File dir = folder.newFolder();
+        put(dir, "scene.json", "broken");
+        File base = new File(dir, "scene.json");
+        Preservation.copy(base, StorageBudget.DEVICE);
+        Preservation.copy(base, StorageBudget.DEVICE);
+        assertEquals(1, dir.listFiles((d,n) -> n.startsWith("scene.json.preserved-")).length);
+        assertEquals("broken", get(dir, "scene.json"));
+    }
+    @Test public void preservationLimitFailsClosedWithoutDeletingOldData() throws Exception {
+        File dir = folder.newFolder();
+        put(dir, "scene.json", "broken");
+        put(dir, "scene.json.previous", "valid:old");
+        for (int i = 0; i < Preservation.MAX_FILES; i++) put(dir, "scene.json.preserved-" + i, "old:" + i);
+        assertThrows(Preservation.LimitReached.class, () -> store(dir).load());
+        assertEquals("broken", get(dir, "scene.json"));
+        assertEquals("valid:old", get(dir, "scene.json.previous"));
+        assertEquals(Preservation.MAX_FILES, dir.listFiles((d,n) -> n.startsWith("scene.json.preserved-")).length);
+    }
 }

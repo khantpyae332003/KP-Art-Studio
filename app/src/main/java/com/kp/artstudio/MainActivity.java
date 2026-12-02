@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 
 public final class MainActivity extends Activity implements EditorCanvas.Listener {
     private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
-            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16, INSTALL_MODEL = 17;
+            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16, INSTALL_MODEL = 17, REPAIR_ASSET = 18;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final ExecutorService THUMBNAILS = Executors.newSingleThreadExecutor();
 
@@ -54,14 +54,20 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private View editorStage, homePage;
     private Button resumeButton;
     private TextView homeStatus;
+    private LinearLayout recentRail;
+    private TextView recentState;
+    private volatile int recentGeneration;
+    static final int RECENT_LIMIT = 6;
     private boolean homeShowing;
     private final Button[] categories = new Button[3];
     private TextView title, status, empty;
-    private Button undoButton, redoButton;
+    private Button undoButton, redoButton, expandButton;
+    private boolean canvasExpanded;
     private int selected = -1;
     private int revision;
     private boolean busy, drawing, comparing, saveFailed, masking, restoringMask;
     private Runnable afterRestore;
+    private String repairProjectId, repairAssetId;
     private boolean maskLasso, maskOutside;
     private int maskWidth = 45;
     private boolean restoring;
@@ -116,9 +122,15 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         status = new TextView(this);
         status.setTextColor(0xffa7c6ce);
         projectLabel.addView(status);
+        expandButton = add(header, R.string.ui_expand_canvas, this::toggleExpandedCanvas);
+        expandButton.setMinWidth(dp(48));
+        expandButton.setMinimumWidth(dp(48));
+        expandButton.setPadding(dp(12), 0, dp(12), 0);
+        updateExpandButton();
         Button export = add(header, R.string.export, this::exportMenu);
         export.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff64e6ca));
         export.setTextColor(0xff102b29);
+        export.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("export", dp(22), 0xff102b29), null, null);
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
         editorStage = stage;
@@ -161,11 +173,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         homePage = createHome();
         root.addView(homePage, new LinearLayout.LayoutParams(-1, 0, 1));
         homeShowing = state != null && state.getBoolean("homeShowing");
+        canvasExpanded = state != null && state.getBoolean("canvasExpanded");
         canvasGrid = state != null && state.getBoolean("canvasGrid");
         canvas.setGrid(canvasGrid);
         showTools(state == null ? 0 : state.getInt("toolGroup", 0));
         applyScene();
         if (state != null) {
+            repairProjectId = state.getString("repairProjectId");
+            repairAssetId = state.getString("repairAssetId");
             exportMime = state.getString("mime", "image/png");
             outputWidth = state.getInt("outputWidth");
             outputHeight = state.getInt("outputHeight");
@@ -214,10 +229,106 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         homeRow(content, R.string.collage, this::collage, R.string.templates, this::templates);
         homeRow(content, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)),
                 R.string.quick_tools, () -> startActivity(new Intent(this, QuickActivity.class)));
+        addRecentSection(content);
         homeRow(content, R.string.projects, this::projects, R.string.backup, this::bundleMenu);
         Button about = add(content, R.string.about, this::about);
         about.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return scroll;
+    }
+
+    private void addRecentSection(LinearLayout content) {
+        TextView heading = new TextView(this);
+        heading.setText(R.string.sort_recent);
+        heading.setTextColor(0xfff7f7fc);
+        heading.setTextSize(18);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        heading.setPadding(dp(4), dp(20), dp(4), dp(8));
+        content.addView(heading);
+        recentState = new TextView(this);
+        recentState.setTextColor(0xffa7aabb);
+        recentState.setPadding(dp(4), dp(4), dp(4), dp(8));
+        content.addView(recentState);
+        recentRail = rail(content);
+    }
+
+    private static final class RecentItem {
+        final File folder;
+        final Scene saved;
+
+        RecentItem(File folder, Scene saved) {
+            this.folder = folder;
+            this.saved = saved;
+        }
+    }
+
+    // Read manifests on the same executor as autosave, then render small previews
+    // on the thumbnail executor so expensive composition never blocks the editor.
+    private void refreshRecentProjects() {
+        if (recentRail == null || homePage.getVisibility() != View.VISIBLE) return;
+        final int generation = ++recentGeneration;
+        recentRail.removeAllViews();
+        recentState.setVisibility(View.VISIBLE);
+        recentState.setText(R.string.working);
+        IO.execute(() -> {
+            java.util.ArrayList<RecentItem> items = new java.util.ArrayList<>();
+            boolean hadError = false;
+            try {
+                for (File folder : store.list(false)) {
+                    if (generation != recentGeneration || items.size() == RECENT_LIMIT) break;
+                    try {
+                        items.add(new RecentItem(folder, store.load(folder)));
+                    } catch (Exception | OutOfMemoryError error) {
+                        hadError = true;
+                    }
+                }
+            } catch (RuntimeException error) {
+                hadError = true;
+            }
+            final boolean error = hadError;
+            runOnUiThread(() -> {
+                if (!recentVisible(generation)) return;
+                recentState.setText(error ? R.string.failed : R.string.projects_empty);
+                recentState.setVisibility(items.isEmpty() || error ? View.VISIBLE : View.GONE);
+                java.util.ArrayList<RecentProjectCard> cards = new java.util.ArrayList<>();
+                for (RecentItem item : items) {
+                    String name = item.saved.data.optString("title");
+                    if (name.trim().isEmpty()) name = getString(R.string.canvas);
+                    String detail = getString(R.string.dimensions, item.saved.width(), item.saved.height());
+                    RecentProjectCard card = new RecentProjectCard(this, name, detail, () -> {
+                        if (busy) { toast(R.string.working); return; }
+                        open(item.folder);
+                    });
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(144), -1);
+                    params.setMargins(dp(4), dp(4), dp(4), dp(8));
+                    recentRail.addView(card, params);
+                    cards.add(card);
+                }
+                if (items.isEmpty()) return;
+                THUMBNAILS.execute(() -> {
+                    for (int i = 0; i < items.size(); i++) {
+                        if (generation != recentGeneration) break;
+                        RecentItem item = items.get(i);
+                        Bitmap preview;
+                        try {
+                            preview = projectThumbnail(item.folder, item.saved);
+                        } catch (Exception | OutOfMemoryError ignored) {
+                            continue; // Keep the accessible project shortcut with its placeholder.
+                        }
+                        RecentProjectCard card = cards.get(i);
+                        runOnUiThread(() -> {
+                            if (recentVisible(generation)) card.setThumbnail(preview);
+                            else preview.recycle();
+                        });
+                    }
+                });
+            });
+        });
+    }
+
+    private boolean recentVisible(int generation) {
+        return generation == recentGeneration && !isFinishing() && !isDestroyed()
+                && homePage.getVisibility() == View.VISIBLE;
     }
 
     private void homeRow(LinearLayout parent, int left, Runnable leftAction, int right, Runnable rightAction) {
@@ -253,6 +364,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void goHome() {
         if (busy) { toast(R.string.working); return; }
         closePanel();
+        canvasExpanded = false;
         homeShowing = true;
         updatePage();
     }
@@ -261,10 +373,35 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         boolean editing = scene != null && !homeShowing;
         editorHeader.setVisibility(editing ? View.VISIBLE : View.GONE);
         editorStage.setVisibility(editing ? View.VISIBLE : View.GONE);
-        panel.setVisibility(editing ? View.VISIBLE : View.GONE);
-        editorTools.setVisibility(editing ? View.VISIBLE : View.GONE);
+        panel.setVisibility(editing && !canvasExpanded ? View.VISIBLE : View.GONE);
+        editorTools.setVisibility(editing && !canvasExpanded ? View.VISIBLE : View.GONE);
+        updateExpandButton();
         homePage.setVisibility(editing ? View.GONE : View.VISIBLE);
         resumeButton.setVisibility(scene == null ? View.GONE : View.VISIBLE);
+        if (editing) {
+            ++recentGeneration;
+            recentRail.removeAllViews();
+        } else {
+            refreshRecentProjects();
+        }
+    }
+
+    private void updateExpandButton() {
+        if (expandButton == null) return;
+        expandButton.setText("");
+        expandButton.setContentDescription(getText(canvasExpanded
+                ? R.string.ui_exit_expanded_canvas : R.string.ui_expand_canvas));
+        expandButton.setSelected(canvasExpanded);
+        expandButton.setCompoundDrawablesWithIntrinsicBounds(
+                new StudioIcon(canvasExpanded ? "collapse" : "expand", dp(24)), null, null, null);
+    }
+
+    private void toggleExpandedCanvas() {
+        if (!ready()) return;
+        closePanel();
+        canvasExpanded = !canvasExpanded;
+        updatePage();
+        canvas.reset();
     }
 
     private int toolGroup;
@@ -329,10 +466,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        state.putString("repairProjectId", repairProjectId);
+        state.putString("repairAssetId", repairAssetId);
         state.putString("mime", exportMime);
         state.putInt("toolGroup", toolGroup);
         state.putBoolean("homeShowing", homeShowing);
         state.putBoolean("canvasGrid", canvasGrid);
+        state.putBoolean("canvasExpanded", canvasExpanded);
         state.putInt("outputWidth", outputWidth);
         state.putInt("outputHeight", outputHeight);
         state.putInt("outputQuality", outputQuality);
@@ -341,7 +481,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     @Override public void onBackPressed() {
         if (busy) { toast(R.string.working); return; }
         if (!homeShowing && scene != null) {
-            if (panel.getChildCount() > 0 || drawing || comparing) closePanel();
+            if (canvasExpanded) toggleExpandedCanvas();
+            else if (panel.getChildCount() > 0 || drawing || comparing) closePanel();
             else goHome();
         } else super.onBackPressed();
     }
@@ -377,9 +518,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         int[][] states = {{-android.R.attr.state_enabled}, {android.R.attr.state_selected}, {}};
         int[] colors = {0xff657083, 0xffc5b4ff, 0xffeef0f8};
         button.setTextColor(new android.content.res.ColorStateList(states, colors));
-        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
-        background.setCornerRadius(dp(12));
-        background.setColor(0xff20232e);
+        android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
+        background.addState(new int[]{-android.R.attr.state_enabled}, toolBackground(0xff171922, 0xff242632));
+        background.addState(new int[]{android.R.attr.state_selected}, toolBackground(0xff38304e, 0xffb6a1ff));
+        background.addState(new int[]{}, toolBackground(0xff20232e, 0xff20232e));
         button.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x33b6a1ff), background, null));
         button.setOnClickListener(view -> action.run());
@@ -389,6 +531,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         return button;
     }
 
+
+    private android.graphics.drawable.GradientDrawable toolBackground(int fill, int stroke) {
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setCornerRadius(dp(12));
+        background.setColor(fill);
+        background.setStroke(dp(1), stroke);
+        return background;
+    }
 
     private String iconFor(int label) {
         if (label == R.string.open_photo || label == R.string.add_photo || label == R.string.photo_tools) return "photo";
@@ -401,6 +551,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         if (label == R.string.undo) return "undo";
         if (label == R.string.redo) return "redo";
         if (label == R.string.layers) return "layers";
+        if (label == R.string.export) return "export";
+        if (label == R.string.lock || label == R.string.unlock) return label == R.string.lock ? "lock" : "unlock";
+        if (label == R.string.hide || label == R.string.show) return label == R.string.hide ? "hide" : "show";
+        if (label == R.string.up || label == R.string.down) return label == R.string.up ? "up" : "down";
+        if (label == R.string.delete) return "trash";
         if (label == R.string.crop) return "crop";
         if (label == R.string.rotate || label == R.string.straighten) return "rotate";
         if (label == R.string.flip || label == R.string.flip_vertical || label == R.string.compare) return "flip";
@@ -455,6 +610,24 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     path(c,8,5,3,10,8,15);c.drawArc(3,10,21,22,-90,150,false,paint);break;
                 case "layers":
                     path(c,12,3,22,9,12,15,2,9,12,3);path(c,2,13,12,19,22,13);path(c,2,17,12,23,22,17);break;
+                case "expand":
+                    path(c,3,9,3,3,9,3);path(c,15,3,21,3,21,9);
+                    path(c,21,15,21,21,15,21);path(c,9,21,3,21,3,15);break;
+                case "collapse":
+                    path(c,3,9,9,9,9,3);path(c,15,3,15,9,21,9);
+                    path(c,21,15,15,15,15,21);path(c,9,21,9,15,3,15);break;
+                case "export":path(c,12,3,12,15);path(c,7,8,12,3,17,8);path(c,4,14,4,21,20,21,20,14);break;
+                case "lock": case "unlock":
+                    c.drawRoundRect(5,10,19,21,2,2,paint);
+                    c.drawArc(8,3,16,15,180,180,false,paint);
+                    if ("lock".equals(type)) path(c,8,9,8,11);
+                    path(c,16,9,16,11);c.drawCircle(12,15,1,paint);break;
+                case "hide": case "show":
+                    c.drawOval(2,6,22,18,paint);c.drawCircle(12,12,3,paint);
+                    if ("hide".equals(type)) path(c,3,3,21,21);break;
+                case "up": path(c,12,20,12,4);path(c,5,11,12,4,19,11);break;
+                case "down": path(c,12,4,12,20);path(c,5,13,12,20,19,13);break;
+                case "trash":path(c,4,6,20,6);path(c,6,6,7,21,17,21,18,6);path(c,9,6,9,3,15,3,15,6);break;
                 case "crop":path(c,6,2,6,18,22,18);path(c,2,6,18,6,18,22);break;
                 case "rotate":c.drawArc(4,4,20,20,-80,285,false,paint);path(c,17,3,21,4,20,9);break;
                 case "flip":path(c,12,3,12,21);path(c,9,5,3,18,9,18,9,5);path(c,15,5,21,18,15,18,15,5);break;
@@ -508,7 +681,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null) return;
+        if (result != RESULT_OK || data == null) {
+            if (request == REPAIR_ASSET) { repairProjectId = null; repairAssetId = null; }
+            return;
+        }
         if (request == COLLAGE_GRID || request == COLLAGE_STRIP) {
             java.util.ArrayList<Uri> images = new java.util.ArrayList<>();
             android.content.ClipData clips = data.getClipData();
@@ -535,7 +711,19 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void handlePicker(int request, Uri uri) {
-        if (request == INSTALL_MODEL) {
+        if (request == REPAIR_ASSET) {
+            File folder = store.find(repairProjectId);
+            String name = repairAssetId;
+            repairProjectId = null;
+            repairAssetId = null;
+            if (folder == null || name == null) { toast(R.string.failed); return; }
+            runJob(() -> {
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    store.repairAsset(folder, name, input);
+                }
+                return folder;
+            }, this::open);
+        } else if (request == INSTALL_MODEL) {
             runJob(() -> {
                 try (InputStream input = getContentResolver().openInputStream(uri)) {
                     PersonSegmentation.install(modelFile(), input);
@@ -575,7 +763,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             try {
                 T result = job.run();
                 runOnUiThread(() -> {
-                    if (isDestroyed() || isFinishing()) return;
+                    if (isDestroyed() || isFinishing()) {
+                        Loaded abandoned = result instanceof Loaded ? (Loaded) result
+                                : result instanceof OpenResult ? ((OpenResult) result).loaded : null;
+                        if (abandoned != null) for (Bitmap bitmap : abandoned.assets.values()) bitmap.recycle();
+                        return;
+                    }
                     busy = false;
                     complete.accept(result);
                     finishRestore();
@@ -587,7 +780,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     busy = false;
                     finishRestore();
                     refreshStatus();
-                    toast(R.string.failed);
+                    toast(error instanceof StorageBudget.InsufficientSpaceException ? R.string.qa_storage_full
+                            : error instanceof ProjectStore.UnsupportedSchemaException ? R.string.qa_schema_newer
+                            : R.string.failed);
                 });
             }
         });
@@ -720,6 +915,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(titleId).setView(content)
                 .setNegativeButton(R.string.cancel, null).create();
         java.util.ArrayList<View> cards = new java.util.ArrayList<>();
+        java.util.ArrayList<android.widget.ImageView> images = new java.util.ArrayList<>();
+        java.util.ArrayList<Bitmap> ownedPreviews = new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
         int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
         Runnable arrange = () -> {
             grid.removeAllViews();
@@ -727,7 +925,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             int shown = 0;
             String query = search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
             for (int i = 0; i < names.length; i++) {
-                if (!names[i].toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+                if (!GallerySearch.matches(names[i], query)) continue;
                 if (shown % columns == 0) {
                     row = new LinearLayout(this);
                     grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -738,6 +936,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 }
                 row.addView(card);
                 shown++;
+            }
+            if (shown == 0) {
+                TextView emptyResults = new TextView(this);
+                emptyResults.setText(R.string.ui_no_gallery_results);
+                emptyResults.setGravity(android.view.Gravity.CENTER);
+                emptyResults.setPadding(dp(12), dp(24), dp(12), dp(24));
+                grid.addView(emptyResults, new LinearLayout.LayoutParams(-1, -2));
             }
             if (row != null && shown % columns != 0) {
                 for (int i = shown % columns; i < columns; i++) {
@@ -757,22 +962,22 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             android.widget.ImageView image = new android.widget.ImageView(this);
             image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            try {
-                image.setImageBitmap(preview.apply(i));
-            } catch (RuntimeException | OutOfMemoryError error) {
-                image.setImageDrawable(new StudioIcon("photo", dp(32)));
-            }
+            image.setImageDrawable(new StudioIcon("photo", dp(32)));
+            images.add(image);
             card.addView(image, new LinearLayout.LayoutParams(-1, dp(112)));
             TextView label = new TextView(this);
             label.setText(names[i]);
             label.setTextSize(13);
             label.setTextColor(0xffeef0f8);
             label.setGravity(android.view.Gravity.CENTER);
-            label.setMaxLines(2);
+            label.setMaxLines(3);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             label.setMinHeight(dp(40));
             card.addView(label, new LinearLayout.LayoutParams(-1, -2));
             card.setContentDescription(names[i]);
             card.setFocusable(true);
+            card.setClickable(true);
             card.setOnClickListener(view -> { dialog.dismiss(); choose.accept(index); });
             cards.add(card);
         }
@@ -782,8 +987,36 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             @Override public void afterTextChanged(android.text.Editable value) {}
         });
         arrange.run();
+        dialog.setOnDismissListener(unused -> {
+            closed.set(true);
+            for (android.widget.ImageView image : images) image.setImageDrawable(null);
+            for (Bitmap bitmap : ownedPreviews) bitmap.recycle();
+            ownedPreviews.clear();
+        });
         dialog.show();
-        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                        | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        THUMBNAILS.execute(() -> {
+            for (int i = 0; i < names.length && !closed.get(); i++) {
+                final int index = i;
+                Bitmap bitmap;
+                try {
+                    bitmap = preview.apply(index);
+                } catch (RuntimeException | OutOfMemoryError error) {
+                    continue;
+                }
+                if (bitmap == null) continue;
+                runOnUiThread(() -> {
+                    if (closed.get() || isDestroyed() || isFinishing()) {
+                        bitmap.recycle();
+                        return;
+                    }
+                    ownedPreviews.add(bitmap);
+                    images.get(index).setImageBitmap(bitmap);
+                });
+            }
+        });
     }
 
     private void importPhoto(Uri uri, boolean addLayer) {
@@ -885,7 +1118,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             String[] names = new String[files.length];
             for (int i = 0; i < files.length; i++) {
                 try {
-                    names[i] = store.load(files[i]).data.optString("title") + "  ·  "
+                    names[i] = store.inspect(files[i]).data.optString("title") + "  ·  "
                             + java.text.DateFormat.getDateTimeInstance().format(
                                     new java.util.Date(new File(files[i], "scene.json").lastModified()));
                 } catch (Exception error) {
@@ -948,7 +1181,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             if (trash) manageTrashed(file);
             else open(file);
         });
-        dialog.setOnDismissListener(unused -> rows.closed = true);
+        dialog.setOnDismissListener(unused -> { rows.closed = true; rows.thumbnails.evictAll(); });
         dialog.show();
         refresh.run();
     }
@@ -1011,7 +1244,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                         Bitmap result = null;
                         try {
                             File folder = projects.files[index];
-                            result = projectThumbnail(folder, store.load(folder));
+                            result = projectThumbnail(folder, store.inspect(folder));
                         } catch (Exception | OutOfMemoryError ignored) {
                             // A missing or corrupt project remains selectable with a placeholder.
                         }
@@ -1103,7 +1336,40 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void open(File folder) {
-        runJob(() -> loadProject(folder), this::install);
+        runJob(() -> {
+            try {
+                return new OpenResult(loadProject(folder), null);
+            } catch (IOException | IllegalArgumentException failure) {
+                if (failure instanceof ProjectStore.UnsupportedSchemaException
+                        || failure instanceof StorageBudget.InsufficientSpaceException) throw failure;
+                java.util.List<String> repairable = store.missingAssets(folder);
+                if (repairable.isEmpty()) throw failure;
+                return new OpenResult(null, repairable);
+            }
+        }, result -> {
+            if (result.loaded != null) install(result.loaded);
+            else if (!folder.getName().equals(repairProjectId)) chooseRepair(folder, result.missing);
+        });
+    }
+
+    private static final class OpenResult {
+        final Loaded loaded;
+        final java.util.List<String> missing;
+        OpenResult(Loaded loaded, java.util.List<String> missing) {
+            this.loaded = loaded;
+            this.missing = missing;
+        }
+    }
+
+    private void chooseRepair(File folder, java.util.List<String> missing) {
+        if (missing.isEmpty()) { toast(R.string.failed); return; }
+        new AlertDialog.Builder(this).setTitle(R.string.qa_repair_title)
+                .setItems(missing.toArray(new String[0]), (dialog, index) -> {
+                    repairProjectId = folder.getName();
+                    repairAssetId = missing.get(index);
+                    pick(REPAIR_ASSET);
+                })
+                .setNegativeButton(R.string.cancel, null).show();
     }
 
     private Loaded loadProject(File folder) throws Exception {
@@ -1114,6 +1380,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private Map<String, Bitmap> loadAssets(File folder, Scene target, Map<String, Bitmap> existing)
             throws IOException {
         Map<String, Bitmap> images = new HashMap<>();
+        try {
         for (int i = 0; i < target.layers().length(); i++) {
             JSONObject layer = target.layer(i);
             if (!"image".equals(layer.optString("type"))) continue;
@@ -1129,6 +1396,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             }
         }
         return images;
+        } catch (IOException | RuntimeException | OutOfMemoryError failure) {
+            // Only newly decoded bitmaps are owned by this failed load.
+            for (Map.Entry<String, Bitmap> entry : images.entrySet()) {
+                if (!existing.containsKey(entry.getKey())) entry.getValue().recycle();
+            }
+            throw failure;
+        }
     }
 
     private void cache(Map<String, Bitmap> assets) {
@@ -1139,7 +1413,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void install(Loaded loaded) {
         closePanel();
-        if (!restoring) homeShowing = false;
+        if (!restoring) {
+            homeShowing = false;
+            canvasExpanded = false;
+        }
         project = loaded.project;
         scene = loaded.scene;
         previews.evictAll();
@@ -1208,7 +1485,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void autosave() {
         File folder = project;
-        Scene snapshot = scene;
+        Scene snapshot = scene.copy();
         int current = ++revision;
         IO.execute(() -> {
             boolean failed = false;
@@ -1222,6 +1499,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 if (current != revision || isDestroyed()) return;
                 saveFailed = result;
                 refreshStatus();
+                if (!result && homePage.getVisibility() == View.VISIBLE) refreshRecentProjects();
             });
         });
     }
@@ -1248,6 +1526,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void closePanel() {
+        ++filterGeneration;
         panel.removeAllViews();
         drawing = comparing = masking = false;
         canvas.setDrawing(false);
@@ -1268,13 +1547,25 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void edit(int label, String current, Consumer<String> complete) {
         EditText field = new EditText(this);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | (label == R.string.text
+                ? android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                : android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES));
+        field.setSingleLine(label != R.string.text);
+        if (label == R.string.text) field.setMaxLines(6);
         field.setText(current);
-        new AlertDialog.Builder(this).setTitle(label).setView(field)
+        field.setSelection(field.length());
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(label).setView(field)
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.apply, (dialog, which) -> {
+                .setPositiveButton(R.string.apply, (unused, which) -> {
                     String value = field.getText().toString().trim();
                     if (!value.isEmpty()) complete.accept(value);
-                }).show();
+                }).create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        field.requestFocus();
+        dialog.show();
     }
 
     private void addText() {
@@ -1301,7 +1592,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
                 R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
                 R.string.g2_letter_spacing, R.string.g2_text_outline, R.string.g2_text_outline_color,
-                R.string.g2_text_bg, R.string.g2_text_bg_clear};
+                R.string.g2_text_bg, R.string.g2_text_bg_clear, R.string.ui_text_presets,
+                R.string.ui_text_gradient, R.string.ui_text_shadow};
         panelHeading(R.string.typography);
         LinearLayout row = rail(panel);
         java.util.function.IntConsumer selectOption = item -> {
@@ -1311,13 +1603,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                             value -> change(layer -> Scene.put(layer, "text", value)));
                     break;
                 case 1:
-                    textOption(R.string.font, "fontFamily",
-                            new String[]{"sans-serif", "serif", "monospace"},
-                            R.string.font_sans, R.string.font_serif, R.string.font_mono);
+                    fontOptions(false);
                     break;
                 case 2:
-                    textOption(R.string.font_style, "fontStyle", new Integer[]{0, 1, 2, 3},
-                            R.string.normal, R.string.font_bold, R.string.font_italic, R.string.font_bold_italic);
+                    fontOptions(true);
                     break;
                 case 3:
                     slider(R.string.font_size, "fontSize", 1,
@@ -1331,14 +1620,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     slider(R.string.line_spacing, "lineSpacing", 75, 200, 100, 100);
                     break;
                 case 6:
-                    edit(R.string.text_color, String.format(java.util.Locale.ROOT, "#%06X",
-                            scene.layer(selected).optInt("color", -1) & 0xffffff), color -> {
-                        if (!color.matches("#[0-9a-fA-F]{6}")) {
-                            toast(R.string.invalid_color);
-                            return;
-                        }
-                        change(layer -> Scene.put(layer, "color", android.graphics.Color.parseColor(color)));
-                    });
+                    pickColor(scene.layer(selected).optInt("color", -1),
+                            color -> change(layer -> {
+                                Scene.put(layer, "color", color);
+                                layer.remove("textGradientStart");
+                                layer.remove("textGradientEnd");
+                            }));
                     break;
                 case 7:
                     change(layer -> Scene.put(layer, "underline", !layer.optBoolean("underline")));
@@ -1363,6 +1650,15 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 case 13:
                     change(layer -> layer.remove("textBgColor"));
                     break;
+                case 14:
+                    typographyPresets();
+                    break;
+                case 15:
+                    textGradient();
+                    break;
+                case 16:
+                    textShadow();
+                    break;
                 default:
                     break;
             }
@@ -1376,9 +1672,186 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         }
     }
 
+    private void textGradient() {
+        if (!active("text")) return;
+        JSONObject source = scene.layer(selected);
+        final String id = source.optString("id");
+        int[] colors = {source.optInt("textGradientStart", source.optInt("color", -1)),
+                source.optInt("textGradientEnd", 0xffb6a1ff)};
+        LinearLayout options = new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dp(12), dp(8), dp(12), dp(8));
+        View swatch = new View(this);
+        options.addView(swatch, new LinearLayout.LayoutParams(-1, dp(56)));
+        Runnable update = () -> {
+            android.graphics.drawable.GradientDrawable gradient = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, colors.clone());
+            gradient.setCornerRadius(dp(8));
+            swatch.setBackground(gradient);
+        };
+        update.run();
+        add(options, R.string.ui_gradient_start, () -> StudioColorPicker.show(this, colors[0], color -> {
+            colors[0] = color;
+            update.run();
+        }));
+        add(options, R.string.ui_gradient_end, () -> StudioColorPicker.show(this, colors[1], color -> {
+            colors[1] = color;
+            update.run();
+        }));
+        new AlertDialog.Builder(this).setTitle(R.string.ui_text_gradient).setView(options)
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.reset, (dialog, which) -> {
+                    if (active("text") && id.equals(scene.layer(selected).optString("id"))) {
+                        change(layer -> {
+                            layer.remove("textGradientStart");
+                            layer.remove("textGradientEnd");
+                        });
+                    }
+                })
+                .setPositiveButton(R.string.apply, (dialog, which) -> {
+                    if (active("text") && id.equals(scene.layer(selected).optString("id"))) {
+                        change(layer -> {
+                            Scene.put(layer, "textGradientStart", colors[0]);
+                            Scene.put(layer, "textGradientEnd", colors[1]);
+                        });
+                    }
+                }).show();
+    }
+
+    private void textShadow() {
+        if (!active("text")) return;
+        JSONObject layer = scene.layer(selected);
+        final String id = layer.optString("id");
+        new AlertDialog.Builder(this).setTitle(R.string.ui_text_shadow)
+                .setItems(labels(R.string.ui_shadow_radius, R.string.ui_shadow_x,
+                        R.string.ui_shadow_y, R.string.ui_shadow_color, R.string.reset), (dialog, which) -> {
+                    if (!active("text") || !id.equals(scene.layer(selected).optString("id"))) return;
+                    switch (which) {
+                        case 0: slider(R.string.ui_shadow_radius, "shadowRadius", 0, 25, 3, 1); break;
+                        case 1: slider(R.string.ui_shadow_x, "shadowDx", -32, 32, 1, 1); break;
+                        case 2: slider(R.string.ui_shadow_y, "shadowDy", -32, 32, 2, 1); break;
+                        case 3: pickColor(layer.optInt("shadowColor", 0xff000000),
+                                color -> change(item -> Scene.put(item, "shadowColor", color))); break;
+                        case 4: change(item -> {
+                            item.remove("shadowRadius");
+                            item.remove("shadowDx");
+                            item.remove("shadowDy");
+                            item.remove("shadowColor");
+                        }); break;
+                        default: break;
+                    }
+                }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void typographyPresets() {
+        if (!active("text")) return;
+        JSONObject source = scene.layer(selected);
+        String id = source.optString("id");
+        String sample = source.optString("text");
+        int[] names = {R.string.ui_preset_clean, R.string.ui_preset_editorial,
+                R.string.ui_preset_outline, R.string.ui_preset_caption};
+        String[] choices = labels(names);
+        visualGallery(R.string.ui_text_presets, choices,
+                index -> TypographyPresets.preview(index, sample.isEmpty() ? choices[index] : sample),
+                index -> {
+                    if (!active("text") || !id.equals(scene.layer(selected).optString("id"))) return;
+                    change(layer -> TypographyPresets.apply(layer, index));
+                });
+    }
+
+    private void fontOptions(boolean styles) {
+        if (!active("text")) return;
+        JSONObject layer = scene.layer(selected);
+        String id = layer.optString("id");
+        String family = layer.optString("fontFamily", "sans-serif");
+        int style = layer.optInt("fontStyle", 0);
+        String sample = layer.optString("text");
+        String[] families = {"sans-serif", "serif", "monospace"};
+        int[] labels = styles
+                ? new int[]{R.string.normal, R.string.font_bold, R.string.font_italic, R.string.font_bold_italic}
+                : new int[]{R.string.font_sans, R.string.font_serif, R.string.font_mono};
+        android.widget.ArrayAdapter<Integer> adapter = new android.widget.ArrayAdapter<Integer>(
+                this, android.R.layout.simple_list_item_1) {
+            @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+                return StudioToolPreview.fontRow(MainActivity.this, getString(labels[position]), sample,
+                        styles ? family : families[position], styles ? position : style,
+                        styles ? position == style : families[position].equals(family));
+            }
+        };
+        for (int i = 0; i < labels.length; i++) adapter.add(i);
+        new AlertDialog.Builder(this).setTitle(styles ? R.string.font_style : R.string.font)
+                .setAdapter(adapter, (dialog, index) -> {
+                    if (!active("text") || !id.equals(scene.layer(selected).optString("id"))) return;
+                    if (styles) change(item -> Scene.put(item, "fontStyle", index));
+                    else change(item -> Scene.put(item, "fontFamily", families[index]));
+                }).setNegativeButton(R.string.cancel, null).show();
+    }
+
     private void textOption(int title, String key, Object[] values, int... names) {
         new AlertDialog.Builder(this).setTitle(title).setItems(labels(names),
                 (dialog, index) -> change(layer -> Scene.put(layer, key, values[index]))).show();
+    }
+
+    private int brushOpacity = 100;
+    private int brushHardness = 100;
+    private String brushSymmetry = "none";
+
+    private void brushSettings() {
+        if (!drawing || !ready()) return;
+        LinearLayout options = new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dp(16), dp(8), dp(16), dp(8));
+        SeekBar opacity = brushSettingSlider(options, R.string.ui_brush_opacity, brushOpacity, 100, 0);
+        SeekBar hardness = brushSettingSlider(options, R.string.ui_brush_hardness, brushHardness, 95, 5);
+        hardness.setEnabled("airbrush".equals(brush));
+        TextView caption = new TextView(this);
+        caption.setText(R.string.ui_brush_symmetry);
+        options.addView(caption);
+        android.widget.RadioGroup choices = new android.widget.RadioGroup(this);
+        String[] ids = {"none", "horizontal", "vertical", "quad"};
+        int[] labels = {R.string.normal, R.string.ui_symmetry_horizontal, R.string.ui_symmetry_vertical,
+                R.string.ui_symmetry_quad};
+        for (int i = 0; i < ids.length; i++) {
+            android.widget.RadioButton option = new android.widget.RadioButton(this);
+            option.setId(View.generateViewId());
+            option.setText(labels[i]);
+            option.setTag(ids[i]);
+            option.setMinHeight(dp(48));
+            choices.addView(option);
+            if (ids[i].equals(brushSymmetry)) choices.check(option.getId());
+        }
+        options.addView(choices);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(options);
+        new AlertDialog.Builder(this).setTitle(R.string.ui_brush_settings).setView(scroll)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, (dialog, which) -> {
+                    if (!drawing || !ready()) return;
+                    brushOpacity = opacity.getProgress();
+                    brushHardness = hardness.getProgress() + 5;
+                    View selected = choices.findViewById(choices.getCheckedRadioButtonId());
+                    brushSymmetry = selected == null ? "none" : (String) selected.getTag();
+                    canvas.setBrushOptions(brushOpacity, brushHardness, brushSymmetry);
+                }).show();
+    }
+
+    private SeekBar brushSettingSlider(LinearLayout parent, int title, int initial, int max, int offset) {
+        TextView label = new TextView(this);
+        label.setText(getString(R.string.parameter, getString(title), initial));
+        parent.addView(label);
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(max);
+        bar.setProgress(initial - offset);
+        bar.setContentDescription(getText(title));
+        parent.addView(bar, new LinearLayout.LayoutParams(-1, dp(48)));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar view) {}
+            @Override public void onStopTrackingTouch(SeekBar view) {}
+            @Override public void onProgressChanged(SeekBar view, int value, boolean user) {
+                label.setText(getString(R.string.parameter, getString(title), value + offset));
+            }
+        });
+        return bar;
     }
 
     private void drawMode() {
@@ -1388,6 +1861,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         drawing = true;
         canvas.setDrawing(true);
         canvas.setBrush(brush, brushColor, brushSize);
+        canvas.setBrushOptions(brushOpacity, brushHardness, brushSymmetry);
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView caption = new TextView(this);
@@ -1399,6 +1873,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(heading, R.string.done_drawing, this::closePanel);
         panel.addView(heading);
         LinearLayout brushes = rail(panel);
+        add(brushes, R.string.ui_brush_settings, this::brushSettings);
         String[] ids = {"pen", "marker", "pencil", "ink", "airbrush", "neon"};
         int[] names = {R.string.pen, R.string.marker, R.string.g2_pencil,
                 R.string.g2_ink, R.string.g2_airbrush, R.string.g2_neon_brush};
@@ -1411,7 +1886,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 for (int j = 0; j < buttons.length; j++) buttons[j].setSelected(j == index);
             });
             button.setSelected(ids[i].equals(brush));
-            button.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("pen", dp(22)), null, null);
+            android.graphics.drawable.BitmapDrawable preview = new android.graphics.drawable.BitmapDrawable(
+                    getResources(), StudioToolPreview.brush(ids[i]));
+            preview.setBounds(0, 0, dp(64), dp(32));
+            button.setCompoundDrawables(null, preview, null, null);
             buttons[i] = button;
         }
         LinearLayout controls = new LinearLayout(this);
@@ -1445,18 +1923,30 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             circle.setColor(value);
             circle.setStroke(dp(1), 0xff8a8799);
-            swatch.setBackground(circle);
+            android.graphics.drawable.GradientDrawable chosen = new android.graphics.drawable.GradientDrawable();
+            chosen.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            chosen.setColor(value);
+            chosen.setStroke(dp(3), 0xffb6a1ff);
+            android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_selected}, chosen);
+            states.addState(new int[]{}, circle);
+            swatch.setBackground(states);
             swatch.setContentDescription(String.format(java.util.Locale.ROOT, "#%06X", value & 0xffffff));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
             lp.setMargins(dp(4), dp(4), dp(4), dp(4));
             colors.addView(swatch, lp);
+            swatch.setFocusable(true);
+            swatch.setSelected(brushColor == value);
             swatch.setOnClickListener(view -> {
+                for (int i = 0; i < colors.getChildCount(); i++) colors.getChildAt(i).setSelected(false);
+                view.setSelected(true);
                 brushColor = value;
                 canvas.setBrush(brush, brushColor, brushSize);
             });
         }
         add(colors, R.string.color, () -> pickColor(brushColor, color -> {
             brushColor = color;
+            for (int i = 0; i < palette.length; i++) colors.getChildAt(i).setSelected(palette[i] == color);
             canvas.setBrush(brush, brushColor, brushSize);
         }));
     }
@@ -1524,12 +2014,55 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void pickColor(int initial, Consumer<Integer> apply) {
-        edit(R.string.color, String.format(java.util.Locale.ROOT, "#%06X", initial & 0xffffff), value -> {
-            if (!value.matches("#[0-9a-fA-F]{6}")) {
-                toast(R.string.invalid_color);
+        StudioColorPicker.show(this, initial, apply, () -> pickCanvasColor(apply));
+    }
+
+    private void pickCanvasColor(Consumer<Integer> apply) {
+        if (!ready()) return;
+        Scene snapshot = scene.copy();
+        File folder = project;
+        CanvasColorSampler sampler = new CanvasColorSampler(this);
+        android.widget.ScrollView samplerScroll = new android.widget.ScrollView(this);
+        samplerScroll.addView(sampler);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.ui_eyedropper)
+                .setView(samplerScroll).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, null).create();
+        java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
+        sampler.setColorListener(color -> {
+            if (dialog.isShowing()) dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(color != null);
+        });
+        dialog.setOnShowListener(unused -> {
+            Button confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            confirm.setEnabled(false);
+            confirm.setOnClickListener(view -> {
+                Integer color = sampler.selectedColor();
+                if (color == null) return;
+                dialog.dismiss();
+                apply.accept(color);
+            });
+        });
+        dialog.setOnDismissListener(unused -> {
+            closed.set(true);
+            sampler.release();
+        });
+        dialog.show();
+        THUMBNAILS.execute(() -> {
+            Bitmap preview;
+            try {
+                preview = ExportPreview.render(folder, snapshot, false, snapshot.width(), snapshot.height());
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                runOnUiThread(() -> {
+                    if (!closed.get() && !isDestroyed()) sampler.failed();
+                });
                 return;
             }
-            apply.accept(android.graphics.Color.parseColor(value));
+            runOnUiThread(() -> {
+                if (closed.get() || isDestroyed() || isFinishing()) {
+                    preview.recycle();
+                    return;
+                }
+                sampler.setBitmap(preview);
+            });
         });
     }
 
@@ -1754,33 +2287,78 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             toast(R.string.no_layers);
             return;
         }
-        String[] labels = new String[count];
-        for (int i = 0; i < count; i++) {
-            JSONObject layer = scene.layer(count - i - 1);
-            labels[i] = layer.optString("title")
-                    + (layer.optBoolean("hidden") ? "  ·  " + getString(R.string.hidden) : "")
-                    + (layer.optBoolean("locked") ? "  ·  " + getString(R.string.locked) : "");
-        }
+        java.util.ArrayList<Integer> order = new java.util.ArrayList<>();
+        for (int i = count - 1; i >= 0; i--) order.add(i);
+        android.widget.ArrayAdapter<Integer> adapter = new android.widget.ArrayAdapter<Integer>(
+                this, android.R.layout.simple_list_item_1, order) {
+            @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+                int index = getItem(position);
+                return layerInspectorRow(MainActivity.this, scene.layer(index), index == selected);
+            }
+        };
         new AlertDialog.Builder(this).setTitle(R.string.layers)
-                .setSingleChoiceItems(labels, selected < 0 ? -1 : count - selected - 1, (dialog, index) -> {
-                    dialog.dismiss();
-                    selected = count - index - 1;
+                .setAdapter(adapter, (dialog, index) -> {
+                    selected = order.get(index);
                     applyScene();
                     layerActions();
                 }).setNegativeButton(R.string.cancel, null).show();
     }
 
+    static TextView layerInspectorRow(android.content.Context context, JSONObject layer, boolean current) {
+        float density = context.getResources().getDisplayMetrics().density;
+        TextView row = new TextView(context);
+        String type = layer.optString("type");
+        int typeLabel;
+        String icon;
+        switch (type) {
+            case "image": typeLabel = R.string.photo_tools; icon = "photo"; break;
+            case "text": typeLabel = R.string.text; icon = "text"; break;
+            case "stroke": typeLabel = R.string.draw; icon = "pen"; break;
+            case "shape": typeLabel = R.string.shapes; icon = "shapes"; break;
+            default: typeLabel = R.string.layers; icon = "layers"; break;
+        }
+        String name = layer.optString("title");
+        if (name.trim().isEmpty()) name = context.getString(typeLabel);
+        String label = name + "\n" + context.getString(typeLabel)
+                + (layer.optBoolean("hidden") ? " · " + context.getString(R.string.hidden) : "")
+                + (layer.optBoolean("locked") ? " · " + context.getString(R.string.locked) : "");
+        row.setText(label);
+        row.setContentDescription(label);
+        row.setSelected(current);
+        row.setTextSize(14);
+        row.setTextColor(current ? 0xffe3dafa : 0xffeef0f8);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinHeight(Math.round(64 * density));
+        row.setPadding(Math.round(16 * density), Math.round(8 * density),
+                Math.round(16 * density), Math.round(8 * density));
+        row.setCompoundDrawablesWithIntrinsicBounds(new StudioIcon(icon, Math.round(26 * density)), null, null, null);
+        row.setCompoundDrawablePadding(Math.round(14 * density));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(current ? 0xff38304e : 0xff20232e);
+        background.setCornerRadius(Math.round(8 * density));
+        if (current) background.setStroke(Math.max(1, Math.round(density)), 0xffb6a1ff);
+        row.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33b6a1ff), background, null));
+        return row;
+    }
+
     private void layerActions() {
         JSONObject layer = scene.layer(selected);
+        if (layer == null) return;
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView name = layerInspectorRow(this, layer, true);
+        heading.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        add(heading, R.string.done, this::closePanel);
+        panel.addView(heading, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = rail(panel);
-        add(row, R.string.done, this::closePanel);
         add(row, layer.optBoolean("hidden") ? R.string.show : R.string.hide,
                 () -> { change(item -> Scene.put(item, "hidden", !item.optBoolean("hidden"))); closePanel(); });
         add(row, layer.optBoolean("locked") ? R.string.unlock : R.string.lock,
                 () -> { change(item -> Scene.put(item, "locked", !item.optBoolean("locked"))); closePanel(); });
         if (layer.optBoolean("locked")) return;
-        add(row, R.string.up, () -> reorder(1));
-        add(row, R.string.down, () -> reorder(-1));
+        add(row, R.string.up, () -> reorder(1)).setEnabled(selected < scene.layers().length() - 1);
+        add(row, R.string.down, () -> reorder(-1)).setEnabled(selected > 0);
         add(row, R.string.opacity, () -> slider(R.string.opacity, "opacity", 0, 100, 100, 100));
         add(row, R.string.angle, () -> slider(R.string.angle, "angle", -180, 180, 0, 1));
         add(row, R.string.scale, this::scaleLayer);
@@ -1861,6 +2439,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             throw new IllegalStateException(error);
         }
         commit(next, destination);
+        closePanel();
+        layerActions();
     }
 
     private void blend() {
@@ -1985,31 +2565,57 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         }
     }
 
+    private volatile int filterGeneration;
+    private boolean favoritesOnly;
+
     private void filters() {
         if (!active("image")) return;
         closePanel();
+        final int generation = filterGeneration;
         panelHeading(R.string.filters);
-        java.util.List<com.kp.artstudio.creative.filters.FilterPreset> catalog =
-                com.kp.artstudio.creative.filters.FilterCatalog.all();
-        String[] presets = new String[catalog.size()];
-        int[] names = {R.string.normal, R.string.mono, R.string.vivid, R.string.warm,
-                R.string.invert, R.string.cool, R.string.film, R.string.sepia};
-        for (int i = 0; i < presets.length; i++) presets[i] = catalog.get(i).id;
+        FilterFavorites favorites = new FilterFavorites(getPreferences(MODE_PRIVATE));
+        LinearLayout controls = new LinearLayout(this);
+        panel.addView(controls);
+        Button scope = add(controls, favoritesOnly ? R.string.ui_all_filters : R.string.ui_favorites, () -> {
+            favoritesOnly = !favoritesOnly;
+            filters();
+        });
+        scope.setSelected(favoritesOnly);
+        equalWidth(scope);
         JSONObject photo = scene.layer(selected);
         String photoId = photo.optString("id");
+        String initial = photo.optString("filter");
+        Button favorite = add(controls, favorites.contains(initial) ? R.string.ui_remove_favorite : R.string.ui_add_favorite, () -> {
+            if (!active("image") || !photoId.equals(scene.layer(selected).optString("id"))) {
+                closePanel();
+                return;
+            }
+            favorites.toggle(scene.layer(selected).optString("filter"));
+            filters();
+        });
+        equalWidth(favorite);
+        favorite.setSelected(favorites.contains(initial));
+
+        java.util.List<com.kp.artstudio.creative.filters.FilterPreset> catalog =
+                com.kp.artstudio.creative.filters.FilterCatalog.all();
+        int[] names = {R.string.normal, R.string.mono, R.string.vivid, R.string.warm,
+                R.string.invert, R.string.cool, R.string.film, R.string.sepia};
         Bitmap source = previews.get(photo.optString("asset"));
         LinearLayout row = rail(panel);
-        Button[] cards = new Button[presets.length];
-        for (int i = 0; i < presets.length; i++) {
-            final int index = i;
+        java.util.ArrayList<String> presets = new java.util.ArrayList<>();
+        java.util.ArrayList<Button> cards = new java.util.ArrayList<>();
+        for (int i = 0; i < catalog.size(); i++) {
+            final int catalogIndex = i;
+            final String id = catalog.get(i).id;
+            if (favoritesOnly && !favorites.contains(id)) continue;
             Button card = add(row, i < names.length ? names[i] : R.string.filters, () -> {
                 if (!active("image") || !photoId.equals(scene.layer(selected).optString("id"))) {
                     closePanel();
                     return;
                 }
                 change(layer -> {
-                    Scene.put(layer, "filter", presets[index]);
-                    com.kp.artstudio.creative.filters.FilterPreset selectedPreset = catalog.get(index);
+                    Scene.put(layer, "filter", id);
+                    com.kp.artstudio.creative.filters.FilterPreset selectedPreset = catalog.get(catalogIndex);
                     String creativeEffect = creativeEffectFor(selectedPreset.effectType);
                     if (creativeEffect.isEmpty()) layer.remove("creativeEffect");
                     else {
@@ -2020,19 +2626,48 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     }
                     layer.remove("filterIntensity");
                 });
-                for (int j = 0; j < cards.length; j++) cards[j].setSelected(j == index);
+                for (int k = 0; k < cards.size(); k++) cards.get(k).setSelected(presets.get(k).equals(id));
+                favorite.setSelected(favorites.contains(id));
+                favorite.setText(favorites.contains(id) ? R.string.ui_remove_favorite : R.string.ui_add_favorite);
             });
-            cards[i] = card;
             if (i >= names.length) card.setText(catalog.get(i).label);
-            card.setSelected(presets[i].equals(photo.optString("filter")));
+            card.setSelected(id.equals(initial));
             card.setMinWidth(dp(84));
             card.setPadding(dp(6), dp(6), dp(6), dp(6));
-            if (source != null && !source.isRecycled()) {
-                android.graphics.drawable.BitmapDrawable thumb = new android.graphics.drawable.BitmapDrawable(
-                        getResources(), presetPreview(source, presets[i]));
-                thumb.setBounds(0, 0, dp(66), dp(66));
-                card.setCompoundDrawablesWithIntrinsicBounds(null, thumb, null, null);
-            }
+            presets.add(id);
+            cards.add(card);
+        }
+        if (cards.isEmpty()) {
+            TextView emptyFavorites = new TextView(this);
+            emptyFavorites.setText(R.string.ui_no_favorites);
+            emptyFavorites.setPadding(dp(8), dp(8), dp(8), dp(8));
+            panel.addView(emptyFavorites);
+        }
+        // Never render the entire catalog on the UI thread. Closing or rebuilding
+        // the panel invalidates pending previews; the scene is not mutated here.
+        if (source != null && !source.isRecycled() && !cards.isEmpty()) {
+            THUMBNAILS.execute(() -> {
+                for (int k = 0; k < presets.size(); k++) {
+                    if (generation != filterGeneration) break;
+                    final int index = k;
+                    Bitmap rendered;
+                    try {
+                        rendered = presetPreview(source, presets.get(index));
+                    } catch (RuntimeException | OutOfMemoryError unavailable) {
+                        continue;
+                    }
+                    runOnUiThread(() -> {
+                        if (generation != filterGeneration || isDestroyed() || isFinishing()) {
+                            rendered.recycle();
+                            return;
+                        }
+                        android.graphics.drawable.BitmapDrawable thumb =
+                                new android.graphics.drawable.BitmapDrawable(getResources(), rendered);
+                        thumb.setBounds(0, 0, dp(66), dp(66));
+                        cards.get(index).setCompoundDrawablesWithIntrinsicBounds(null, thumb, null, null);
+                    });
+                }
+            });
         }
         Button intensity = add(panel, R.string.filter_intensity, () -> {
             if (active("image") && photoId.equals(scene.layer(selected).optString("id"))) {
@@ -2325,9 +2960,20 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             option.setTag(i);
             option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
             format.addView(option, new android.widget.RadioGroup.LayoutParams(0, -2, 1));
-            if (i == 0) format.check(option.getId());
+            if (i == 0 && !"image/jpeg".equals(exportMime) && !"image/webp".equals(exportMime)
+                    || i == 1 && "image/jpeg".equals(exportMime)
+                    || i == 2 && "image/webp".equals(exportMime)) format.check(option.getId());
         }
         options.addView(format);
+        android.widget.ImageView exportPreview = new android.widget.ImageView(this);
+        exportPreview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        exportPreview.setBackground(new ExportPreview.Checkerboard(dp(8)));
+        exportPreview.setContentDescription(getText(R.string.ui_export_preview));
+        options.addView(exportPreview, new LinearLayout.LayoutParams(-1, dp(144)));
+        TextView previewStatus = new TextView(this);
+        previewStatus.setTextColor(0xffd8d4e5);
+        previewStatus.setText(R.string.working);
+        options.addView(previewStatus);
         EditText width = exportNumber(options, R.string.output_width, scene.width());
         EditText height = exportNumber(options, R.string.output_height, scene.height());
         LinearLayout sizes = new LinearLayout(this);
@@ -2346,7 +2992,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         SeekBar quality = new SeekBar(this);
         quality.setContentDescription(getText(R.string.output_quality));
         quality.setMax(99);
-        quality.setProgress(94);
+        quality.setProgress(outputWidth > 0 ? Math.max(0, Math.min(99, outputQuality - 1)) : 94);
         quality.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
         quality.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffd5c6ff));
         options.addView(quality);
@@ -2363,7 +3009,71 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             @Override public void onStopTrackingTouch(SeekBar bar) {}
             @Override public void onProgressChanged(SeekBar bar, int value, boolean user) { qualityState.run(); }
         });
-        format.setOnCheckedChangeListener((group, id) -> qualityState.run());
+        final Scene previewScene = scene.copy();
+        final File previewFolder = project;
+        final android.os.Handler previewHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final java.util.concurrent.atomic.AtomicInteger previewGeneration = new java.util.concurrent.atomic.AtomicInteger();
+        final Bitmap[] currentPreview = {null};
+        final Runnable[] scheduled = {null};
+        Runnable refreshPreview = () -> {
+            int generation = previewGeneration.incrementAndGet();
+            if (scheduled[0] != null) previewHandler.removeCallbacks(scheduled[0]);
+            int w, h;
+            try {
+                w = Integer.parseInt(width.getText().toString());
+                h = Integer.parseInt(height.getText().toString());
+                ExportPreview.dimensions(w, h);
+            } catch (IllegalArgumentException invalid) {
+                previewStatus.setText(R.string.invalid_output);
+                exportPreview.setImageDrawable(null);
+                if (currentPreview[0] != null) currentPreview[0].recycle();
+                currentPreview[0] = null;
+                return;
+            }
+            View choice = format.findViewById(format.getCheckedRadioButtonId());
+            boolean opaque = choice != null && ((Integer) choice.getTag()) == 1;
+            previewStatus.setText(R.string.working);
+            scheduled[0] = () -> THUMBNAILS.execute(() -> {
+                if (previewGeneration.get() != generation) return;
+                Bitmap rendered;
+                try {
+                    rendered = ExportPreview.render(previewFolder, previewScene, opaque, w, h);
+                } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                    runOnUiThread(() -> {
+                        if (previewGeneration.get() == generation && !isDestroyed() && !isFinishing()) {
+                            exportPreview.setImageDrawable(null);
+                            if (currentPreview[0] != null) currentPreview[0].recycle();
+                            currentPreview[0] = null;
+                            previewStatus.setText(R.string.failed);
+                        }
+                    });
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if (previewGeneration.get() != generation || isDestroyed() || isFinishing()) {
+                        rendered.recycle();
+                        return;
+                    }
+                    Bitmap old = currentPreview[0];
+                    currentPreview[0] = rendered;
+                    exportPreview.setImageBitmap(rendered);
+                    if (old != null) old.recycle();
+                    previewStatus.setText(getString(R.string.dimensions, w, h));
+                });
+            });
+            previewHandler.postDelayed(scheduled[0], 180);
+        };
+        android.text.TextWatcher dimensionWatcher = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { refreshPreview.run(); }
+            @Override public void afterTextChanged(android.text.Editable text) {}
+        };
+        width.addTextChangedListener(dimensionWatcher);
+        height.addTextChangedListener(dimensionWatcher);
+        format.setOnCheckedChangeListener((group, id) -> {
+            qualityState.run();
+            refreshPreview.run();
+        });
         qualityState.run();
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(options);
@@ -2378,6 +3088,16 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             });
         }
         AlertDialog dialog = exportDialog.create();
+        dialog.setOnDismissListener(unused -> {
+            previewGeneration.incrementAndGet();
+            if (scheduled[0] != null) previewHandler.removeCallbacks(scheduled[0]);
+            exportPreview.setImageDrawable(null);
+            if (currentPreview[0] != null) currentPreview[0].recycle();
+            currentPreview[0] = null;
+        });
+        if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                        | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             try {
                 int w = Integer.parseInt(width.getText().toString());
@@ -2402,6 +3122,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             }
         }));
         dialog.show();
+        refreshPreview.run();
     }
 
     private EditText exportNumber(LinearLayout options, int label, int initial) {
@@ -2411,48 +3132,107 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         EditText field = new EditText(this);
         field.setContentDescription(getText(label));
         field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        field.setText(getString(R.string.numeric_value, initial));
+        field.setText(Integer.toString(initial));
         options.addView(field);
         return field;
     }
 
     private void exportImage(Uri uri) {
-        Scene snapshot = scene;
+        if (!ready()) return;
+        Scene snapshot = scene.copy();
         File folder = project;
         String mime = exportMime;
         int width = outputWidth > 0 ? outputWidth : snapshot.width();
         int height = outputHeight > 0 ? outputHeight : snapshot.height();
         int quality = outputQuality;
-        runJob(() -> {
-            File encoded = File.createTempFile("export-", ".image", getCacheDir());
+        ExportOperation operation = new ExportOperation();
+        busy = true;
+        refreshStatus();
+        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.export)
+                .setMessage(R.string.ui_export_rendering)
+                .setNegativeButton(R.string.cancel, null).setCancelable(false).create();
+        progress.setOnShowListener(unused -> progress.getButton(AlertDialog.BUTTON_NEGATIVE)
+                .setOnClickListener(view -> {
+                    if (operation.cancel()) {
+                        progress.setMessage(getText(R.string.ui_export_cancelling));
+                        view.setEnabled(false);
+                    } else {
+                        progress.setMessage(getText(R.string.ui_export_writing));
+                        view.setEnabled(false);
+                    }
+                }));
+        progress.show();
+        IO.execute(() -> {
+            File encoded = null;
+            boolean success = false;
+            boolean destinationStarted = false;
             try {
+                operation.check();
+                encoded = File.createTempFile("export-", ".image", getCacheDir());
                 Bitmap bitmap = SceneRenderer.render(folder, snapshot, "image/jpeg".equals(mime), width, height);
-                try (OutputStream temp = new java.io.FileOutputStream(encoded)) {
-                    Bitmap.CompressFormat format = Bitmap.CompressFormat.PNG;
-                    if ("image/jpeg".equals(mime)) format = Bitmap.CompressFormat.JPEG;
-                    if ("image/webp".equals(mime)) format = Build.VERSION.SDK_INT >= 30
-                            ? (quality == 100 ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP_LOSSY)
-                            : Bitmap.CompressFormat.WEBP;
-                    if (!bitmap.compress(format, quality, temp)) throw new IOException("Export encoding failed");
+                try {
+                    operation.check();
+                    runOnUiThread(() -> {
+                        if (!operation.isCancelled() && progress.isShowing()) {
+                            progress.setMessage(getText(R.string.ui_export_encoding));
+                        }
+                    });
+                    try (OutputStream temp = new java.io.FileOutputStream(encoded)) {
+                        Bitmap.CompressFormat format = Bitmap.CompressFormat.PNG;
+                        if ("image/jpeg".equals(mime)) format = Bitmap.CompressFormat.JPEG;
+                        if ("image/webp".equals(mime)) format = Build.VERSION.SDK_INT >= 30
+                                ? (quality == 100 ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP_LOSSY)
+                                : Bitmap.CompressFormat.WEBP;
+                        if (!bitmap.compress(format, quality, temp)) throw new IOException("Export encoding failed");
+                    }
                 } finally {
                     bitmap.recycle();
                 }
+                operation.check();
                 android.graphics.BitmapFactory.Options metadata = new android.graphics.BitmapFactory.Options();
                 metadata.inJustDecodeBounds = true;
                 android.graphics.BitmapFactory.decodeFile(encoded.getPath(), metadata);
                 if (metadata.outWidth != width || metadata.outHeight != height) throw new IOException("Invalid output");
+                // Point of no return: do not interrupt a provider write and leave a partial file intentionally.
+                operation.beginPublish();
+                runOnUiThread(() -> {
+                    if (progress.isShowing()) {
+                        progress.setMessage(getText(R.string.ui_export_writing));
+                        progress.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+                    }
+                });
+                destinationStarted = true;
                 try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
                     if (output == null) throw new IOException("Unable to open export destination");
                     java.nio.file.Files.copy(encoded.toPath(), output);
+                    output.flush();
                 }
+                success = true;
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                // Cancellation and destination errors are reported separately below.
             } finally {
-                encoded.delete();
+                if (encoded != null) encoded.delete();
             }
-            return null;
-        }, unused -> {
-            exportedUri = uri;
-            exportedMime = mime;
-            toast(R.string.exported);
+            final boolean published = success;
+            final boolean partial = destinationStarted && !success;
+            final boolean cancelled = operation.isCancelled();
+            operation.finish();
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                progress.dismiss();
+                busy = false;
+                if (published) {
+                    exportedUri = uri;
+                    exportedMime = mime;
+                    toast(R.string.exported);
+                } else if (cancelled) {
+                    toast(R.string.ui_export_cancelled);
+                } else {
+                    toast(partial ? R.string.ui_export_destination_failed : R.string.failed);
+                }
+                finishRestore();
+                refreshStatus();
+            });
         });
     }
 }

@@ -29,14 +29,28 @@ public final class BrushEngine {
 
     private BrushEngine() {}
 
+    public static boolean hasExtendedStyle(JSONObject layer) {
+        String brush = layer.optString("brush", BRUSH_PEN);
+        return (!BRUSH_PEN.equals(brush) && !BRUSH_MARKER.equals(brush))
+                || layer.has("brushOpacity") || layer.has("brushHardness")
+                || !SYMMETRY_NONE.equals(layer.optString("symmetry", SYMMETRY_NONE));
+    }
+
+    private static float finiteUnit(double value, float fallback) {
+        return Double.isFinite(value) ? (float) Math.max(0, Math.min(1, value)) : fallback;
+    }
+
     public static void draw(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
         JSONArray points = layer.optJSONArray("points");
-        if (points == null || points.length() < 2) return;
+        if (points == null || points.length() < 2 || points.length() % 2 != 0) return;
 
         String brush = layer.optString("brush", BRUSH_PEN);
         int color = layer.optInt("color", Color.WHITE);
         float strokeWidth = Math.max(1f, (float) layer.optDouble("strokeWidth", 8.0));
-        float hardness = Math.max(0.05f, Math.min(1f, (float) layer.optDouble("brushHardness", 1.0)));
+        float hardness = Math.max(0.05f, finiteUnit(layer.optDouble("brushHardness", 1.0), 1f));
+        alpha = Math.round(Math.max(0, Math.min(255, alpha)) * finiteUnit(layer.optDouble("brushOpacity", 1), 1f)
+                * (Color.alpha(color) / 255f));
+        if (alpha == 0) return;
         String symmetry = layer.optString("symmetry", SYMMETRY_NONE);
 
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -74,6 +88,9 @@ public final class BrushEngine {
                 break;
         }
 
+        if (hardness < .999f && !BRUSH_AIRBRUSH.equals(brush) && !BRUSH_NEON.equals(brush)) {
+            paint.setMaskFilter(new BlurMaskFilter(Math.max(.1f, strokeWidth * (1f - hardness) * .5f), BlurMaskFilter.Blur.NORMAL));
+        }
         drawSingle(canvas, bounds, points, paint, brush, color, alpha, false, false);
         if (SYMMETRY_HORIZONTAL.equals(symmetry) || SYMMETRY_QUAD.equals(symmetry)) {
             drawSingle(canvas, bounds, points, paint, brush, color, alpha, true, false);
