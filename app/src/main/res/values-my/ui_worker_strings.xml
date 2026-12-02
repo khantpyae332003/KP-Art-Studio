@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_expand_canvas">ကင်းဗတ်စ်ကို ချဲ့ရန်</string>
+    <string name="ui_exit_expanded_canvas">ချဲ့ထားသော ကင်းဗတ်စ်မှ ထွက်ရန်</string>
+</resources>
