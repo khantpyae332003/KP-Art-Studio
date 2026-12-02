@@ -2821,42 +2821,101 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void exportImage(Uri uri) {
-        Scene snapshot = scene;
+        if (!ready()) return;
+        Scene snapshot = scene.copy();
         File folder = project;
         String mime = exportMime;
         int width = outputWidth > 0 ? outputWidth : snapshot.width();
         int height = outputHeight > 0 ? outputHeight : snapshot.height();
         int quality = outputQuality;
-        runJob(() -> {
-            File encoded = File.createTempFile("export-", ".image", getCacheDir());
+        ExportOperation operation = new ExportOperation();
+        busy = true;
+        refreshStatus();
+        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.export)
+                .setMessage(R.string.ui_export_rendering)
+                .setNegativeButton(R.string.cancel, null).setCancelable(false).create();
+        progress.setOnShowListener(unused -> progress.getButton(AlertDialog.BUTTON_NEGATIVE)
+                .setOnClickListener(view -> {
+                    if (operation.cancel()) {
+                        progress.setMessage(getText(R.string.ui_export_cancelling));
+                        view.setEnabled(false);
+                    } else {
+                        progress.setMessage(getText(R.string.ui_export_writing));
+                        view.setEnabled(false);
+                    }
+                }));
+        progress.show();
+        IO.execute(() -> {
+            File encoded = null;
+            boolean success = false;
+            boolean destinationStarted = false;
             try {
+                operation.check();
+                encoded = File.createTempFile("export-", ".image", getCacheDir());
                 Bitmap bitmap = SceneRenderer.render(folder, snapshot, "image/jpeg".equals(mime), width, height);
-                try (OutputStream temp = new java.io.FileOutputStream(encoded)) {
-                    Bitmap.CompressFormat format = Bitmap.CompressFormat.PNG;
-                    if ("image/jpeg".equals(mime)) format = Bitmap.CompressFormat.JPEG;
-                    if ("image/webp".equals(mime)) format = Build.VERSION.SDK_INT >= 30
-                            ? (quality == 100 ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP_LOSSY)
-                            : Bitmap.CompressFormat.WEBP;
-                    if (!bitmap.compress(format, quality, temp)) throw new IOException("Export encoding failed");
+                try {
+                    operation.check();
+                    runOnUiThread(() -> {
+                        if (!operation.isCancelled() && progress.isShowing()) {
+                            progress.setMessage(getText(R.string.ui_export_encoding));
+                        }
+                    });
+                    try (OutputStream temp = new java.io.FileOutputStream(encoded)) {
+                        Bitmap.CompressFormat format = Bitmap.CompressFormat.PNG;
+                        if ("image/jpeg".equals(mime)) format = Bitmap.CompressFormat.JPEG;
+                        if ("image/webp".equals(mime)) format = Build.VERSION.SDK_INT >= 30
+                                ? (quality == 100 ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP_LOSSY)
+                                : Bitmap.CompressFormat.WEBP;
+                        if (!bitmap.compress(format, quality, temp)) throw new IOException("Export encoding failed");
+                    }
                 } finally {
                     bitmap.recycle();
                 }
+                operation.check();
                 android.graphics.BitmapFactory.Options metadata = new android.graphics.BitmapFactory.Options();
                 metadata.inJustDecodeBounds = true;
                 android.graphics.BitmapFactory.decodeFile(encoded.getPath(), metadata);
                 if (metadata.outWidth != width || metadata.outHeight != height) throw new IOException("Invalid output");
+                // Point of no return: do not interrupt a provider write and leave a partial file intentionally.
+                operation.beginPublish();
+                runOnUiThread(() -> {
+                    if (progress.isShowing()) {
+                        progress.setMessage(getText(R.string.ui_export_writing));
+                        progress.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
+                    }
+                });
+                destinationStarted = true;
                 try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
                     if (output == null) throw new IOException("Unable to open export destination");
                     java.nio.file.Files.copy(encoded.toPath(), output);
+                    output.flush();
                 }
+                success = true;
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                // Cancellation and destination errors are reported separately below.
             } finally {
-                encoded.delete();
+                if (encoded != null) encoded.delete();
             }
-            return null;
-        }, unused -> {
-            exportedUri = uri;
-            exportedMime = mime;
-            toast(R.string.exported);
+            final boolean published = success;
+            final boolean partial = destinationStarted && !success;
+            final boolean cancelled = operation.isCancelled();
+            operation.finish();
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                progress.dismiss();
+                busy = false;
+                if (published) {
+                    exportedUri = uri;
+                    exportedMime = mime;
+                    toast(R.string.exported);
+                } else if (cancelled) {
+                    toast(R.string.ui_export_cancelled);
+                } else {
+                    toast(partial ? R.string.ui_export_destination_failed : R.string.failed);
+                }
+                finishRestore();
+                refreshStatus();
+            });
         });
     }
 }

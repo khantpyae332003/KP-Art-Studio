@@ -14,4 +14,10 @@
     <string name="ui_preset_editorial">စာစောင်ပုံစံ</string>
     <string name="ui_preset_outline">အနားသတ်</string>
     <string name="ui_preset_caption">နောက်ခံပါစာသား</string>
+    <string name="ui_export_rendering">ပုံဖန်တီးနေသည်…</string>
+    <string name="ui_export_encoding">ပုံဖိုင်ပြောင်းနေသည်…</string>
+    <string name="ui_export_writing">ရွေးထားသောဖိုင်သို့ ရေးနေသည်…</string>
+    <string name="ui_export_cancelling">လက်ရှိအဆင့်ပြီးလျှင် ပယ်ဖျက်မည်…</string>
+    <string name="ui_export_cancelled">ထုတ်ယူမှု ပယ်ဖျက်ပြီးပါပြီ။ ရွေးထားသောဖိုင်မှာ ဗလာဖြစ်နိုင်သည်။</string>
+    <string name="ui_export_destination_failed">ထုတ်ယူမှု မအောင်မြင်ပါ။ ရွေးထားသောဖိုင် မပြည့်စုံနိုင်ပါ။</string>
 </resources>

@@ -14,4 +14,10 @@
     <string name="ui_preset_editorial">Editorial</string>
     <string name="ui_preset_outline">Outline</string>
     <string name="ui_preset_caption">Caption badge</string>
+    <string name="ui_export_rendering">Rendering image…</string>
+    <string name="ui_export_encoding">Encoding image…</string>
+    <string name="ui_export_writing">Writing selected file…</string>
+    <string name="ui_export_cancelling">Cancelling after current step…</string>
+    <string name="ui_export_cancelled">Export cancelled. The selected destination may be empty.</string>
+    <string name="ui_export_destination_failed">Export failed. Check the selected file for incomplete data.</string>
 </resources>
