@@ -27,20 +27,29 @@ public final class AndroidColorPipeline {
         int h = source.getHeight();
         if (w <= 0 || h <= 0) return source;
         Bitmap argb = source.copy(Bitmap.Config.ARGB_8888, true);
-        if (argb == null) return source;
-        int[] pixels = new int[w * h];
-        argb.getPixels(pixels, 0, w, 0, 0, w, h);
-        ColorMath.applyExtendedPipeline(pixels, w, h, layer, matrixAlreadyApplied);
-        argb.setPixels(pixels, 0, w, 0, 0, w, h);
-        return argb;
+        if (argb == null) throw new IllegalStateException("Unable to allocate adjusted image");
+        try {
+            int[] pixels = new int[Math.multiplyExact(w, h)];
+            argb.getPixels(pixels, 0, w, 0, 0, w, h);
+            ColorMath.applyExtendedPipeline(pixels, w, h, layer, matrixAlreadyApplied);
+            argb.setPixels(pixels, 0, w, 0, 0, w, h);
+            return argb;
+        } catch (RuntimeException | OutOfMemoryError error) {
+            argb.recycle();
+            throw error;
+        }
     }
 
     public static int[][] computeHistogram(Bitmap bitmap) {
         if (bitmap == null || bitmap.isRecycled()) return new int[4][256];
         int w = bitmap.getWidth();
         int h = bitmap.getHeight();
-        int[] pixels = new int[w * h];
-        bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
-        return ColorMath.computeHistogram(pixels);
+        int[][] histogram = new int[4][256];
+        int[] row = new int[w];
+        for (int y = 0; y < h; y++) {
+            bitmap.getPixels(row, 0, w, 0, y, w, 1);
+            ColorMath.accumulateHistogram(row, histogram);
+        }
+        return histogram;
     }
 }

@@ -19,7 +19,7 @@ public final class ColorMath {
         if (ColorAdjustmentSpec.hasExtendedAdjustments(layer) || ToneLayer.active(layer) || SelectiveHsl.active(layer)) return true;
         String filterId = layer.optString("filter", "");
         FilterPreset preset = resolvePreset(layer, filterId);
-        return preset != null && (!preset.adjustments.isEmpty() || preset.hasSpatialOrStylisticEffect());
+        return preset != null && (!preset.legacy || !preset.adjustments.isEmpty() || preset.hasSpatialOrStylisticEffect());
     }
 
     public static FilterPreset resolvePreset(JSONObject layer, String filterId) {
@@ -103,7 +103,7 @@ public final class ColorMath {
      */
     public static void applyExtendedPipeline(int[] pixels, int width, int height,
                                              JSONObject layer, boolean matrixAlreadyApplied) {
-        if (pixels == null || width <= 0 || height <= 0 || pixels.length < width * height) return;
+        if (pixels == null || width <= 0 || height <= 0 || (long) width * height != pixels.length) return;
         String filterId = layer == null ? "" : layer.optString("filter", "");
         FilterPreset preset = resolvePreset(layer, filterId);
         float intensity = layer == null ? 1f : (float) clampFinite(layer.optDouble("filterIntensity", 1.0), 0.0, 1.0, 1.0);
@@ -496,7 +496,12 @@ public final class ColorMath {
      */
     public static int[][] computeHistogram(int[] pixels) {
         int[][] hist = new int[4][256];
-        if (pixels == null) return hist;
+        accumulateHistogram(pixels, hist);
+        return hist;
+    }
+
+    static void accumulateHistogram(int[] pixels, int[][] hist) {
+        if (pixels == null) return;
         for (int argb : pixels) {
             int a = (argb >>> 24) & 0xff;
             if (a == 0) continue;
@@ -509,7 +514,6 @@ public final class ColorMath {
             hist[2][b]++;
             hist[3][luma]++;
         }
-        return hist;
     }
 
     private static double param(JSONObject layer, FilterPreset preset, float intensity, ColorAdjustmentSpec spec) {
