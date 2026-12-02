@@ -1420,6 +1420,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void closePanel() {
+        ++filterGeneration;
         panel.removeAllViews();
         drawing = comparing = masking = false;
         canvas.setDrawing(false);
@@ -2224,45 +2225,99 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         }
     }
 
+    private volatile int filterGeneration;
+    private boolean favoritesOnly;
+
     private void filters() {
         if (!active("image")) return;
         closePanel();
+        final int generation = filterGeneration;
         panelHeading(R.string.filters);
-        java.util.List<com.kp.artstudio.creative.filters.FilterPreset> catalog =
-                com.kp.artstudio.creative.filters.FilterCatalog.all();
-        String[] presets = new String[catalog.size()];
-        int[] names = {R.string.normal, R.string.mono, R.string.vivid, R.string.warm,
-                R.string.invert, R.string.cool, R.string.film, R.string.sepia};
-        for (int i = 0; i < presets.length; i++) presets[i] = catalog.get(i).id;
+        FilterFavorites favorites = new FilterFavorites(getPreferences(MODE_PRIVATE));
+        LinearLayout controls = new LinearLayout(this);
+        panel.addView(controls);
+        Button scope = add(controls, favoritesOnly ? R.string.ui_all_filters : R.string.ui_favorites, () -> {
+            favoritesOnly = !favoritesOnly;
+            filters();
+        });
+        scope.setSelected(favoritesOnly);
+        equalWidth(scope);
         JSONObject photo = scene.layer(selected);
         String photoId = photo.optString("id");
+        String initial = photo.optString("filter");
+        Button favorite = add(controls, favorites.contains(initial) ? R.string.ui_remove_favorite : R.string.ui_add_favorite, () -> {
+            if (!active("image") || !photoId.equals(scene.layer(selected).optString("id"))) {
+                closePanel();
+                return;
+            }
+            favorites.toggle(scene.layer(selected).optString("filter"));
+            filters();
+        });
+        equalWidth(favorite);
+        favorite.setSelected(favorites.contains(initial));
+
+        java.util.List<com.kp.artstudio.creative.filters.FilterPreset> catalog =
+                com.kp.artstudio.creative.filters.FilterCatalog.all();
+        int[] names = {R.string.normal, R.string.mono, R.string.vivid, R.string.warm,
+                R.string.invert, R.string.cool, R.string.film, R.string.sepia};
         Bitmap source = previews.get(photo.optString("asset"));
         LinearLayout row = rail(panel);
-        Button[] cards = new Button[presets.length];
-        for (int i = 0; i < presets.length; i++) {
-            final int index = i;
+        java.util.ArrayList<String> presets = new java.util.ArrayList<>();
+        java.util.ArrayList<Button> cards = new java.util.ArrayList<>();
+        for (int i = 0; i < catalog.size(); i++) {
+            String id = catalog.get(i).id;
+            if (favoritesOnly && !favorites.contains(id)) continue;
             Button card = add(row, i < names.length ? names[i] : R.string.filters, () -> {
                 if (!active("image") || !photoId.equals(scene.layer(selected).optString("id"))) {
                     closePanel();
                     return;
                 }
                 change(layer -> {
-                    Scene.put(layer, "filter", presets[index]);
+                    Scene.put(layer, "filter", id);
                     layer.remove("filterIntensity");
                 });
-                for (int j = 0; j < cards.length; j++) cards[j].setSelected(j == index);
+                for (int k = 0; k < cards.size(); k++) cards.get(k).setSelected(presets.get(k).equals(id));
+                favorite.setSelected(favorites.contains(id));
+                favorite.setText(favorites.contains(id) ? R.string.ui_remove_favorite : R.string.ui_add_favorite);
             });
-            cards[i] = card;
             if (i >= names.length) card.setText(catalog.get(i).label);
-            card.setSelected(presets[i].equals(photo.optString("filter")));
+            card.setSelected(id.equals(initial));
             card.setMinWidth(dp(84));
             card.setPadding(dp(6), dp(6), dp(6), dp(6));
-            if (source != null && !source.isRecycled()) {
-                android.graphics.drawable.BitmapDrawable thumb = new android.graphics.drawable.BitmapDrawable(
-                        getResources(), presetPreview(source, presets[i]));
-                thumb.setBounds(0, 0, dp(66), dp(66));
-                card.setCompoundDrawables(null, thumb, null, null);
-            }
+            presets.add(id);
+            cards.add(card);
+        }
+        if (cards.isEmpty()) {
+            TextView emptyFavorites = new TextView(this);
+            emptyFavorites.setText(R.string.ui_no_favorites);
+            emptyFavorites.setPadding(dp(8), dp(8), dp(8), dp(8));
+            panel.addView(emptyFavorites);
+        }
+        // Never render the entire catalog on the UI thread. Closing or rebuilding
+        // the panel invalidates pending previews; the scene is not mutated here.
+        if (source != null && !source.isRecycled() && !cards.isEmpty()) {
+            THUMBNAILS.execute(() -> {
+                for (int k = 0; k < presets.size(); k++) {
+                    if (generation != filterGeneration) break;
+                    final int index = k;
+                    Bitmap rendered;
+                    try {
+                        rendered = presetPreview(source, presets.get(index));
+                    } catch (RuntimeException | OutOfMemoryError unavailable) {
+                        continue;
+                    }
+                    runOnUiThread(() -> {
+                        if (generation != filterGeneration || isDestroyed() || isFinishing()) {
+                            rendered.recycle();
+                            return;
+                        }
+                        android.graphics.drawable.BitmapDrawable thumb =
+                                new android.graphics.drawable.BitmapDrawable(getResources(), rendered);
+                        thumb.setBounds(0, 0, dp(66), dp(66));
+                        cards.get(index).setCompoundDrawables(null, thumb, null, null);
+                    });
+                }
+            });
         }
         Button intensity = add(panel, R.string.filter_intensity, () -> {
             if (active("image") && photoId.equals(scene.layer(selected).optString("id"))) {

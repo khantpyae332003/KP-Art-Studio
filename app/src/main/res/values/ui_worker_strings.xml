@@ -2,4 +2,9 @@
 <resources>
     <string name="ui_expand_canvas">Expand canvas</string>
     <string name="ui_exit_expanded_canvas">Exit expanded canvas</string>
+    <string name="ui_all_filters">All filters</string>
+    <string name="ui_favorites">Favorites</string>
+    <string name="ui_add_favorite">Add favorite</string>
+    <string name="ui_remove_favorite">Remove favorite</string>
+    <string name="ui_no_favorites">No favorite filters</string>
 </resources>

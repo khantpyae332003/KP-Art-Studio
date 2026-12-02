@@ -2,4 +2,9 @@
 <resources>
     <string name="ui_expand_canvas">ขยายพื้นที่แคนวาส</string>
     <string name="ui_exit_expanded_canvas">ออกจากโหมดขยายแคนวาส</string>
+    <string name="ui_all_filters">ฟิลเตอร์ทั้งหมด</string>
+    <string name="ui_favorites">รายการโปรด</string>
+    <string name="ui_add_favorite">เพิ่มรายการโปรด</string>
+    <string name="ui_remove_favorite">ลบรายการโปรด</string>
+    <string name="ui_no_favorites">ไม่มีฟิลเตอร์โปรด</string>
 </resources>

@@ -9,3 +9,8 @@ Base worker checkpoint: 2fa1e7ae59aafd5c4cfcbf204b7c0529a36175ed. Independent AP
 - Tests: StudioToolPreviewTest verifies rendered stroke alpha/difference, all six previews, mixed-script sample and bold style. New CI not yet observed; physical and full open/edit/undo/redo/save/reopen/export acceptance remain NOT_RUN.
 - Relevant IDs: TYPE-01, TYPE-04, TYPE-05, DRAW-01/02/03/04/09, TXT-03/04/05. Existing inventory statuses unchanged pending integrated evidence. PM-01 and FX-01 have independent source evidence; integrated acceptance still pending.
 - Remaining: TYPE-02/12/14/15/17/18/19, FX-03/04/05/06, DRAW-05–08/10–13/15–19/21–26/31/34/35, STU-02/03/05/06/08/13–24/26–32, QA-01–06, EX-01/02/06–09 and shared creative-engine controls, subject to inventory reconciliation.
+
+## Batch 2 — FX-01 and FX-05
+- FilterFavorites(SharedPreferences), contains(String), toggle(String): local preference set, UI-thread writes; ID is existing catalog stable ID (including empty Normal). No scene schema, network, undo or export changes. Filter choice still commits existing filter field and clears intensity through change(). Favorite toggles are not edits. Scope controls and empty state are localized in en/my/th.
+- Thumbnail generation uses existing single-thread executor with a volatile generation counter invalidated in closePanel(). 96px ARGB preview per preset using presetPreview; no new render contract. UI callbacks discard stale images. Preview failure retains icon and does not claim success.
+- FilterFavoritesTest covers independent IDs, normal ID, reload, removal. Full picker interaction, save/export parity and three-locale screenshots not run. FX-05 source workflow implemented; no verified status claimed. FX-01 async improvement, no integrated evidence yet.

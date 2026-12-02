@@ -2,4 +2,9 @@
 <resources>
     <string name="ui_expand_canvas">ကင်းဗတ်စ်ကို ချဲ့ရန်</string>
     <string name="ui_exit_expanded_canvas">ချဲ့ထားသော ကင်းဗတ်စ်မှ ထွက်ရန်</string>
+    <string name="ui_all_filters">စစ်ထုတ်မှုအားလုံး</string>
+    <string name="ui_favorites">အကြိုက်ဆုံးများ</string>
+    <string name="ui_add_favorite">အကြိုက်ဆုံးထည့်ရန်</string>
+    <string name="ui_remove_favorite">အကြိုက်ဆုံးဖယ်ရန်</string>
+    <string name="ui_no_favorites">အကြိုက်ဆုံး စစ်ထုတ်မှု မရှိပါ</string>
 </resources>
