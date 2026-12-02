@@ -54,6 +54,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private View editorStage, homePage;
     private Button resumeButton;
     private TextView homeStatus;
+    private LinearLayout recentRail;
+    private TextView recentState;
+    private volatile int recentGeneration;
+    static final int RECENT_LIMIT = 6;
     private boolean homeShowing;
     private final Button[] categories = new Button[3];
     private TextView title, status, empty;
@@ -214,10 +218,106 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         homeRow(content, R.string.collage, this::collage, R.string.templates, this::templates);
         homeRow(content, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)),
                 R.string.quick_tools, () -> startActivity(new Intent(this, QuickActivity.class)));
+        addRecentSection(content);
         homeRow(content, R.string.projects, this::projects, R.string.backup, this::bundleMenu);
         Button about = add(content, R.string.about, this::about);
         about.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         return scroll;
+    }
+
+    private void addRecentSection(LinearLayout content) {
+        TextView heading = new TextView(this);
+        heading.setText(R.string.sort_recent);
+        heading.setTextColor(0xfff7f7fc);
+        heading.setTextSize(18);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        if (Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+        heading.setPadding(dp(4), dp(20), dp(4), dp(8));
+        content.addView(heading);
+        recentState = new TextView(this);
+        recentState.setTextColor(0xffa7aabb);
+        recentState.setPadding(dp(4), dp(4), dp(4), dp(8));
+        content.addView(recentState);
+        recentRail = rail(content);
+    }
+
+    private static final class RecentItem {
+        final File folder;
+        final Scene saved;
+
+        RecentItem(File folder, Scene saved) {
+            this.folder = folder;
+            this.saved = saved;
+        }
+    }
+
+    // Read manifests on the same executor as autosave, then render small previews
+    // on the thumbnail executor so expensive composition never blocks the editor.
+    private void refreshRecentProjects() {
+        if (recentRail == null || homePage.getVisibility() != View.VISIBLE) return;
+        final int generation = ++recentGeneration;
+        recentRail.removeAllViews();
+        recentState.setVisibility(View.VISIBLE);
+        recentState.setText(R.string.working);
+        IO.execute(() -> {
+            java.util.ArrayList<RecentItem> items = new java.util.ArrayList<>();
+            boolean hadError = false;
+            try {
+                for (File folder : store.list(false)) {
+                    if (generation != recentGeneration || items.size() == RECENT_LIMIT) break;
+                    try {
+                        items.add(new RecentItem(folder, store.load(folder)));
+                    } catch (Exception | OutOfMemoryError error) {
+                        hadError = true;
+                    }
+                }
+            } catch (RuntimeException error) {
+                hadError = true;
+            }
+            final boolean error = hadError;
+            runOnUiThread(() -> {
+                if (!recentVisible(generation)) return;
+                recentState.setText(error ? R.string.failed : R.string.projects_empty);
+                recentState.setVisibility(items.isEmpty() || error ? View.VISIBLE : View.GONE);
+                java.util.ArrayList<RecentProjectCard> cards = new java.util.ArrayList<>();
+                for (RecentItem item : items) {
+                    String name = item.saved.data.optString("title");
+                    if (name.trim().isEmpty()) name = getString(R.string.canvas);
+                    String detail = getString(R.string.dimensions, item.saved.width(), item.saved.height());
+                    RecentProjectCard card = new RecentProjectCard(this, name, detail, () -> {
+                        if (busy) { toast(R.string.working); return; }
+                        open(item.folder);
+                    });
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(144), -1);
+                    params.setMargins(dp(4), dp(4), dp(4), dp(8));
+                    recentRail.addView(card, params);
+                    cards.add(card);
+                }
+                if (items.isEmpty()) return;
+                THUMBNAILS.execute(() -> {
+                    for (int i = 0; i < items.size(); i++) {
+                        if (generation != recentGeneration) break;
+                        RecentItem item = items.get(i);
+                        Bitmap preview;
+                        try {
+                            preview = projectThumbnail(item.folder, item.saved);
+                        } catch (Exception | OutOfMemoryError ignored) {
+                            continue; // Keep the accessible project shortcut with its placeholder.
+                        }
+                        RecentProjectCard card = cards.get(i);
+                        runOnUiThread(() -> {
+                            if (recentVisible(generation)) card.setThumbnail(preview);
+                            else preview.recycle();
+                        });
+                    }
+                });
+            });
+        });
+    }
+
+    private boolean recentVisible(int generation) {
+        return generation == recentGeneration && !isFinishing() && !isDestroyed()
+                && homePage.getVisibility() == View.VISIBLE;
     }
 
     private void homeRow(LinearLayout parent, int left, Runnable leftAction, int right, Runnable rightAction) {
@@ -265,6 +365,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         editorTools.setVisibility(editing ? View.VISIBLE : View.GONE);
         homePage.setVisibility(editing ? View.GONE : View.VISIBLE);
         resumeButton.setVisibility(scene == null ? View.GONE : View.VISIBLE);
+        if (editing) {
+            ++recentGeneration;
+            recentRail.removeAllViews();
+        } else {
+            refreshRecentProjects();
+        }
     }
 
     private int toolGroup;
@@ -1222,6 +1328,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 if (current != revision || isDestroyed()) return;
                 saveFailed = result;
                 refreshStatus();
+                if (!result && homePage.getVisibility() == View.VISIBLE) refreshRecentProjects();
             });
         });
     }
