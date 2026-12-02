@@ -47,6 +47,7 @@ final class ProjectStore {
     }
 
     File publish(File stage) throws IOException {
+        requireOwned(stage, "[.]incoming-[0-9a-f-]{36}");
         File directory = new File(root, UUID.randomUUID().toString());
         if (!stage.renameTo(directory)) throw new IOException("Could not publish project");
         return directory;
@@ -54,9 +55,10 @@ final class ProjectStore {
 
     void discardStage(File stage) {
         try {
-            deleteFiles(stage);
-        } catch (IOException ignored) {
-            // A hidden staging directory does not affect the visible project list.
+            requireOwned(stage, "[.]incoming-[0-9a-f-]{36}");
+            if (stage.exists()) deleteFiles(stage);
+        } catch (IOException failure) {
+            android.util.Log.w("ProjectStore", "Staging cleanup refused or failed", failure);
         }
     }
 
@@ -77,23 +79,38 @@ final class ProjectStore {
     }
 
     void trash(File project) throws IOException {
-        File destination = new File(root, ".trash-" + project.getName());
-        rename(project, destination);
+        synchronized (AtomicManifest.class) {
+            requireOwned(project, "[0-9a-f-]{36}");
+            File destination = new File(root, ".trash-" + project.getName());
+            rename(project, destination);
+        }
     }
 
     File restore(File project) throws IOException {
-        File destination = find(project.getName().substring(".trash-".length()));
-        if (destination == null) throw new IOException("Invalid trash ID");
-        rename(project, destination);
-        return destination;
+        synchronized (AtomicManifest.class) {
+            requireOwned(project, "[.]trash-[0-9a-f-]{36}");
+            File destination = find(project.getName().substring(".trash-".length()));
+            if (destination == null) throw new IOException("Invalid trash ID");
+            rename(project, destination);
+            return destination;
+        }
     }
 
     void deleteTrashed(File project) throws IOException {
-        if (!project.getName().matches("[.]trash-[0-9a-f-]{36}")) throw new IOException("Invalid trash ID");
-        // Hide the item before removing files so a partial deletion cannot be restored.
-        File staged = new File(root, ".delete-" + UUID.randomUUID());
-        rename(project, staged);
-        deleteFiles(staged);
+        synchronized (AtomicManifest.class) {
+            requireOwned(project, "[.]trash-[0-9a-f-]{36}");
+            File staged = new File(root, ".delete-" + UUID.randomUUID());
+            rename(project, staged);
+            deleteFiles(staged);
+        }
+    }
+
+    private void requireOwned(File directory, String pattern) throws IOException {
+        if (directory == null || !directory.getName().matches(pattern)
+                || !root.getCanonicalFile().equals(directory.getCanonicalFile().getParentFile())
+                || java.nio.file.Files.isSymbolicLink(directory.toPath())) {
+            throw new IOException("Invalid project directory");
+        }
     }
 
     private static void rename(File source, File destination) throws IOException {
@@ -142,7 +159,7 @@ final class ProjectStore {
     }
 
     static final class UnsupportedSchemaException extends AtomicManifest.RecoveryBlocked {
-        UnsupportedSchemaException(int schema) { super("Unsupported project schema: " + schema); }
+        UnsupportedSchemaException(Object schema) { super("Unsupported project schema: " + schema); }
     }
 
     java.util.List<String> missingAssets(File directory) throws IOException {
@@ -177,12 +194,7 @@ final class ProjectStore {
                 check.recycle();
                 if (target.exists()) {
                     if (!target.isFile()) throw new IOException("Invalid repair target");
-                    budget.require(directory, target.length());
-                    File preserved = new File(directory, name + ".preserved-" + UUID.randomUUID());
-                    java.nio.file.Files.copy(target.toPath(), preserved.toPath());
-                    try (java.io.RandomAccessFile copy = new java.io.RandomAccessFile(preserved, "rw")) {
-                        copy.getFD().sync();
-                    }
+                    Preservation.copy(target, budget);
                 }
                 java.nio.file.Files.move(staged.toPath(), target.toPath(),
                         java.nio.file.StandardCopyOption.ATOMIC_MOVE,
@@ -221,13 +233,25 @@ final class ProjectStore {
     private static Scene parseManifest(byte[] bytes) throws IOException {
         final Scene scene;
         try {
-            scene = new Scene(new JSONObject(new String(bytes, StandardCharsets.UTF_8)));
-        } catch (JSONException invalid) {
+            String decoded = StandardCharsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+            org.json.JSONTokener tokens = new org.json.JSONTokener(decoded);
+            Object value = tokens.nextValue();
+            if (!(value instanceof JSONObject) || tokens.nextClean() != 0) {
+                throw new IOException("Invalid or trailing project JSON");
+            }
+            scene = new Scene((JSONObject) value);
+        } catch (JSONException | java.nio.charset.CharacterCodingException invalid) {
             throw new IOException("Invalid project JSON", invalid);
         }
-        int schema = scene.data.optInt("schema", -1);
-        // No published pre-schema-1 format is documented. Never reinterpret newer data.
-        if (schema > 1) throw new UnsupportedSchemaException(schema);
+        Object schema = scene.data.opt("schema");
+        // Explicit unsupported schemas must never trigger silent rollback.
+        if (scene.data.has("schema") && (!(schema instanceof Number)
+                || ((Number) schema).doubleValue() != 1.0)) {
+            throw new UnsupportedSchemaException(schema);
+        }
         ProjectBundle.validate(scene);
         return scene;
     }

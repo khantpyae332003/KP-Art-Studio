@@ -2,5 +2,5 @@
 <resources>
     <string name="qa_repair_title">กู้คืนโปรเจกต์: เลือกไฟล์ที่หายไปเพื่อแทนที่</string>
     <string name="qa_storage_full">พื้นที่เก็บข้อมูลไม่เพียงพอ โปรเจกต์เดิมยังคงอยู่</string>
-    <string name="qa_schema_newer">โปรเจกต์นี้สร้างด้วยรูปแบบใหม่ที่ยังไม่รองรับ</string>
+    <string name="qa_schema_newer">เวอร์ชันนี้ยังไม่รองรับรูปแบบโปรเจกต์นี้</string>
 </resources>

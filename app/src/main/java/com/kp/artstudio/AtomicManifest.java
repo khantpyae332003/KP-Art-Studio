@@ -7,7 +7,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.UUID;
 
 /** Manifest transactions; all callers in this process share the same lock. */
 final class AtomicManifest {
@@ -18,6 +17,10 @@ final class AtomicManifest {
         RecoveryBlocked(String message) { super(message); }
     }
 
+    private static final class InvalidGeneration extends IOException {
+        InvalidGeneration(String message) { super(message); }
+        InvalidGeneration(IOException cause) { super(cause); }
+    }
     private final File base, legacy, previous;
     private final long limit;
     private final Validator validator;
@@ -66,7 +69,7 @@ final class AtomicManifest {
                 if (previous.exists()) {
                     try {
                         read(previous);
-                    } catch (IOException invalid) {
+                    } catch (InvalidGeneration | RecoveryBlocked invalid) {
                         archive(previous);
                     }
                 }
@@ -93,7 +96,7 @@ final class AtomicManifest {
                 bytes = read(candidate);
             } catch (RecoveryBlocked blocked) {
                 throw blocked;
-            } catch (IOException invalid) {
+            } catch (InvalidGeneration invalid) {
                 failure.addSuppressed(invalid);
                 continue;
             }
@@ -105,8 +108,8 @@ final class AtomicManifest {
     private byte[] recover() throws IOException {
         Candidate selected = select();
         if (!selected.file.equals(base)) {
-            budget.require(base.getParentFile(), base.length() + selected.bytes.length);
-            if (base.exists()) preserveBase(base);
+            if (base.exists()) Preservation.copy(base, budget);
+            budget.require(base.getParentFile(), selected.bytes.length);
             replace(base, selected.bytes);
         }
         // Retire legacy data only after the committed base exists. Never delete it.
@@ -115,19 +118,24 @@ final class AtomicManifest {
     }
 
     private byte[] read(File source) throws IOException {
-        if (!source.isFile() || source.length() > limit) {
-            throw new IOException("Invalid manifest file: " + source.getName());
-        }
+        if (!source.isFile()) throw new RecoveryBlocked("Manifest path is not a regular file");
+        if (source.length() > limit) throw new InvalidGeneration("Manifest too large");
         try (FileInputStream in = new FileInputStream(source);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int count;
             while ((count = in.read(buffer)) != -1) {
-                if ((long) out.size() + count > limit) throw new IOException("Manifest too large");
+                if ((long) out.size() + count > limit) throw new InvalidGeneration("Manifest too large");
                 out.write(buffer, 0, count);
             }
             byte[] bytes = out.toByteArray();
-            check(bytes);
+            try {
+                check(bytes);
+            } catch (RecoveryBlocked blocked) {
+                throw blocked;
+            } catch (IOException invalid) {
+                throw new InvalidGeneration(invalid);
+            }
             return bytes;
         }
     }
@@ -137,20 +145,8 @@ final class AtomicManifest {
         validator.validate(bytes);
     }
 
-    // Keep the original path intact until the replacement rename succeeds.
-    private static void preserveBase(File source) throws IOException {
-        File destination = new File(source.getParentFile(),
-                source.getName() + ".preserved-" + UUID.randomUUID());
-        Files.copy(source.toPath(), destination.toPath());
-        try (java.io.RandomAccessFile copy = new java.io.RandomAccessFile(destination, "rw")) {
-            copy.getFD().sync();
-        }
-    }
-
     private static void archive(File source) throws IOException {
-        File destination = new File(source.getParentFile(),
-                source.getName() + ".preserved-" + UUID.randomUUID());
-        Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
+        Preservation.archive(source);
     }
 
     private void replace(File target, byte[] bytes) throws IOException {

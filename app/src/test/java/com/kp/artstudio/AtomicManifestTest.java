@@ -159,4 +159,31 @@ public class AtomicManifestTest {
         assertEquals("broken", get(dir, "scene.json"));
         assertEquals("valid:old", get(dir, "scene.json.previous"));
     }
+    @Test public void nonFileManifestNeverTriggersRollback() throws Exception {
+        File dir = folder.newFolder();
+        assertTrue(new File(dir, "scene.json").mkdir());
+        put(dir, "scene.json.previous", "valid:old");
+        assertThrows(AtomicManifest.RecoveryBlocked.class, () -> store(dir).load());
+        assertTrue(new File(dir, "scene.json").isDirectory());
+        assertEquals("valid:old", get(dir, "scene.json.previous"));
+    }
+    @Test public void repeatedPreservationDoesNotDuplicateIdenticalBytes() throws Exception {
+        File dir = folder.newFolder();
+        put(dir, "scene.json", "broken");
+        File base = new File(dir, "scene.json");
+        Preservation.copy(base, StorageBudget.DEVICE);
+        Preservation.copy(base, StorageBudget.DEVICE);
+        assertEquals(1, dir.listFiles((d,n) -> n.startsWith("scene.json.preserved-")).length);
+        assertEquals("broken", get(dir, "scene.json"));
+    }
+    @Test public void preservationLimitFailsClosedWithoutDeletingOldData() throws Exception {
+        File dir = folder.newFolder();
+        put(dir, "scene.json", "broken");
+        put(dir, "scene.json.previous", "valid:old");
+        for (int i = 0; i < Preservation.MAX_FILES; i++) put(dir, "scene.json.preserved-" + i, "old:" + i);
+        assertThrows(Preservation.LimitReached.class, () -> store(dir).load());
+        assertEquals("broken", get(dir, "scene.json"));
+        assertEquals("valid:old", get(dir, "scene.json.previous"));
+        assertEquals(Preservation.MAX_FILES, dir.listFiles((d,n) -> n.startsWith("scene.json.preserved-")).length);
+    }
 }

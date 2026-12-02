@@ -127,4 +127,46 @@ public class ProjectRecoveryTest {
         assertTrue(store.missingAssets(dir).isEmpty());
         assertEquals("Repair corrupt", store.load(dir).data.optString("title"));
     }
+    @Test public void unsupportedOlderAndFractionalSchemaNeverRollback() throws Exception {
+        ProjectStore store = store();
+        File dir = store.create();
+        store.save(dir, Scene.create("Previous", 10, 10));
+        store.save(dir, Scene.create("Latest", 10, 10));
+        File base = new File(dir, "scene.json");
+        for (Number schema : new Number[]{0, 1.5, 2}) {
+            Scene future = Scene.create("Unsupported", 10, 10);
+            Scene.put(future.data, "schema", schema);
+            byte[] bytes = future.data.toString().getBytes(StandardCharsets.UTF_8);
+            Files.write(base.toPath(), bytes);
+            assertThrows(ProjectStore.UnsupportedSchemaException.class, () -> store.load(dir));
+            assertArrayEquals(bytes, Files.readAllBytes(base.toPath()));
+        }
+    }
+    @Test public void trailingJsonCannotBecomeCommittedGeneration() throws Exception {
+        ProjectStore store = store();
+        File dir = store.create();
+        store.save(dir, Scene.create("Previous", 10, 10));
+        store.save(dir, Scene.create("Latest", 10, 10));
+        File base = new File(dir, "scene.json");
+        byte[] malformed = (Scene.create("Invalid", 10, 10).data.toString() + "{}").getBytes(StandardCharsets.UTF_8);
+        Files.write(base.toPath(), malformed);
+        assertEquals("Previous", store.load(dir).data.optString("title"));
+        File[] saved = dir.listFiles((d,n) -> n.startsWith("scene.json.preserved-"));
+        assertNotNull(saved);
+        assertEquals(1, saved.length);
+        assertArrayEquals(malformed, Files.readAllBytes(saved[0].toPath()));
+    }
+    @Test public void stageCleanupAndTrashRejectPublishedOrForeignDirectories() throws Exception {
+        ProjectStore store = store();
+        File dir = store.create();
+        store.save(dir, Scene.create("Safe", 10, 10));
+        store.discardStage(dir);
+        assertEquals("Safe", store.load(dir).data.optString("title"));
+        assertThrows(IOException.class, () -> store.publish(dir));
+        assertThrows(IOException.class, () -> store.restore(dir));
+        assertThrows(IOException.class, () -> store.deleteTrashed(dir));
+        ProjectStore foreign = store();
+        assertThrows(IOException.class, () -> foreign.trash(dir));
+        assertEquals(1, store.list(false).length);
+    }
 }
