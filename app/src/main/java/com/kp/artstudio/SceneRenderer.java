@@ -143,6 +143,13 @@ final class SceneRenderer {
                 0,gain,0,0,offset - tint,
                 0,0,gain,0,offset - temperature + tint / 2,
                 0,0,0,1,0}));
+        float black = Scene.value(layer, "blackPoint", 0);
+        float white = Scene.value(layer, "whitePoint", 255);
+        if (black != 0 || white != 255) {
+            float levelGain = 255 / (white - black);
+            float levelOffset = -black * levelGain;
+            filter.postConcat(channelCurve(levelGain, levelGain, levelGain, levelOffset, levelOffset, levelOffset));
+        }
         LayerBlend.apply(paint, layer.optString("blend", "normal"));
         float rounding = Scene.value(layer, "frameRound", 0) * Math.min(bounds.width(), bounds.height());
         if (rounding > 0) {

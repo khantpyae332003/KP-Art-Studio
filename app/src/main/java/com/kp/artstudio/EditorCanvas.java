@@ -163,6 +163,8 @@ final class EditorCanvas extends View {
                     layer.remove("tint");
                     layer.remove("fade");
                     layer.remove("hue");
+                    layer.remove("blackPoint");
+                    layer.remove("whitePoint");
                     layer.remove("vignette");
                     layer.remove("personMask");
                     original.layers().put(layer);

@@ -1414,10 +1414,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void adjust() {
         if (!active("image")) return;
         int[] names = {R.string.brightness, R.string.contrast, R.string.saturation, R.string.exposure,
-                R.string.temperature, R.string.tint, R.string.fade, R.string.hue_adjust, R.string.vignette, R.string.histogram};
-        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade", "hue", "vignette"};
+                R.string.temperature, R.string.tint, R.string.fade, R.string.hue_adjust, R.string.vignette,
+                R.string.levels_black, R.string.levels_white, R.string.histogram};
+        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade", "hue", "vignette", "blackPoint", "whitePoint"};
         int[][] ranges = {{-100, 100, 0, 1}, {0, 200, 100, 100}, {0, 200, 100, 100},
-                {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}, {-180, 180, 0, 1}, {0, 100, 0, 100}};
+                {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}, {-180, 180, 0, 1}, {0, 100, 0, 100},
+                {0, 120, 0, 1}, {135, 255, 255, 1}};
         new AlertDialog.Builder(this).setTitle(R.string.adjust).setItems(labels(names), (dialog, index) -> {
             if (index == keys.length) {
                 showHistogram();

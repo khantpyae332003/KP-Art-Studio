@@ -134,6 +134,8 @@ final class ProjectBundle {
                     number(layer, "tint", 0, -60, 60);
                     number(layer, "fade", 0, 0, .75);
                     number(layer, "hue", 0, -180, 180);
+                    number(layer, "blackPoint", 0, 0, 120);
+                    number(layer, "whitePoint", 255, 135, 255);
                     number(layer, "vignette", 0, 0, 1);
                     number(layer, "filterIntensity", 1, 0, 1);
                     if (layer.has("filterStack")) {

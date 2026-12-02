@@ -27,6 +27,31 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void persistedInputLevelsMapBlackWhiteAndMidtone() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        Scene scene = Scene.create("Levels", 36, 12);
+        int[] values = {32, 112, 192};
+        for (int i = 0; i < values.length; i++) {
+            int value = values[i];
+            JSONObject photo = Scene.layer("image", "Photo", i * 12, 0, 12, 12);
+            Scene.put(photo, "asset", asset(store, folder, Color.rgb(value, value, value)).getName());
+            Scene.put(photo, "blackPoint", 32);
+            Scene.put(photo, "whitePoint", 192);
+            scene.layers().put(photo);
+        }
+        store.save(folder, scene);
+        Bitmap result = SceneRenderer.render(folder, store.load(folder), false);
+        try {
+            assertEquals(Color.BLACK, result.getPixel(6, 6));
+            assertEquals(128, Color.red(result.getPixel(18, 6)), 1);
+            assertEquals(Color.WHITE, result.getPixel(30, 6));
+        } finally {
+            result.recycle();
+        }
+    }
+
     @Test public void savedFilterPresetsRetainOrderAndIntensityAcrossLayers() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs = context.getSharedPreferences("preset-test-" + System.nanoTime(), 0);

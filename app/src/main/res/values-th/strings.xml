@@ -275,4 +275,6 @@
     <string name="filter_save">บันทึกฟิลเตอร์ปัจจุบัน</string>
     <string name="filter_saved_done">บันทึกพรีเซ็ตแล้ว</string>
     <string name="filter_saved_error">เลือกชื่อไม่ซ้ำกันไม่เกิน 60 อักขระ บันทึกได้สูงสุด 24 พรีเซ็ต</string>
+    <string name="levels_black">ระดับ · จุดดำ</string>
+    <string name="levels_white">ระดับ · จุดขาว</string>
 </resources>

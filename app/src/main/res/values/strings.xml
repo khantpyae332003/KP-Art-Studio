@@ -279,4 +279,6 @@
     <string name="filter_save">Save current filters</string>
     <string name="filter_saved_done">Preset saved</string>
     <string name="filter_saved_error">Choose a unique name up to 60 characters. The limit is 24 presets.</string>
+    <string name="levels_black">Levels · Black point</string>
+    <string name="levels_white">Levels · White point</string>
 </resources>

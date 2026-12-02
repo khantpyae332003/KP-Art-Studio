@@ -275,4 +275,6 @@
     <string name="filter_save">လက်ရှိ filter များကို သိမ်းရန်</string>
     <string name="filter_saved_done">Preset သိမ်းပြီးပါပြီ</string>
     <string name="filter_saved_error">စာလုံး ၆၀ အထိ မတူသော အမည်ရွေးပါ။ preset ၂၄ ခုအထိ သိမ်းနိုင်သည်။</string>
+    <string name="levels_black">Levels · အနက်မှတ်</string>
+    <string name="levels_white">Levels · အဖြူမှတ်</string>
 </resources>
