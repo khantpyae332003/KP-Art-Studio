@@ -169,4 +169,50 @@ public class ProjectRecoveryTest {
         assertThrows(IOException.class, () -> foreign.trash(dir));
         assertEquals(1, store.list(false).length);
     }
+    @Test public void truncatedCentralDirectoryCannotPublishProject() throws Exception {
+        ProjectStore store = store();
+        File dir = store.create();
+        Scene scene = Scene.create("Safe", 10, 10);
+        store.save(dir, scene);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        ProjectBundle.write(dir, scene, out);
+        byte[] valid = out.toByteArray();
+        byte[] truncated = java.util.Arrays.copyOf(valid, valid.length - 22);
+        assertThrows(IOException.class, () -> ProjectBundle.read(store, new java.io.ByteArrayInputStream(truncated)));
+        assertEquals(1, store.list(false).length);
+        assertEquals("Safe", store.load(dir).data.optString("title"));
+    }
+    @Test public void duplicateZipEntriesAndOversizeManifestCannotPublish() throws Exception {
+        ProjectStore store = store();
+        File dir = store.create();
+        Scene scene = Scene.create("Safe", 10, 10);
+        store.save(dir, scene);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(out)) {
+            for (String name : new String[]{"scene.json", "other.json"}) {
+                zip.putNextEntry(new java.util.zip.ZipEntry(name));
+                zip.write(scene.data.toString().getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        byte[] duplicate = out.toByteArray();
+        byte[] oldName = "other.json".getBytes(StandardCharsets.UTF_8);
+        byte[] newName = "scene.json".getBytes(StandardCharsets.UTF_8);
+        for (int i = 0; i <= duplicate.length - oldName.length; i++) {
+            boolean match = true;
+            for (int j = 0; j < oldName.length; j++) if (duplicate[i+j] != oldName[j]) match = false;
+            if (match) System.arraycopy(newName, 0, duplicate, i, newName.length);
+        }
+        assertThrows(IOException.class, () -> ProjectBundle.read(store, new java.io.ByteArrayInputStream(duplicate)));
+        out.reset();
+        try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(out)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry("scene.json"));
+            byte[] chunk = new byte[32768];
+            for (long n = 0; n <= ProjectStore.MAX_MANIFEST_BYTES; n += chunk.length) zip.write(chunk);
+            zip.closeEntry();
+        }
+        assertThrows(IOException.class, () -> ProjectBundle.read(store, new java.io.ByteArrayInputStream(out.toByteArray())));
+        assertEquals(1, store.list(false).length);
+        assertEquals("Safe", store.load(dir).data.optString("title"));
+    }
 }
