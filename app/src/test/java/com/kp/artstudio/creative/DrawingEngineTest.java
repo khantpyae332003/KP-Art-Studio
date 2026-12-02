@@ -68,6 +68,22 @@ public class DrawingEngineTest {
         int centre = px[16 * w + 16];
         assertTrue("centre alpha should drop, got " + ((centre >>> 24) & 0xff),
                 ((centre >>> 24) & 0xff) < 200);
+        assertEquals("outside stroke must remain opaque", 0xff,
+                (px[2 * w + 2] >>> 24) & 0xff);
+    }
+
+    @Test public void ordinaryBrushDoesNotEraseExistingPixels() {
+        int w = 32, h = 32;
+        int[] px = new int[w * h];
+        Arrays.fill(px, 0xff3366cc);
+        DrawingEngine.Brush b = new DrawingEngine.Brush();
+        b.size = 10f;
+        b.type = DrawingEngine.BrushType.ROUND;
+        b.color = 0xffff0000;
+        DrawingEngine.stroke(px, w, h, line(16, 4, 16, 28, 10), b, false);
+        assertTrue("ordinary brush must not lower alpha",
+                ((px[16 * w + 16] >>> 24) & 0xff) >= 0xff);
+        assertEquals("outside stroke remains original", 0xff3366cc, px[2 * w + 2]);
     }
 
     @Test public void pressureModulatesStrokeWidth() {

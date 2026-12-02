@@ -119,6 +119,7 @@
     <string name="brush_type">စုတ်တံ</string>
     <string name="pen">ဘောပင်</string>
     <string name="marker">မာကာ</string>
+    <string name="eraser">ဖျက်ခဲ</string>
     <string name="stroke_width">မျဉ်းအထူ</string>
     <string name="color">အရောင် (#RRGGBB)</string>
     <string name="shapes">ပုံသဏ္ဌာန်များ</string>

@@ -22,6 +22,17 @@ final class SceneRenderer {
             oval.addOval(0, 0, scene.width(), scene.height(), Path.Direction.CW);
             canvas.clipPath(oval);
         }
+        boolean hasEraser = false;
+        for (int i = 0; i < scene.layers().length(); i++) {
+            JSONObject layer = scene.layer(i);
+            if (layer != null && !layer.optBoolean("hidden")
+                    && "stroke".equals(layer.optString("type"))
+                    && "eraser".equals(layer.optString("brush"))) {
+                hasEraser = true;
+                break;
+            }
+        }
+        if (hasEraser) canvas.saveLayer(0, 0, scene.width(), scene.height(), null);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         for (int i = 0; i < scene.layers().length(); i++) {
             JSONObject layer = scene.layer(i);
@@ -45,6 +56,7 @@ final class SceneRenderer {
             }
             canvas.restore();
         }
+        if (hasEraser) canvas.restore();
         canvas.restore();
     }
 
@@ -85,7 +97,7 @@ final class SceneRenderer {
             default:
                 break;
         }
-        float intensity = Scene.value(layer, "filterIntensity", 1);
+        float intensity = normalizedIntensity(layer);
         if (intensity != 1) {
             float[] weights = filter.getArray();
             for (int i = 0; i < weights.length; i++) {
@@ -164,7 +176,9 @@ final class SceneRenderer {
     private static Bitmap applyCreativeEffect(Bitmap source, JSONObject layer, String effectId) {
         if (source == null || source.isRecycled()) return source;
         int width = source.getWidth(), height = source.getHeight();
-        if (width < 1 || height < 1 || (long) width * height > 16_000_000L) return source;
+        long pixelCount = (long) width * height;
+        if (width < 1 || height < 1 || pixelCount > 4_000_000L
+                || pixelCount > Integer.MAX_VALUE / 4L) return source;
         Bitmap output = source.copy(Bitmap.Config.ARGB_8888, true);
         if (output == null) return source;
         int[] pixels = new int[width * height];
@@ -173,12 +187,22 @@ final class SceneRenderer {
         if (layer.has("effectPrimary")) params.put("primary", (double) layer.optInt("effectPrimary"));
         if (layer.has("effectSecondary")) params.put("secondary", (double) layer.optInt("effectSecondary"));
         if (layer.has("effectSeed")) params.put("seed", layer.optDouble("effectSeed", 7));
-        float intensity = Math.max(0f, Math.min(1f,
-                Scene.value(layer, "effectIntensity", 1f)));
+        float intensity = normalizedIntensity(layer);
         com.kp.artstudio.creative.effects.EffectEngine.apply(
                 pixels, width, height, effectId, intensity, params);
         output.setPixels(pixels, 0, width, 0, 0, width, height);
         return output;
+    }
+
+    /** Canonical strength is 0..1 in filterIntensity; effectIntensity is a legacy fallback. */
+    static float normalizedIntensity(JSONObject layer) {
+        if (layer == null) return 1f;
+        double value = layer.has("filterIntensity")
+                ? layer.optDouble("filterIntensity", 1.0)
+                : layer.optDouble("effectIntensity", 1.0);
+        if (!Double.isFinite(value)) return 1f;
+        if (value > 1.0 && value <= 100.0) value /= 100.0;
+        return (float) Math.max(0.0, Math.min(1.0, value));
     }
 
     static Rect coverSource(Bitmap bitmap, RectF bounds, JSONObject layer) {
@@ -297,8 +321,14 @@ final class SceneRenderer {
         String brush = layer.optString("brush", "round");
         org.json.JSONArray raw = layer.optJSONArray("points");
         if (raw == null || raw.length() < 2) return;
-        int width = Math.max(1, Math.min(2048, Math.round(bounds.width())));
-        int height = Math.max(1, Math.min(2048, Math.round(bounds.height())));
+        int width = Math.max(1, Math.round(bounds.width()));
+        int height = Math.max(1, Math.round(bounds.height()));
+        long pixelCount = (long) width * height;
+        if (pixelCount > 4_000_000L) {
+            float scale = (float) Math.sqrt(4_000_000d / pixelCount);
+            width = Math.max(1, Math.round(width * scale));
+            height = Math.max(1, Math.round(height * scale));
+        }
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         try {
             List<com.kp.artstudio.creative.drawing.DrawingEngine.Point> points = new ArrayList<>();
@@ -316,14 +346,22 @@ final class SceneRenderer {
                     * width / Math.max(1f, bounds.width()));
             config.opacity = Math.max(0f, Math.min(1f, alpha / 255f));
             config.color = layer.optInt("color", Color.WHITE);
-            config.hardness = Math.max(0f, Math.min(1f, Scene.value(layer, "hardness", .8f)));
+            config.hardness = Math.max(0f, Math.min(1f,
+                    Scene.value(layer, "brushHardness", Scene.value(layer, "hardness", .8f))));
             config.flow = Math.max(0f, Math.min(1f, Scene.value(layer, "flow", 1f)));
             int[] pixels = new int[width * height];
+            if (config.type == com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.ERASER) {
+                java.util.Arrays.fill(pixels, 0xffffffff);
+            }
             com.kp.artstudio.creative.drawing.DrawingEngine.stroke(
                     pixels, width, height, points, config,
                     config.type == com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.ERASER);
             bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
-            canvas.drawBitmap(bitmap, null, bounds, new Paint(Paint.ANTI_ALIAS_FLAG));
+            Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            if (config.type == com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.ERASER) {
+                strokePaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+            }
+            canvas.drawBitmap(bitmap, null, bounds, strokePaint);
         } finally {
             bitmap.recycle();
         }

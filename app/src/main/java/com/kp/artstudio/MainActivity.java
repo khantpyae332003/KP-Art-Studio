@@ -1874,9 +1874,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         panel.addView(heading);
         LinearLayout brushes = rail(panel);
         add(brushes, R.string.ui_brush_settings, this::brushSettings);
-        String[] ids = {"pen", "marker", "pencil", "ink", "airbrush", "neon"};
+        String[] ids = {"pen", "marker", "pencil", "ink", "airbrush", "neon", "eraser"};
         int[] names = {R.string.pen, R.string.marker, R.string.g2_pencil,
-                R.string.g2_ink, R.string.g2_airbrush, R.string.g2_neon_brush};
+                R.string.g2_ink, R.string.g2_airbrush, R.string.g2_neon_brush, R.string.eraser};
         Button[] buttons = new Button[ids.length];
         for (int i = 0; i < ids.length; i++) {
             final int index = i;
@@ -2505,8 +2505,15 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         slider.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffd5c6ff));
         slider.setContentDescription(getText(label));
         slider.setMax(max - min);
+        JSONObject sliderLayer = scene.layer(selected);
+        double stored = Scene.value(sliderLayer, key, Float.NaN);
+        if (Double.isNaN(stored) && "filterIntensity".equals(key)) {
+            stored = Scene.value(sliderLayer, "effectIntensity", neutral / (float) divisor);
+            if (stored > 1.0 && stored <= 100.0) stored /= 100.0;
+        }
+        if (Double.isNaN(stored)) stored = neutral / (float) divisor;
         slider.setProgress(Math.max(0, Math.min(max - min,
-                Math.round(Scene.value(scene.layer(selected), key, neutral / (float) divisor) * divisor) - min)));
+                (int) Math.round(stored * divisor) - min)));
         caption.setText(getString(R.string.parameter, getString(label), slider.getProgress() + min));
         panel.addView(caption);
         panel.addView(slider);
@@ -2620,11 +2627,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     if (creativeEffect.isEmpty()) layer.remove("creativeEffect");
                     else {
                         Scene.put(layer, "creativeEffect", creativeEffect);
-                        Scene.put(layer, "effectIntensity", 1.0);
+                        Scene.put(layer, "filterIntensity", 1.0);
+                        layer.remove("effectIntensity");
                         Scene.put(layer, "effectPrimary", selectedPreset.primaryColor);
                         Scene.put(layer, "effectSecondary", selectedPreset.secondaryColor);
                     }
-                    layer.remove("filterIntensity");
+                    if (creativeEffect.isEmpty()) layer.remove("effectIntensity");
                 });
                 for (int k = 0; k < cards.size(); k++) cards.get(k).setSelected(presets.get(k).equals(id));
                 favorite.setSelected(favorites.contains(id));

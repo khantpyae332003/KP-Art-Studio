@@ -119,6 +119,7 @@
     <string name="brush_type">แปรง</string>
     <string name="pen">ปากกา</string>
     <string name="marker">มาร์กเกอร์</string>
+    <string name="eraser">ยางลบ</string>
     <string name="stroke_width">ความหนาเส้น</string>
     <string name="color">สี (#RRGGBB)</string>
     <string name="shapes">รูปทรง</string>
