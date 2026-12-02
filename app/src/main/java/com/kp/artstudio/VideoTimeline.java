@@ -49,6 +49,11 @@ final class VideoTimeline {
         if (size() >= MAX_CLIPS) throw new IllegalStateException("Timeline full");
         clips.add(i + 1, c);
     }
+    /** Replace a lost source only if the existing selected range still fits. */
+    void relink(int i, String uri, int duration) {
+        Clip old = get(i);
+        clips.set(i, new Clip(uri, duration, old.start, old.end));
+    }
     int next(int i) {
         if (i < 0 || i >= size()) throw new IndexOutOfBoundsException("Invalid clip index");
         return i + 1 < size() ? i + 1 : -1;

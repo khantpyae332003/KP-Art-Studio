@@ -303,4 +303,7 @@
     <string name="timeline_play_all">Timeline ဖွင့်ရန်</string>
     <string name="timeline_duplicate">ဗီဒီယိုပွားရန်</string>
     <string name="timeline_saved_invalid">သိမ်းထားသော Timeline ဖတ်မရပါ။ မူရင်းဒေတာကို မဖျက်ထားပါ။ ပြင်ဆင်ခြင်း ပိတ်ထားသည်။</string>
+    <string name="timeline_relink">ဗီဒီယိုဖိုင် ပြန်ချိတ်ရန်</string>
+    <string name="timeline_relink_failed">အစားထိုးဖိုင် မရနိုင်ပါ၊ တိုလွန်းပါ သို့မဟုတ် ပယ်ဖျက်ထားသည်။ မူရင်း clip ကို ထိန်းသိမ်းထားသည်။</string>
+    <string name="timeline_relinked">ဗီဒီယိုဖိုင် ပြန်ချိတ်ပြီးပါပြီ။ ဖြတ်ထားသောအပိုင်းကို ထိန်းထားသည်။</string>
 </resources>

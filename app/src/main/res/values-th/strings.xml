@@ -303,4 +303,7 @@
     <string name="timeline_play_all">เล่นไทม์ไลน์</string>
     <string name="timeline_duplicate">ทำสำเนาคลิป</string>
     <string name="timeline_saved_invalid">อ่านไทม์ไลน์ที่บันทึกไว้ไม่ได้ เก็บข้อมูลเดิมไว้และปิดการแก้ไข</string>
+    <string name="timeline_relink">เชื่อมโยงไฟล์วิดีโอใหม่</string>
+    <string name="timeline_relink_failed">ไฟล์ทดแทนเปิดไม่ได้ สั้นเกินไป หรือถูกยกเลิก เก็บคลิปเดิมไว้</string>
+    <string name="timeline_relinked">เชื่อมโยงไฟล์ใหม่แล้ว โดยคงช่วงตัดเดิม</string>
 </resources>

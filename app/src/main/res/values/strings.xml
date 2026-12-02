@@ -305,4 +305,7 @@
     <string name="timeline_play_all">Play timeline</string>
     <string name="timeline_duplicate">Duplicate clip</string>
     <string name="timeline_saved_invalid">Saved timeline is unreadable; original data retained. Editing is disabled.</string>
+    <string name="timeline_relink">Relink video source</string>
+    <string name="timeline_relink_failed">Replacement unavailable, too short, or canceled. Original clip retained.</string>
+    <string name="timeline_relinked">Source replaced; trim range retained.</string>
 </resources>

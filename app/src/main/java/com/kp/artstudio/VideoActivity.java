@@ -20,7 +20,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 
 public final class VideoActivity extends Activity {
-    private static final int OPEN_CLIP = 1, SAVE_CLIP = 2, SAVE_FRAME = 3, OPEN_JOIN = 4, SAVE_JOIN = 5, OPEN_TIMELINE = 6, SAVE_TIMELINE = 7;
+    private static final int OPEN_CLIP = 1, SAVE_CLIP = 2, SAVE_FRAME = 3, OPEN_JOIN = 4, SAVE_JOIN = 5, OPEN_TIMELINE = 6, SAVE_TIMELINE = 7, RELINK_TIMELINE = 8;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable stopAtEnd = this::checkPlayback;
     private VideoView video;
@@ -32,7 +32,7 @@ public final class VideoActivity extends Activity {
     private Button join, timelineButton, sequenceButton;
     private boolean sequencePlaying, timelineReadOnly;
     private VideoTimeline timeline = new VideoTimeline();
-    private int selectedClip = -1;
+    private int selectedClip = -1, pendingRelink = -1;
     private Uri source;
     private int currentStart, currentEnd = -1;
     private volatile boolean cancelExport;
@@ -158,6 +158,7 @@ public final class VideoActivity extends Activity {
             else refresh();
         });
         if (state != null) {
+            pendingRelink = state.getInt("pendingRelink", -1);
             selectedClip = state.getInt("selectedClip", -1);
             if (selectedClip >= timeline.size()) selectedClip = -1;
             thumbnailPosition = state.getLong("thumbnailPosition");
@@ -377,6 +378,14 @@ public final class VideoActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == RELINK_TIMELINE) {
+            int index = pendingRelink;
+            pendingRelink = -1;
+            if (result == RESULT_OK && data != null && data.getData() != null
+                    && !busy && !timelineReadOnly && index >= 0 && index < timeline.size())
+                relinkTimeline(index, data.getData());
+            return;
+        }
         if (result != RESULT_OK || data == null || busy) return;
         if (request == OPEN_TIMELINE) {
             importTimeline(data);
@@ -524,7 +533,7 @@ public final class VideoActivity extends Activity {
         String[] actions = {getString(R.string.video_preview), getString(R.string.timeline_save_trim),
                 getString(R.string.timeline_split), getString(R.string.timeline_up),
                 getString(R.string.timeline_down), getString(R.string.timeline_remove),
-                getString(R.string.timeline_duplicate)};
+                getString(R.string.timeline_duplicate), getString(R.string.timeline_relink)};
         new android.app.AlertDialog.Builder(this).setItems(actions, (d, action) -> {
             try {
                 if (action == 0) {
@@ -557,12 +566,70 @@ public final class VideoActivity extends Activity {
                 } else if (action == 6) {
                     timeline.duplicate(index);
                     selectedClip = -1;
+                } else if (action == 7) {
+                    pendingRelink = index;
+                    startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .setType("video/*").addCategory(Intent.CATEGORY_OPENABLE), RELINK_TIMELINE);
+                    return;
                 }
                 persistTimeline(); showTimeline();
             } catch (IllegalArgumentException | IllegalStateException invalid) {
                 status.setText(R.string.timeline_invalid);
             }
         }).setNegativeButton(R.string.cancel, (d,i) -> showTimeline()).show();
+    }
+
+    private int readTimelineDuration(Uri uri) throws IOException {
+        android.media.MediaMetadataRetriever metadata = new android.media.MediaMetadataRetriever();
+        try {
+            metadata.setDataSource(this, uri);
+            if (!"yes".equals(metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)))
+                throw new IOException("No video");
+            int duration = Integer.parseInt(metadata.extractMetadata(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+            if (duration <= 0) throw new IOException("Invalid duration");
+            return duration;
+        } finally { metadata.release(); }
+    }
+
+    private void relinkTimeline(int index, Uri uri) {
+        VideoTimeline.Clip old = timeline.get(index);
+        busy = true;
+        cancelExport = false;
+        status.setText(R.string.working);
+        refresh();
+        new Thread(() -> {
+            int duration = -1;
+            try {
+                duration = readTimelineDuration(uri);
+                if (duration < old.end || cancelExport) throw new IOException("Replacement too short or canceled");
+                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (IOException | RuntimeException invalid) {
+                duration = -1;
+                android.util.Log.w("KPVideo", "Relink rejected: " + invalid.getClass().getSimpleName());
+            }
+            final int length = duration;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                busy = false;
+                if (length < 0 || cancelExport) {
+                    status.setText(R.string.timeline_relink_failed);
+                    refresh();
+                    return;
+                }
+                try {
+                    timeline.relink(index, uri.toString(), length);
+                    if (selectedClip == index) loadTimelineClip(index);
+                    persistTimeline();
+                    status.setText(R.string.timeline_relinked);
+                    refresh();
+                    showTimeline();
+                } catch (IllegalArgumentException invalid) {
+                    status.setText(R.string.timeline_relink_failed);
+                    refresh();
+                }
+            });
+        }, "kp-timeline-relink").start();
     }
 
     private void importTimeline(Intent data) {
@@ -584,15 +651,10 @@ public final class VideoActivity extends Activity {
             try {
                 for (Uri uri : pending) {
                     if (cancelExport) throw new IOException("Canceled");
+                    int duration = readTimelineDuration(uri);
+                    VideoTimeline.Clip clip = new VideoTimeline.Clip(uri.toString(), duration, 0, duration);
                     getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    android.media.MediaMetadataRetriever metadata = new android.media.MediaMetadataRetriever();
-                    try {
-                        metadata.setDataSource(this, uri);
-                        if (!"yes".equals(metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO)))
-                            throw new IOException("No video");
-                        int duration = Integer.parseInt(metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
-                        imported.add(new VideoTimeline.Clip(uri.toString(), duration, 0, duration));
-                    } finally { metadata.release(); }
+                    imported.add(clip);
                 }
             } catch (IOException | RuntimeException invalid) { imported.clear(); }
             runOnUiThread(() -> {
@@ -609,6 +671,7 @@ public final class VideoActivity extends Activity {
         super.onSaveInstanceState(state);
         if (source != null) state.putString("source", source.toString());
         state.putInt("selectedClip", selectedClip);
+        state.putInt("pendingRelink", pendingRelink);
         state.putInt("start", currentStart);
         state.putInt("end", currentEnd);
         state.putLong("thumbnailPosition", thumbnailPosition);
