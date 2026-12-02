@@ -35,7 +35,7 @@ import java.util.function.Consumer;
 
 public final class MainActivity extends Activity implements EditorCanvas.Listener {
     private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
-            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16, INSTALL_MODEL = 17;
+            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16, INSTALL_MODEL = 17, REPAIR_ASSET = 18;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static final ExecutorService THUMBNAILS = Executors.newSingleThreadExecutor();
 
@@ -62,6 +62,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private int revision;
     private boolean busy, drawing, comparing, saveFailed, masking, restoringMask;
     private Runnable afterRestore;
+    private String repairProjectId, repairAssetId;
     private boolean maskLasso, maskOutside;
     private int maskWidth = 45;
     private boolean restoring;
@@ -166,6 +167,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         showTools(state == null ? 0 : state.getInt("toolGroup", 0));
         applyScene();
         if (state != null) {
+            repairProjectId = state.getString("repairProjectId");
+            repairAssetId = state.getString("repairAssetId");
             exportMime = state.getString("mime", "image/png");
             outputWidth = state.getInt("outputWidth");
             outputHeight = state.getInt("outputHeight");
@@ -329,6 +332,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        state.putString("repairProjectId", repairProjectId);
+        state.putString("repairAssetId", repairAssetId);
         state.putString("mime", exportMime);
         state.putInt("toolGroup", toolGroup);
         state.putBoolean("homeShowing", homeShowing);
@@ -508,7 +513,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (result != RESULT_OK || data == null) return;
+        if (result != RESULT_OK || data == null) {
+            if (request == REPAIR_ASSET) { repairProjectId = null; repairAssetId = null; }
+            return;
+        }
         if (request == COLLAGE_GRID || request == COLLAGE_STRIP) {
             java.util.ArrayList<Uri> images = new java.util.ArrayList<>();
             android.content.ClipData clips = data.getClipData();
@@ -535,7 +543,19 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void handlePicker(int request, Uri uri) {
-        if (request == INSTALL_MODEL) {
+        if (request == REPAIR_ASSET) {
+            File folder = store.find(repairProjectId);
+            String name = repairAssetId;
+            repairProjectId = null;
+            repairAssetId = null;
+            if (folder == null || name == null) { toast(R.string.failed); return; }
+            runJob(() -> {
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    store.repairAsset(folder, name, input);
+                }
+                return folder;
+            }, this::open);
+        } else if (request == INSTALL_MODEL) {
             runJob(() -> {
                 try (InputStream input = getContentResolver().openInputStream(uri)) {
                     PersonSegmentation.install(modelFile(), input);
@@ -575,7 +595,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             try {
                 T result = job.run();
                 runOnUiThread(() -> {
-                    if (isDestroyed() || isFinishing()) return;
+                    if (isDestroyed() || isFinishing()) {
+                        Loaded abandoned = result instanceof Loaded ? (Loaded) result
+                                : result instanceof OpenResult ? ((OpenResult) result).loaded : null;
+                        if (abandoned != null) for (Bitmap bitmap : abandoned.assets.values()) bitmap.recycle();
+                        return;
+                    }
                     busy = false;
                     complete.accept(result);
                     finishRestore();
@@ -587,7 +612,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     busy = false;
                     finishRestore();
                     refreshStatus();
-                    toast(R.string.failed);
+                    toast(error instanceof StorageBudget.InsufficientSpaceException ? R.string.qa_storage_full
+                            : error instanceof ProjectStore.UnsupportedSchemaException ? R.string.qa_schema_newer
+                            : R.string.failed);
                 });
             }
         });
@@ -885,7 +912,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             String[] names = new String[files.length];
             for (int i = 0; i < files.length; i++) {
                 try {
-                    names[i] = store.load(files[i]).data.optString("title") + "  ·  "
+                    names[i] = store.inspect(files[i]).data.optString("title") + "  ·  "
                             + java.text.DateFormat.getDateTimeInstance().format(
                                     new java.util.Date(new File(files[i], "scene.json").lastModified()));
                 } catch (Exception error) {
@@ -948,7 +975,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             if (trash) manageTrashed(file);
             else open(file);
         });
-        dialog.setOnDismissListener(unused -> rows.closed = true);
+        dialog.setOnDismissListener(unused -> { rows.closed = true; rows.thumbnails.evictAll(); });
         dialog.show();
         refresh.run();
     }
@@ -1011,7 +1038,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                         Bitmap result = null;
                         try {
                             File folder = projects.files[index];
-                            result = projectThumbnail(folder, store.load(folder));
+                            result = projectThumbnail(folder, store.inspect(folder));
                         } catch (Exception | OutOfMemoryError ignored) {
                             // A missing or corrupt project remains selectable with a placeholder.
                         }
@@ -1103,7 +1130,36 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void open(File folder) {
-        runJob(() -> loadProject(folder), this::install);
+        runJob(() -> {
+            try {
+                return new OpenResult(loadProject(folder), null);
+            } catch (ProjectStore.MissingAssetsException missing) {
+                return new OpenResult(null, store.missingAssets(folder));
+            }
+        }, result -> {
+            if (result.loaded != null) install(result.loaded);
+            else if (!folder.getName().equals(repairProjectId)) chooseRepair(folder, result.missing);
+        });
+    }
+
+    private static final class OpenResult {
+        final Loaded loaded;
+        final java.util.List<String> missing;
+        OpenResult(Loaded loaded, java.util.List<String> missing) {
+            this.loaded = loaded;
+            this.missing = missing;
+        }
+    }
+
+    private void chooseRepair(File folder, java.util.List<String> missing) {
+        if (missing.isEmpty()) { toast(R.string.failed); return; }
+        new AlertDialog.Builder(this).setTitle(R.string.qa_repair_title)
+                .setItems(missing.toArray(new String[0]), (dialog, index) -> {
+                    repairProjectId = folder.getName();
+                    repairAssetId = missing.get(index);
+                    pick(REPAIR_ASSET);
+                })
+                .setNegativeButton(R.string.cancel, null).show();
     }
 
     private Loaded loadProject(File folder) throws Exception {
@@ -1114,6 +1170,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private Map<String, Bitmap> loadAssets(File folder, Scene target, Map<String, Bitmap> existing)
             throws IOException {
         Map<String, Bitmap> images = new HashMap<>();
+        try {
         for (int i = 0; i < target.layers().length(); i++) {
             JSONObject layer = target.layer(i);
             if (!"image".equals(layer.optString("type"))) continue;
@@ -1129,6 +1186,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             }
         }
         return images;
+        } catch (IOException | RuntimeException | OutOfMemoryError failure) {
+            // Only newly decoded bitmaps are owned by this failed load.
+            for (Map.Entry<String, Bitmap> entry : images.entrySet()) {
+                if (!existing.containsKey(entry.getKey())) entry.getValue().recycle();
+            }
+            throw failure;
+        }
     }
 
     private void cache(Map<String, Bitmap> assets) {
@@ -1208,7 +1272,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void autosave() {
         File folder = project;
-        Scene snapshot = scene;
+        Scene snapshot = scene.copy();
         int current = ++revision;
         IO.execute(() -> {
             boolean failed = false;

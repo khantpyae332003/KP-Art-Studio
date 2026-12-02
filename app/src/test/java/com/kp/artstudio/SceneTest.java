@@ -54,4 +54,24 @@ public class SceneTest {
         assertEquals(original.layer(0).optString("id"), edited.layer(0).optString("id"));
         assertNotEquals(edited.layer(0).optString("id"), edited.layer(1).optString("id"));
     }
+    @Test public void hundredUndoAndRedoOperationsPreserveEverySnapshot() {
+        SceneHistory undo = new SceneHistory(), redo = new SceneHistory();
+        Scene current = Scene.create("Edit 0", 128, 128);
+        for (int i = 1; i <= 100; i++) {
+            undo.push(current.data.toString());
+            current = Scene.create("Edit " + i, 128, 128);
+        }
+        for (int i = 99; i >= 0; i--) {
+            redo.push(current.data.toString());
+            current = undo.pop();
+            assertEquals("Edit " + i, current.data.optString("title"));
+        }
+        assertTrue(undo.isEmpty());
+        for (int i = 1; i <= 100; i++) {
+            undo.push(current.data.toString());
+            current = redo.pop();
+            assertEquals("Edit " + i, current.data.optString("title"));
+        }
+        assertTrue(redo.isEmpty());
+    }
 }

@@ -62,7 +62,7 @@ final class ProjectBundle {
                 File file = manifest ? new File(stage, MANIFEST) : ProjectStore.asset(stage, name);
                 long limit = manifest ? ProjectStore.MAX_MANIFEST_BYTES : ProjectStore.MAX_ASSET_BYTES;
                 try (FileOutputStream output = new FileOutputStream(file)) {
-                    total += copy(zip, output, Math.min(limit, MAX_TOTAL_BYTES - total));
+                    total += copy(zip, output, Math.min(limit, MAX_TOTAL_BYTES - total), store, stage);
                     output.getFD().sync();
                 }
                 zip.closeEntry();
@@ -80,12 +80,18 @@ final class ProjectBundle {
     }
 
     private static long copy(InputStream source, OutputStream destination, long limit) throws IOException {
+        return copy(source, destination, limit, null, null);
+    }
+
+    private static long copy(InputStream source, OutputStream destination, long limit,
+                             ProjectStore store, File directory) throws IOException {
         byte[] buffer = new byte[32768];
         long bytes = 0;
         int count;
         while ((count = source.read(buffer)) != -1) {
             bytes += count;
             if (bytes > limit) throw new IOException("Project exceeds bundle size");
+            if (store != null) store.requireSpace(directory, count);
             destination.write(buffer, 0, count);
         }
         return bytes;

@@ -25,9 +25,13 @@ final class ProjectStore {
     static final long MAX_ASSET_BYTES = 64L * 1024 * 1024;
     static final long MAX_MANIFEST_BYTES = 8L * 1024 * 1024;
     private final File root;
+    private final StorageBudget budget;
 
-    ProjectStore(File files) {
+    ProjectStore(File files) { this(files, StorageBudget.DEVICE); }
+
+    ProjectStore(File files, StorageBudget budget) {
         root = new File(files, "projects");
+        this.budget = budget;
     }
 
     File create() throws IOException {
@@ -62,6 +66,7 @@ final class ProjectStore {
             for (String name : ProjectBundle.validate(scene)) {
                 File source = asset(project, name);
                 File destination = asset(staged, name);
+                budget.require(staged, source.length());
                 java.nio.file.Files.copy(source.toPath(), destination.toPath());
             }
             save(staged, scene);
@@ -124,7 +129,60 @@ final class ProjectStore {
     }
 
     Scene load(File directory) throws IOException {
-        return parseManifest(manifest(directory).load(), directory);
+        return parseManifest(manifest(directory).load());
+    }
+
+    // Listing projects never changes their on-disk state.
+    Scene inspect(File directory) throws IOException {
+        return parseManifest(structuralManifest(directory).inspect());
+    }
+
+    static final class MissingAssetsException extends AtomicManifest.RecoveryBlocked {
+        MissingAssetsException() { super("Project assets need repair"); }
+    }
+
+    static final class UnsupportedSchemaException extends AtomicManifest.RecoveryBlocked {
+        UnsupportedSchemaException(int schema) { super("Unsupported project schema: " + schema); }
+    }
+
+    java.util.List<String> missingAssets(File directory) throws IOException {
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String name : ProjectBundle.validate(inspect(directory))) {
+            if (!assetAvailable(asset(directory, name))) missing.add(name);
+        }
+        java.util.Collections.sort(missing);
+        return missing;
+    }
+
+    // The caller explicitly selects a replacement for the referenced asset ID.
+    // Do not modify the scene or replace an existing healthy file.
+    void repairAsset(File directory, String name, InputStream replacement) throws IOException {
+        synchronized (AtomicManifest.class) {
+            if (!missingAssets(directory).contains(name)) throw new IOException("Asset does not need repair");
+            File target = asset(directory, name);
+            File staged = importAsset(directory, replacement);
+            try {
+                Bitmap check = decode(staged, 64);
+                check.recycle();
+                if (target.exists()) {
+                    if (!target.isFile()) throw new IOException("Invalid repair target");
+                    budget.require(directory, target.length());
+                    File preserved = new File(directory, name + ".preserved-" + UUID.randomUUID());
+                    java.nio.file.Files.copy(target.toPath(), preserved.toPath());
+                    try (java.io.RandomAccessFile copy = new java.io.RandomAccessFile(preserved, "rw")) {
+                        copy.getFD().sync();
+                    }
+                }
+                java.nio.file.Files.move(staged.toPath(), target.toPath(),
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                        java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                // Only a newly created, unpublished replacement may be discarded.
+                if (staged.exists() && !staged.delete()) {
+                    android.util.Log.w("ProjectStore", "Unpublished repair asset retained");
+                }
+            }
+        }
     }
 
     void save(File directory, Scene scene) throws IOException {
@@ -132,29 +190,42 @@ final class ProjectStore {
         manifest(directory).save(bytes);
     }
 
-    private static AtomicManifest manifest(File directory) {
-        return new AtomicManifest(directory, MAX_MANIFEST_BYTES,
-                bytes -> parseManifest(bytes, directory));
+    private AtomicManifest manifest(File directory) {
+        return new AtomicManifest(directory, MAX_MANIFEST_BYTES, bytes -> {
+            Scene scene = parseManifest(bytes);
+            for (String name : ProjectBundle.validate(scene)) {
+                if (!assetAvailable(asset(directory, name))) throw new MissingAssetsException();
+            }
+        }, budget);
     }
 
-    private static Scene parseManifest(byte[] bytes, File directory) throws IOException {
+    private AtomicManifest structuralManifest(File directory) {
+        return new AtomicManifest(directory, MAX_MANIFEST_BYTES, ProjectStore::parseManifest, budget);
+    }
+
+    private static boolean assetAvailable(File source) {
+        return source.isFile() && source.length() > 0 && source.length() <= MAX_ASSET_BYTES;
+    }
+
+    private static Scene parseManifest(byte[] bytes) throws IOException {
         final Scene scene;
         try {
             scene = new Scene(new JSONObject(new String(bytes, StandardCharsets.UTF_8)));
         } catch (JSONException invalid) {
             throw new IOException("Invalid project JSON", invalid);
         }
-        for (String name : ProjectBundle.validate(scene)) {
-            File source = asset(directory, name);
-            if (!source.isFile() || source.length() == 0 || source.length() > MAX_ASSET_BYTES) {
-                throw new IOException("Missing or oversized project asset: " + name);
-            }
-        }
+        int schema = scene.data.optInt("schema", -1);
+        // No published pre-schema-1 format is documented. Never reinterpret newer data.
+        if (schema > 1) throw new UnsupportedSchemaException(schema);
+        ProjectBundle.validate(scene);
         return scene;
     }
 
+    void requireSpace(File directory, long bytes) throws IOException { budget.require(directory, bytes); }
+
     File importAsset(File directory, InputStream in) throws IOException {
         if (in == null) throw new IOException("Missing input");
+        budget.require(directory, 1);
         File asset = new File(directory, UUID.randomUUID() + ".image");
         try (FileOutputStream out = new FileOutputStream(asset)) {
             byte[] buffer = new byte[32768];
@@ -163,8 +234,10 @@ final class ProjectStore {
             while ((count = in.read(buffer)) != -1) {
                 total += count;
                 if (total > MAX_ASSET_BYTES) throw new IOException("Image file too large");
+                budget.require(directory, count);
                 out.write(buffer, 0, count);
             }
+            if (total == 0) throw new IOException("Empty asset");
             out.getFD().sync();
             return asset;
         } catch (IOException | RuntimeException error) {
@@ -191,6 +264,9 @@ final class ProjectStore {
     }
 
     static Bitmap decode(File image, int edge, int[] dimensions) throws IOException {
+        if (edge < 1 || edge > MAX_EDGE) throw new IOException("Invalid decode edge");
+        if (!assetAvailable(image)) throw new IOException("Invalid image file");
+        if (dimensions != null && dimensions.length < 2) throw new IOException("Invalid dimensions buffer");
         if (Build.VERSION.SDK_INT >= 28) {
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(image), (decoder, info, source) -> {
                 int width = info.getSize().getWidth();
