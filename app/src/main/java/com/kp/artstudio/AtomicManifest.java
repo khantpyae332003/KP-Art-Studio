@@ -71,7 +71,7 @@ final class AtomicManifest {
                 continue;
             }
             if (!candidate.equals(base)) {
-                if (base.exists()) archive(base);
+                if (base.exists()) preserveBase(base);
                 replace(base, bytes);
             }
             // Retire legacy data only after the committed base exists. Never delete it.
@@ -102,6 +102,16 @@ final class AtomicManifest {
     private void check(byte[] bytes) throws IOException {
         if (bytes.length > limit) throw new IOException("Manifest too large");
         validator.validate(bytes);
+    }
+
+    // Keep the original path intact until the replacement rename succeeds.
+    private static void preserveBase(File source) throws IOException {
+        File destination = new File(source.getParentFile(),
+                source.getName() + ".preserved-" + UUID.randomUUID());
+        Files.copy(source.toPath(), destination.toPath());
+        try (java.io.RandomAccessFile copy = new java.io.RandomAccessFile(destination, "rw")) {
+            copy.getFD().sync();
+        }
     }
 
     private static void archive(File source) throws IOException {
