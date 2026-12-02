@@ -888,6 +888,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(titleId).setView(content)
                 .setNegativeButton(R.string.cancel, null).create();
         java.util.ArrayList<View> cards = new java.util.ArrayList<>();
+        java.util.ArrayList<android.widget.ImageView> images = new java.util.ArrayList<>();
+        java.util.ArrayList<Bitmap> ownedPreviews = new java.util.ArrayList<>();
+        java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
         int columns = getResources().getConfiguration().screenWidthDp >= 600 ? 4 : 2;
         Runnable arrange = () -> {
             grid.removeAllViews();
@@ -895,7 +898,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             int shown = 0;
             String query = search.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
             for (int i = 0; i < names.length; i++) {
-                if (!names[i].toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
+                if (!GallerySearch.matches(names[i], query)) continue;
                 if (shown % columns == 0) {
                     row = new LinearLayout(this);
                     grid.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -906,6 +909,13 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 }
                 row.addView(card);
                 shown++;
+            }
+            if (shown == 0) {
+                TextView emptyResults = new TextView(this);
+                emptyResults.setText(R.string.ui_no_gallery_results);
+                emptyResults.setGravity(android.view.Gravity.CENTER);
+                emptyResults.setPadding(dp(12), dp(24), dp(12), dp(24));
+                grid.addView(emptyResults, new LinearLayout.LayoutParams(-1, -2));
             }
             if (row != null && shown % columns != 0) {
                 for (int i = shown % columns; i < columns; i++) {
@@ -925,22 +935,22 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             android.widget.ImageView image = new android.widget.ImageView(this);
             image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
             image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            try {
-                image.setImageBitmap(preview.apply(i));
-            } catch (RuntimeException | OutOfMemoryError error) {
-                image.setImageDrawable(new StudioIcon("photo", dp(32)));
-            }
+            image.setImageDrawable(new StudioIcon("photo", dp(32)));
+            images.add(image);
             card.addView(image, new LinearLayout.LayoutParams(-1, dp(112)));
             TextView label = new TextView(this);
             label.setText(names[i]);
             label.setTextSize(13);
             label.setTextColor(0xffeef0f8);
             label.setGravity(android.view.Gravity.CENTER);
-            label.setMaxLines(2);
+            label.setMaxLines(3);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             label.setMinHeight(dp(40));
             card.addView(label, new LinearLayout.LayoutParams(-1, -2));
             card.setContentDescription(names[i]);
             card.setFocusable(true);
+            card.setClickable(true);
             card.setOnClickListener(view -> { dialog.dismiss(); choose.accept(index); });
             cards.add(card);
         }
@@ -950,8 +960,36 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             @Override public void afterTextChanged(android.text.Editable value) {}
         });
         arrange.run();
+        dialog.setOnDismissListener(unused -> {
+            closed.set(true);
+            for (android.widget.ImageView image : images) image.setImageDrawable(null);
+            for (Bitmap bitmap : ownedPreviews) bitmap.recycle();
+            ownedPreviews.clear();
+        });
         dialog.show();
-        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+                        | android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        THUMBNAILS.execute(() -> {
+            for (int i = 0; i < names.length && !closed.get(); i++) {
+                final int index = i;
+                Bitmap bitmap;
+                try {
+                    bitmap = preview.apply(index);
+                } catch (RuntimeException | OutOfMemoryError error) {
+                    continue;
+                }
+                if (bitmap == null) continue;
+                runOnUiThread(() -> {
+                    if (closed.get() || isDestroyed() || isFinishing()) {
+                        bitmap.recycle();
+                        return;
+                    }
+                    ownedPreviews.add(bitmap);
+                    images.get(index).setImageBitmap(bitmap);
+                });
+            }
+        });
     }
 
     private void importPhoto(Uri uri, boolean addLayer) {
