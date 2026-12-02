@@ -129,5 +129,7 @@ public final class ColorAdjustmentSpec {
             layer.remove(key);
         }
         layer.remove("grainSeed");
+        layer.remove("levels");
+        layer.remove("rgbCurves");
     }
 }
