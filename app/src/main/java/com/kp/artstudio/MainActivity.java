@@ -2642,6 +2642,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             card.setSelected(id.equals(initial));
             card.setMinWidth(dp(84));
             card.setPadding(dp(6), dp(6), dp(6), dp(6));
+            // Keep the card visually complete while the real renderer preview is
+            // produced off the UI thread.  The placeholder also prevents a
+            // transient empty thumbnail during fast interaction or instrumentation.
+            StudioIcon placeholder = new StudioIcon("photo", dp(66), 0xff6f6688);
+            placeholder.setBounds(0, 0, dp(66), dp(66));
+            card.setCompoundDrawables(null, placeholder, null, null);
             presets.add(id);
             cards.add(card);
         }
