@@ -1522,7 +1522,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         if (!layer.optString("filter").isEmpty()) count++;
         new AlertDialog.Builder(this).setTitle(getString(R.string.filter_count, count))
                 .setItems(labels(R.string.filter_replace, R.string.filter_append, R.string.filter_pop,
-                        R.string.normal, R.string.filter_intensity), (dialog, index) -> {
+                        R.string.normal, R.string.filter_intensity, R.string.filter_saved), (dialog, index) -> {
                     switch (index) {
                         case 0: chooseFilter(false); break;
                         case 1: chooseFilter(true); break;
@@ -1543,9 +1543,38 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                         case 4:
                             slider(R.string.filter_intensity, "filterIntensity", 0, 100, 100, 100);
                             break;
+                        case 5: savedFilters(); break;
                         default: break;
                     }
                 }).show();
+    }
+
+    private void savedFilters() {
+        android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        java.util.List<String> presets = SavedFilters.names(prefs);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.filter_saved)
+                .setNegativeButton(R.string.cancel, null);
+        if (presets.isEmpty()) dialog.setMessage(R.string.filter_saved_empty);
+        else dialog.setItems(presets.toArray(new String[0]), (menu, index) -> {
+            String name = presets.get(index);
+            new AlertDialog.Builder(this).setTitle(name)
+                    .setItems(labels(R.string.apply, R.string.delete), (action, selectedAction) -> {
+                        if (selectedAction == 0) {
+                            JSONObject preset = SavedFilters.get(prefs, name);
+                            if (preset != null) change(layer -> SavedFilters.apply(layer, preset));
+                        } else {
+                            SavedFilters.remove(prefs, name);
+                        }
+                    }).setNegativeButton(R.string.cancel, null).show();
+        });
+        if (!SavedFilters.empty(scene.layer(selected))) {
+            dialog.setPositiveButton(R.string.filter_save, (menu, index) ->
+                    edit(R.string.filter_save, "", name -> {
+                        if (SavedFilters.save(prefs, name, scene.layer(selected))) toast(R.string.filter_saved_done);
+                        else toast(R.string.filter_saved_error);
+                    }));
+        }
+        dialog.show();
     }
 
     private void chooseFilter(boolean append) {

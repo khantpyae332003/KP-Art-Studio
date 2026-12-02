@@ -274,4 +274,9 @@
     <string name="filter_unfavorite">Remove %1$s from favorites</string>
     <string name="filter_star_on" translatable="false">★</string>
     <string name="filter_star_off" translatable="false">☆</string>
+    <string name="filter_saved">My presets</string>
+    <string name="filter_saved_empty">No saved presets</string>
+    <string name="filter_save">Save current filters</string>
+    <string name="filter_saved_done">Preset saved</string>
+    <string name="filter_saved_error">Choose a unique name up to 60 characters. The limit is 24 presets.</string>
 </resources>

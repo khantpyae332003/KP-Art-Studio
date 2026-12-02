@@ -270,4 +270,9 @@
     <string name="filter_noir">အဖြူအမည်း ပြတ်သား</string>
     <string name="filter_favorite">%1$s ကို အကြိုက်ဆုံးစာရင်းထည့်ရန်</string>
     <string name="filter_unfavorite">%1$s ကို အကြိုက်ဆုံးစာရင်းမှ ဖယ်ရန်</string>
+    <string name="filter_saved">ကိုယ်ပိုင် preset များ</string>
+    <string name="filter_saved_empty">သိမ်းထားသည့် preset မရှိသေးပါ</string>
+    <string name="filter_save">လက်ရှိ filter များကို သိမ်းရန်</string>
+    <string name="filter_saved_done">Preset သိမ်းပြီးပါပြီ</string>
+    <string name="filter_saved_error">စာလုံး ၆၀ အထိ မတူသော အမည်ရွေးပါ။ preset ၂၄ ခုအထိ သိမ်းနိုင်သည်။</string>
 </resources>

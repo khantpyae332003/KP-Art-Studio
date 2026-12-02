@@ -27,6 +27,30 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void savedFilterPresetsRetainOrderAndIntensityAcrossLayers() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs = context.getSharedPreferences("preset-test-" + System.nanoTime(), 0);
+        JSONObject source = Scene.layer("image", "Photo", 0, 0, 20, 20);
+        Scene.put(source, "filter", "warm");
+        org.json.JSONArray stack = new org.json.JSONArray();
+        stack.put("retro");
+        stack.put("noir");
+        Scene.put(source, "filterStack", stack);
+        Scene.put(source, "filterIntensity", .4);
+        assertTrue(SavedFilters.save(prefs, "Studio", source));
+        assertFalse(SavedFilters.save(prefs, "Studio", source));
+        stack.remove(0);
+        JSONObject target = Scene.layer("image", "Other photo", 0, 0, 40, 30);
+        SavedFilters.apply(target, SavedFilters.get(prefs, "Studio"));
+        assertEquals("warm", target.optString("filter"));
+        assertEquals("retro", target.getJSONArray("filterStack").getString(0));
+        assertEquals("noir", target.getJSONArray("filterStack").getString(1));
+        assertEquals(.4, target.getDouble("filterIntensity"), .0001);
+        assertEquals(40, target.getInt("w"));
+        SavedFilters.remove(prefs, "Studio");
+        assertTrue(SavedFilters.names(prefs).isEmpty());
+    }
+
     @Test public void batchFilterEncodesMonochromeAndPreservesSource() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
