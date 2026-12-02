@@ -1575,11 +1575,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         boolean installed = model.isFile();
         int[] actions = installed
                 ? new int[]{R.string.apply, R.string.clear_person_cutout, R.string.remove_model, R.string.model_source}
-                : new int[]{R.string.install_model, R.string.model_source, R.string.clear_person_cutout};
+                : new int[]{R.string.apply, R.string.install_model, R.string.model_source, R.string.clear_person_cutout};
         new AlertDialog.Builder(this).setTitle(R.string.person_cutout)
                 .setItems(labels(actions), (dialog, index) -> {
                     int action = actions[index];
-                    if (action == R.string.apply) applyPersonCutout(model);
+                    if (action == R.string.apply) {
+                        if (model.exists()) applyPersonCutout(model);
+                        else applyOfflineCutout();
+                    }
                     else if (action == R.string.clear_person_cutout) {
                         if (active("image")) change(layer -> layer.remove("personMask"));
                     } else if (action == R.string.remove_model) {
@@ -1605,6 +1608,23 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void applyPersonCutout(File model) {
         applyGeneratedMask(bitmap -> PersonSegmentation.mask(model, bitmap));
+    }
+
+    /** Deterministic offline fallback; no model download or network is required. */
+    private void applyOfflineCutout() {
+        applyGeneratedMask(source -> {
+            int width = source.getWidth(), height = source.getHeight();
+            int[] pixels = new int[width * height];
+            source.getPixels(pixels, 0, width, 0, 0, width, height);
+            int[] cutout = com.kp.artstudio.creative.ai.OfflineAiEngine.removeBackground(
+                    pixels, width, height, 42, Math.max(1, Math.min(8, Math.min(width, height) / 64)));
+            Bitmap mask = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            for (int i = 0; i < cutout.length; i++) {
+                cutout[i] = ((cutout[i] >>> 24) << 24) | 0x00ffffff;
+            }
+            mask.setPixels(cutout, 0, width, 0, 0, width, height);
+            return mask;
+        });
     }
 
     private void colorKey() {
@@ -1989,6 +2009,15 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 }
                 change(layer -> {
                     Scene.put(layer, "filter", presets[index]);
+                    com.kp.artstudio.creative.filters.FilterPreset selectedPreset = catalog.get(index);
+                    String creativeEffect = creativeEffectFor(selectedPreset.effectType);
+                    if (creativeEffect.isEmpty()) layer.remove("creativeEffect");
+                    else {
+                        Scene.put(layer, "creativeEffect", creativeEffect);
+                        Scene.put(layer, "effectIntensity", 1.0);
+                        Scene.put(layer, "effectPrimary", selectedPreset.primaryColor);
+                        Scene.put(layer, "effectSecondary", selectedPreset.secondaryColor);
+                    }
                     layer.remove("filterIntensity");
                 });
                 for (int j = 0; j < cards.length; j++) cards[j].setSelected(j == index);
@@ -2002,7 +2031,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 android.graphics.drawable.BitmapDrawable thumb = new android.graphics.drawable.BitmapDrawable(
                         getResources(), presetPreview(source, presets[i]));
                 thumb.setBounds(0, 0, dp(66), dp(66));
-                card.setCompoundDrawables(null, thumb, null, null);
+                card.setCompoundDrawablesWithIntrinsicBounds(null, thumb, null, null);
             }
         }
         Button intensity = add(panel, R.string.filter_intensity, () -> {
@@ -2011,6 +2040,30 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             } else closePanel();
         });
         intensity.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private static String creativeEffectFor(String effectType) {
+        switch (effectType == null ? "" : effectType) {
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_DUOTONE:
+                return com.kp.artstudio.creative.effects.EffectEngine.DUOTONE;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_NEON:
+                return com.kp.artstudio.creative.effects.EffectEngine.NEON;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_CHROMATIC:
+                return com.kp.artstudio.creative.effects.EffectEngine.CHROMATIC;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_PIXELATE:
+                return com.kp.artstudio.creative.effects.EffectEngine.PIXEL_ART;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_HALFTONE:
+                return com.kp.artstudio.creative.effects.EffectEngine.HALFTONE;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_BLUR:
+                return com.kp.artstudio.creative.effects.EffectEngine.BLUR;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_LIGHT_LEAK:
+                return com.kp.artstudio.creative.effects.EffectEngine.LIGHT_LEAK;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_GLITCH:
+                return com.kp.artstudio.creative.effects.EffectEngine.GLITCH;
+            case com.kp.artstudio.creative.filters.FilterPreset.EFFECT_SKETCH:
+                return com.kp.artstudio.creative.effects.EffectEngine.SKETCH;
+            default: return "";
+        }
     }
 
     private void crop() {

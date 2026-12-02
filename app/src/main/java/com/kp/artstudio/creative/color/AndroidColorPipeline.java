@@ -41,6 +41,12 @@ public final class AndroidColorPipeline {
         int h = bitmap.getHeight();
         int[] pixels = new int[w * h];
         bitmap.getPixels(pixels, 0, w, 0, 0, w, h);
-        return ColorMath.computeHistogram(pixels);
+        int[][] channels = ColorEngine.channelHistograms(pixels);
+        int[][] histogram = new int[4][256];
+        System.arraycopy(channels[0], 0, histogram[0], 0, 256);
+        System.arraycopy(channels[1], 0, histogram[1], 0, 256);
+        System.arraycopy(channels[2], 0, histogram[2], 0, 256);
+        histogram[3] = ColorEngine.histogram(pixels);
+        return histogram;
     }
 }

@@ -9,6 +9,8 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 final class SceneRenderer {
@@ -128,6 +130,11 @@ final class SceneRenderer {
         if (extended) {
             rendered = com.kp.artstudio.creative.color.AndroidColorPipeline.processExtended(bitmap, layer, false);
         }
+        String creativeEffect = layer.optString("creativeEffect", "");
+        if (!creativeEffect.isEmpty()
+                && com.kp.artstudio.creative.effects.EffectEngine.supports(creativeEffect)) {
+            rendered = applyCreativeEffect(rendered, layer, creativeEffect);
+        }
         imagePaint.setColorFilter(rendered == bitmap ? new ColorMatrixColorFilter(filter) : null);
         Rect source = layer.optBoolean("cover") ? coverSource(rendered, bounds, layer) : null;
         Matrix warp = PhotoWarp.matrix(bounds, layer);
@@ -151,6 +158,27 @@ final class SceneRenderer {
         if (manualMask || personMask != null) canvas.restore();
         paint.setColorFilter(null);
         paint.setXfermode(null);
+    }
+
+    /** Applies the canonical pixel effect path without mutating a cached source bitmap. */
+    private static Bitmap applyCreativeEffect(Bitmap source, JSONObject layer, String effectId) {
+        if (source == null || source.isRecycled()) return source;
+        int width = source.getWidth(), height = source.getHeight();
+        if (width < 1 || height < 1 || (long) width * height > 16_000_000L) return source;
+        Bitmap output = source.copy(Bitmap.Config.ARGB_8888, true);
+        if (output == null) return source;
+        int[] pixels = new int[width * height];
+        output.getPixels(pixels, 0, width, 0, 0, width, height);
+        java.util.Map<String, Double> params = new java.util.HashMap<>();
+        if (layer.has("effectPrimary")) params.put("primary", (double) layer.optInt("effectPrimary"));
+        if (layer.has("effectSecondary")) params.put("secondary", (double) layer.optInt("effectSecondary"));
+        if (layer.has("effectSeed")) params.put("seed", layer.optDouble("effectSeed", 7));
+        float intensity = Math.max(0f, Math.min(1f,
+                Scene.value(layer, "effectIntensity", 1f)));
+        com.kp.artstudio.creative.effects.EffectEngine.apply(
+                pixels, width, height, effectId, intensity, params);
+        output.setPixels(pixels, 0, width, 0, 0, width, height);
+        return output;
     }
 
     static Rect coverSource(Bitmap bitmap, RectF bounds, JSONObject layer) {
@@ -199,7 +227,7 @@ final class SceneRenderer {
     private static void drawStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
         String brush = layer.optString("brush", "pen");
         if (!"pen".equals(brush) && !"marker".equals(brush)) {
-            com.kp.artstudio.creative.brush.BrushEngine.draw(canvas, bounds, layer, alpha);
+            drawRasterBrush(canvas, bounds, layer, alpha);
             return;
         }
         org.json.JSONArray points = layer.optJSONArray("points");
@@ -230,6 +258,54 @@ final class SceneRenderer {
                     bounds.top + (float) points.optDouble(i + 1) * bounds.height());
         }
         canvas.drawPath(path, paint);
+    }
+
+    /** Uses DrawingEngine for persisted non-legacy brush strokes in preview and export. */
+    private static void drawRasterBrush(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
+        org.json.JSONArray raw = layer.optJSONArray("points");
+        if (raw == null || raw.length() < 2) return;
+        int width = Math.max(1, Math.min(2048, Math.round(bounds.width())));
+        int height = Math.max(1, Math.min(2048, Math.round(bounds.height())));
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        try {
+            List<com.kp.artstudio.creative.drawing.DrawingEngine.Point> points = new ArrayList<>();
+            for (int i = 0; i + 1 < raw.length(); i += 2) {
+                double x = raw.optDouble(i), y = raw.optDouble(i + 1);
+                if (!Double.isFinite(x) || !Double.isFinite(y)) continue;
+                points.add(new com.kp.artstudio.creative.drawing.DrawingEngine.Point(
+                        (float) (x * width), (float) (y * height), 1f));
+            }
+            if (points.isEmpty()) return;
+            com.kp.artstudio.creative.drawing.DrawingEngine.Brush config =
+                    new com.kp.artstudio.creative.drawing.DrawingEngine.Brush();
+            config.type = brushType(brush);
+            config.size = Math.max(1f, Scene.value(layer, "strokeWidth", 8f)
+                    * width / Math.max(1f, bounds.width()));
+            config.opacity = Math.max(0f, Math.min(1f, alpha / 255f));
+            config.color = layer.optInt("color", Color.WHITE);
+            config.hardness = Math.max(0f, Math.min(1f, Scene.value(layer, "hardness", .8f)));
+            config.flow = Math.max(0f, Math.min(1f, Scene.value(layer, "flow", 1f)));
+            int[] pixels = new int[width * height];
+            com.kp.artstudio.creative.drawing.DrawingEngine.stroke(
+                    pixels, width, height, points, config,
+                    config.type == com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.ERASER);
+            bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
+            canvas.drawBitmap(bitmap, null, bounds, new Paint(Paint.ANTI_ALIAS_FLAG));
+        } finally {
+            bitmap.recycle();
+        }
+    }
+
+    private static com.kp.artstudio.creative.drawing.DrawingEngine.BrushType brushType(String id) {
+        switch (id) {
+            case "pencil": return com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.PENCIL;
+            case "airbrush": return com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.AIRBRUSH;
+            case "soft": return com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.SOFT;
+            case "ink": return com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.CALLIGRAPHY;
+            case "spray": return com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.SPRAY;
+            case "eraser": return com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.ERASER;
+            default: return com.kp.artstudio.creative.drawing.DrawingEngine.BrushType.ROUND;
+        }
     }
 
     static Bitmap render(File project, Scene scene, boolean opaque) throws IOException {

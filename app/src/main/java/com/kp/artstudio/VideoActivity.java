@@ -287,6 +287,21 @@ public final class VideoActivity extends Activity {
         Uri input = source;
         java.util.List<Uri> clips = joining ? new java.util.ArrayList<>(joinClips) : java.util.Collections.emptyList();
         long from = currentStart * 1000L, to = currentEnd * 1000L, frameAt = thumbnailPosition;
+        if (!frame && !joining) {
+            com.kp.artstudio.creative.video.VideoEngine.Timeline timeline =
+                    new com.kp.artstudio.creative.video.VideoEngine.Timeline();
+            com.kp.artstudio.creative.video.VideoEngine.Track track =
+                    timeline.addTrack(com.kp.artstudio.creative.video.VideoEngine.TrackType.VIDEO);
+            com.kp.artstudio.creative.video.VideoEngine.Clip clip =
+                    new com.kp.artstudio.creative.video.VideoEngine.Clip(
+                            input == null ? "source" : input.toString(), from, Math.max(1, to - from));
+            clip.sourceUri = input == null ? "" : input.toString();
+            track.clips.add(clip);
+            if (!com.kp.artstudio.creative.video.VideoEngine.validate(timeline).isEmpty()) {
+                status.setText(R.string.video_failed);
+                return;
+            }
+        }
         boolean keepAudio = !muteExport.isChecked();
         int extraRotation = rotation.getSelectedItemPosition() * 90;
         busy = true;
