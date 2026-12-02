@@ -123,6 +123,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         Button export = add(header, R.string.export, this::exportMenu);
         export.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff64e6ca));
         export.setTextColor(0xff102b29);
+        export.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("export", dp(22), 0xff102b29), null, null);
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
         editorStage = stage;
@@ -483,9 +484,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         int[][] states = {{-android.R.attr.state_enabled}, {android.R.attr.state_selected}, {}};
         int[] colors = {0xff657083, 0xffc5b4ff, 0xffeef0f8};
         button.setTextColor(new android.content.res.ColorStateList(states, colors));
-        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
-        background.setCornerRadius(dp(12));
-        background.setColor(0xff20232e);
+        android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
+        background.addState(new int[]{-android.R.attr.state_enabled}, toolBackground(0xff171922, 0xff242632));
+        background.addState(new int[]{android.R.attr.state_selected}, toolBackground(0xff38304e, 0xffb6a1ff));
+        background.addState(new int[]{}, toolBackground(0xff20232e, 0xff20232e));
         button.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x33b6a1ff), background, null));
         button.setOnClickListener(view -> action.run());
@@ -495,6 +497,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         return button;
     }
 
+
+    private android.graphics.drawable.GradientDrawable toolBackground(int fill, int stroke) {
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setCornerRadius(dp(12));
+        background.setColor(fill);
+        background.setStroke(dp(1), stroke);
+        return background;
+    }
 
     private String iconFor(int label) {
         if (label == R.string.open_photo || label == R.string.add_photo || label == R.string.photo_tools) return "photo";
@@ -507,6 +517,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         if (label == R.string.undo) return "undo";
         if (label == R.string.redo) return "redo";
         if (label == R.string.layers) return "layers";
+        if (label == R.string.export) return "export";
+        if (label == R.string.lock || label == R.string.unlock) return label == R.string.lock ? "lock" : "unlock";
+        if (label == R.string.hide || label == R.string.show) return label == R.string.hide ? "hide" : "show";
+        if (label == R.string.up || label == R.string.down) return label == R.string.up ? "up" : "down";
+        if (label == R.string.delete) return "trash";
         if (label == R.string.crop) return "crop";
         if (label == R.string.rotate || label == R.string.straighten) return "rotate";
         if (label == R.string.flip || label == R.string.flip_vertical || label == R.string.compare) return "flip";
@@ -561,6 +576,18 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     path(c,8,5,3,10,8,15);c.drawArc(3,10,21,22,-90,150,false,paint);break;
                 case "layers":
                     path(c,12,3,22,9,12,15,2,9,12,3);path(c,2,13,12,19,22,13);path(c,2,17,12,23,22,17);break;
+                case "export":path(c,12,3,12,15);path(c,7,8,12,3,17,8);path(c,4,14,4,21,20,21,20,14);break;
+                case "lock": case "unlock":
+                    c.drawRoundRect(5,10,19,21,2,2,paint);
+                    c.drawArc(8,3,16,15,180,180,false,paint);
+                    if ("lock".equals(type)) path(c,8,9,8,11);
+                    path(c,16,9,16,11);c.drawCircle(12,15,1,paint);break;
+                case "hide": case "show":
+                    c.drawOval(2,6,22,18,paint);c.drawCircle(12,12,3,paint);
+                    if ("hide".equals(type)) path(c,3,3,21,21);break;
+                case "up": path(c,12,20,12,4);path(c,5,11,12,4,19,11);break;
+                case "down": path(c,12,4,12,20);path(c,5,13,12,20,19,13);break;
+                case "trash":path(c,4,6,20,6);path(c,6,6,7,21,17,21,18,6);path(c,9,6,9,3,15,3,15,6);break;
                 case "crop":path(c,6,2,6,18,22,18);path(c,2,6,18,6,18,22);break;
                 case "rotate":c.drawArc(4,4,20,20,-80,285,false,paint);path(c,17,3,21,4,20,9);break;
                 case "flip":path(c,12,3,12,21);path(c,9,5,3,18,9,18,9,5);path(c,15,5,21,18,15,18,15,5);break;
@@ -1438,14 +1465,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     slider(R.string.line_spacing, "lineSpacing", 75, 200, 100, 100);
                     break;
                 case 6:
-                    edit(R.string.text_color, String.format(java.util.Locale.ROOT, "#%06X",
-                            scene.layer(selected).optInt("color", -1) & 0xffffff), color -> {
-                        if (!color.matches("#[0-9a-fA-F]{6}")) {
-                            toast(R.string.invalid_color);
-                            return;
-                        }
-                        change(layer -> Scene.put(layer, "color", android.graphics.Color.parseColor(color)));
-                    });
+                    pickColor(scene.layer(selected).optInt("color", -1),
+                            color -> change(layer -> Scene.put(layer, "color", color)));
                     break;
                 case 7:
                     change(layer -> Scene.put(layer, "underline", !layer.optBoolean("underline")));
@@ -1554,16 +1575,21 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             circle.setStroke(dp(1), 0xff8a8799);
             swatch.setBackground(circle);
             swatch.setContentDescription(String.format(java.util.Locale.ROOT, "#%06X", value & 0xffffff));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
             lp.setMargins(dp(4), dp(4), dp(4), dp(4));
             colors.addView(swatch, lp);
+            swatch.setFocusable(true);
+            swatch.setSelected(brushColor == value);
             swatch.setOnClickListener(view -> {
+                for (int i = 0; i < colors.getChildCount(); i++) colors.getChildAt(i).setSelected(false);
+                view.setSelected(true);
                 brushColor = value;
                 canvas.setBrush(brush, brushColor, brushSize);
             });
         }
         add(colors, R.string.color, () -> pickColor(brushColor, color -> {
             brushColor = color;
+            for (int i = 0; i < palette.length; i++) colors.getChildAt(i).setSelected(palette[i] == color);
             canvas.setBrush(brush, brushColor, brushSize);
         }));
     }
@@ -1631,13 +1657,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void pickColor(int initial, Consumer<Integer> apply) {
-        edit(R.string.color, String.format(java.util.Locale.ROOT, "#%06X", initial & 0xffffff), value -> {
-            if (!value.matches("#[0-9a-fA-F]{6}")) {
-                toast(R.string.invalid_color);
-                return;
-            }
-            apply.accept(android.graphics.Color.parseColor(value));
-        });
+        StudioColorPicker.show(this, initial, apply);
     }
 
     private void compare() {
@@ -1866,8 +1886,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         add(row, layer.optBoolean("locked") ? R.string.unlock : R.string.lock,
                 () -> { change(item -> Scene.put(item, "locked", !item.optBoolean("locked"))); closePanel(); });
         if (layer.optBoolean("locked")) return;
-        add(row, R.string.up, () -> reorder(1));
-        add(row, R.string.down, () -> reorder(-1));
+        add(row, R.string.up, () -> reorder(1)).setEnabled(selected < scene.layers().length() - 1);
+        add(row, R.string.down, () -> reorder(-1)).setEnabled(selected > 0);
         add(row, R.string.opacity, () -> slider(R.string.opacity, "opacity", 0, 100, 100, 100));
         add(row, R.string.angle, () -> slider(R.string.angle, "angle", -180, 180, 0, 1));
         add(row, R.string.scale, this::scaleLayer);
@@ -1948,6 +1968,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             throw new IllegalStateException(error);
         }
         commit(next, destination);
+        closePanel();
+        layerActions();
     }
 
     private void blend() {
