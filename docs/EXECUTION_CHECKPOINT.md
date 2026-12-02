@@ -31,3 +31,7 @@ APK and test source d89470465b06ad4bf7a10e5e91198a3643f645e4. Added muted and ro
 ## Typography and drawing continuation
 
 Latest APK source c00eb762c172a894021bdec4172cbb28d67394c7. Adds text outline, configurable shadow, background, gradient, canvas histogram, brush opacity, stroke smoothing, vector line and shape outline. The branch remains on a debug checkpoint while the feature matrix tracks the remaining requirements. [Passing run and artifacts](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830)
+
+## December 2 filter and levels continuation
+
+Latest APK source 010fe4acb28159be7c413a97f4d49b9ec9d1f378. Adds editable stack, new offline grades, favorites and previews, reusable presets, batch presets and input levels. The fixed scope remains 364 rows. [Passing build](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108)

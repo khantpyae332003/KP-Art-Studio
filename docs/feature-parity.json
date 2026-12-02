@@ -1,5 +1,5 @@
 {
-  "version": "2026-11-30.2",
+  "version": "2026-12-02.1",
   "reference_audit": "Public entry pages retrieved 2026-11-29. Workflow details and plan-level entitlements remain incomplete. Mobile, web and AI entry pages are source families; specification rows describe product requirements, not confirmed Picsart mobile availability.",
   "reference_sources": {
     "mobile": "https://picsart.com/apps/picsart-photo-studio/",
@@ -2364,14 +2364,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java, ProjectBundle.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Input black and white point controls. Saved grayscale samples map to black, midpoint and white."
     },
     {
       "id": "ADV-20",
@@ -2524,14 +2524,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "FilterPicker.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "On-device per-preset photo previews use the selected source thumbnail. Picker interaction awaits dedicated UI coverage."
     },
     {
       "id": "FX-02",
@@ -2564,14 +2564,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java, ProjectBundle.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Ordered non-destructive affine color stack, per-stack intensity and last-effect removal. Two inverse filters cancel after project reopen."
     },
     {
       "id": "FX-04",
@@ -2604,14 +2604,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "IMPLEMENTED",
+      "path": "FilterPicker.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
       "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "limitations": "Presets can be starred locally and are ordered first when the picker reopens. Dedicated UI coverage pending."
     },
     {
       "id": "FX-06",
@@ -2624,14 +2624,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SavedFilters.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Named presets retain order and strength across layers. Duplicate names are rejected and stored presets can be deleted."
     },
     {
       "id": "FX-07",
@@ -2644,14 +2644,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Original Natural preset changes contrast and color. Sample output is distinct from the other new presets."
     },
     {
       "id": "FX-08",
@@ -2664,14 +2664,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Original Cinematic preset uses contrast and a teal-biased grade. Sample output verified."
     },
     {
       "id": "FX-09",
@@ -2704,14 +2704,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Original Retro treatment uses warmer channel compression. Sample output verified."
     },
     {
       "id": "FX-11",
@@ -2744,14 +2744,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "SceneRenderer.java, MainActivity.java",
       "prerequisites": "editable scene",
       "test_ids": [
         "QA-05"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Original Pastel preset raises shadows and reduces saturation. Sample output verified."
     },
     {
       "id": "FX-13",
@@ -5684,14 +5684,14 @@
       "reference_date": "2026-11-29",
       "scope": "core",
       "delivery": "offline",
-      "status": "NOT_STARTED",
-      "path": "",
+      "status": "VERIFIED",
+      "path": "QuickImage.java, QuickActivity.java",
       "prerequisites": "editor tools",
       "test_ids": [
         "QA-12"
       ],
-      "evidence": null,
-      "limitations": "Acceptance evidence pending"
+      "evidence": "https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108",
+      "limitations": "Applies a selected filter during offline image conversion. Verified grayscale PNG and unchanged source pixels."
     },
     {
       "id": "BAT-11",

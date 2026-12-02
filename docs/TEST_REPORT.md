@@ -92,3 +92,9 @@ Android 15 instrumentation passed 24/24 with zero skips. [Emulator logs and scre
 Source c00eb762c172a894021bdec4172cbb28d67394c7. Android 15 emulator 30/30, unit 4/4, force-stop recovery PASS, Lint 0 errors and 5 warnings. Saved projects reopened with editable text gradient, outline, shadow and text background. Renderer checks cover semi-transparent smoothed strokes and independent vector fill and outline. The histogram test verifies luminance bins and excludes transparent pixels. [CI run](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830) · [Runtime evidence](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830/artifacts/15368847582)
 
 ARM64 debug APK 18,641,173 bytes. SHA-256 ff1ff7d8d3f526501fccfb9d04138d0ce629849e753fa4b5e838169af5dab4ab. The downloaded APK passed v2 signature and 16 KiB ZIP alignment checks. Physical vivo V27 testing remains pending. [ARM64 artifact ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46399328830/artifacts/15368957630)
+
+## Filter and levels continuation
+
+Source 010fe4acb28159be7c413a97f4d49b9ec9d1f378. The Android 15 emulator suite exercised reopened filter stacks, distinct offline preset outputs, batch monochrome conversion, saved preset order and strength, and black/white points. Filter thumbnails and favorites are implemented, with dedicated UI coverage pending. [CI run](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108) · [Runtime evidence](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108/artifacts/15630315072)
+
+ARM64 debug APK 18,662,065 bytes. SHA-256 32b5298f8d2fbf09c8afa1ff7c1d128e2309fd27d15937660c96dba53571314a. [ARM64 artifact ZIP](https://github.com/khantpyae332003/KP-Art-Studio/actions/runs/46921927108/artifacts/15627303169)

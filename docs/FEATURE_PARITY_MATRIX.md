@@ -1,4 +1,4 @@
-# Feature parity inventory 2026-11-30.2
+# Feature parity inventory 2026-12-02.1
 
 Public Android/iOS, web editor, AI and Help Center landing pages returned HTTP 200 on 2026-11-29. The workflow audit is incomplete. Entries labeled `spec` are project capabilities. Entries linked to a product family still need individual platform and entitlement verification. Web PDF/batch requirements remain in scope. AI availability can depend on account, credits or subscription. Cloud and on-device AI are counted separately; account/login, public social networking, messaging and location sharing are excluded.
 
@@ -11,8 +11,8 @@ The fixed denominator includes every inventoried editing row, including unavaila
 
 | Scope | Implemented | Verified |
 |---|---:|---:|
-| Core editor | 160/315 (50.79%) | 54/315 (17.14%) |
-| Overall editor | 171/364 (46.98%) | 61/364 (16.76%) |
+| Core editor | 170/315 (53.97%) | 62/315 (19.68%) |
+| Overall editor | 181/364 (49.73%) | 69/364 (18.96%) |
 
 [Machine-readable inventory](feature-parity.json) includes acceptance criteria, implementation files, prerequisites and evidence.
 
@@ -135,7 +135,7 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | ADV-16 | Color | Grain | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-17 | Color | Hue | mobile | G2 | offline | VERIFIED | QA-05 |
 | ADV-18 | Color | Curves | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| ADV-19 | Color | Levels | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| ADV-19 | Color | Levels | mobile | G2 | offline | VERIFIED | QA-05 |
 | ADV-20 | Color | HSL | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-21 | Color | Split tone | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-22 | Color | White balance | mobile | G2 | offline | NOT_STARTED | QA-05 |
@@ -143,18 +143,18 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | ADV-24 | Color | Selective color | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | ADV-25 | Color | Histogram | mobile | G2 | offline | VERIFIED | QA-05 |
 | ADV-26 | Color | Clipping indicators | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| FX-01 | Effects | Live filter thumbnails | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| FX-01 | Effects | Live filter thumbnails | mobile | G2 | offline | IMPLEMENTED | QA-05 |
 | FX-02 | Effects | Filter intensity | mobile | G2 | offline | VERIFIED | QA-05 |
-| FX-03 | Effects | Stack filters | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| FX-03 | Effects | Stack filters | mobile | G2 | offline | VERIFIED | QA-05 |
 | FX-04 | Effects | Selective filter mask | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| FX-05 | Effects | Favorite filters | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| FX-06 | Effects | Custom filter presets | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| FX-07 | Effects | Natural tone | mobile | G2 | offline | NOT_STARTED | QA-05 |
-| FX-08 | Effects | Cinematic effect | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| FX-05 | Effects | Favorite filters | mobile | G2 | offline | IMPLEMENTED | QA-05 |
+| FX-06 | Effects | Custom filter presets | mobile | G2 | offline | VERIFIED | QA-05 |
+| FX-07 | Effects | Natural tone | mobile | G2 | offline | VERIFIED | QA-05 |
+| FX-08 | Effects | Cinematic effect | mobile | G2 | offline | VERIFIED | QA-05 |
 | FX-09 | Effects | Vintage effect | mobile | G2 | offline | IMPLEMENTED | QA-05 |
-| FX-10 | Effects | Retro effect | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| FX-10 | Effects | Retro effect | mobile | G2 | offline | VERIFIED | QA-05 |
 | FX-11 | Effects | Film effect | mobile | G2 | offline | IMPLEMENTED | QA-05 |
-| FX-12 | Effects | Pastel effect | mobile | G2 | offline | NOT_STARTED | QA-05 |
+| FX-12 | Effects | Pastel effect | mobile | G2 | offline | VERIFIED | QA-05 |
 | FX-13 | Effects | HDR-style effect | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | FX-14 | Effects | Neon effect | mobile | G2 | offline | NOT_STARTED | QA-05 |
 | FX-15 | Effects | Cyberpunk effect | mobile | G2 | offline | NOT_STARTED | QA-05 |
@@ -301,7 +301,7 @@ The fixed denominator includes every inventoried editing row, including unavaila
 | BAT-07 | Batch | Batch resize | web | G3 | offline | IMPLEMENTED | QA-12 |
 | BAT-08 | Batch | Batch compression | web | G3 | offline | IMPLEMENTED | QA-12 |
 | BAT-09 | Batch | Batch conversion | web | G3 | offline | IMPLEMENTED | QA-12 |
-| BAT-10 | Batch | Batch filters | web | G3 | offline | NOT_STARTED | QA-12 |
+| BAT-10 | Batch | Batch filters | web | G3 | offline | VERIFIED | QA-12 |
 | BAT-11 | Batch | Per-item results | web | G3 | offline | IMPLEMENTED | QA-12 |
 | BAT-12 | Batch | Batch cancellation | web | G3 | offline | IMPLEMENTED | QA-12 |
 | OUT-01 | Export | PNG export with alpha | spec | G1 | offline | VERIFIED | QA-16 |
