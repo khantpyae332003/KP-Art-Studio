@@ -61,7 +61,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private boolean homeShowing;
     private final Button[] categories = new Button[3];
     private TextView title, status, empty;
-    private Button undoButton, redoButton;
+    private Button undoButton, redoButton, expandButton;
+    private boolean canvasExpanded;
     private int selected = -1;
     private int revision;
     private boolean busy, drawing, comparing, saveFailed, masking, restoringMask;
@@ -120,6 +121,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         status = new TextView(this);
         status.setTextColor(0xffa7c6ce);
         projectLabel.addView(status);
+        expandButton = add(header, R.string.ui_expand_canvas, this::toggleExpandedCanvas);
+        expandButton.setMinWidth(dp(48));
+        expandButton.setMinimumWidth(dp(48));
+        expandButton.setPadding(dp(12), 0, dp(12), 0);
+        updateExpandButton();
         Button export = add(header, R.string.export, this::exportMenu);
         export.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff64e6ca));
         export.setTextColor(0xff102b29);
@@ -166,6 +172,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         homePage = createHome();
         root.addView(homePage, new LinearLayout.LayoutParams(-1, 0, 1));
         homeShowing = state != null && state.getBoolean("homeShowing");
+        canvasExpanded = state != null && state.getBoolean("canvasExpanded");
         canvasGrid = state != null && state.getBoolean("canvasGrid");
         canvas.setGrid(canvasGrid);
         showTools(state == null ? 0 : state.getInt("toolGroup", 0));
@@ -354,6 +361,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void goHome() {
         if (busy) { toast(R.string.working); return; }
         closePanel();
+        canvasExpanded = false;
         homeShowing = true;
         updatePage();
     }
@@ -362,8 +370,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         boolean editing = scene != null && !homeShowing;
         editorHeader.setVisibility(editing ? View.VISIBLE : View.GONE);
         editorStage.setVisibility(editing ? View.VISIBLE : View.GONE);
-        panel.setVisibility(editing ? View.VISIBLE : View.GONE);
-        editorTools.setVisibility(editing ? View.VISIBLE : View.GONE);
+        panel.setVisibility(editing && !canvasExpanded ? View.VISIBLE : View.GONE);
+        editorTools.setVisibility(editing && !canvasExpanded ? View.VISIBLE : View.GONE);
+        updateExpandButton();
         homePage.setVisibility(editing ? View.GONE : View.VISIBLE);
         resumeButton.setVisibility(scene == null ? View.GONE : View.VISIBLE);
         if (editing) {
@@ -372,6 +381,24 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         } else {
             refreshRecentProjects();
         }
+    }
+
+    private void updateExpandButton() {
+        if (expandButton == null) return;
+        expandButton.setText("");
+        expandButton.setContentDescription(getText(canvasExpanded
+                ? R.string.ui_exit_expanded_canvas : R.string.ui_expand_canvas));
+        expandButton.setSelected(canvasExpanded);
+        expandButton.setCompoundDrawablesWithIntrinsicBounds(
+                new StudioIcon(canvasExpanded ? "collapse" : "expand", dp(24)), null, null, null);
+    }
+
+    private void toggleExpandedCanvas() {
+        if (!ready()) return;
+        closePanel();
+        canvasExpanded = !canvasExpanded;
+        updatePage();
+        canvas.reset();
     }
 
     private int toolGroup;
@@ -440,6 +467,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         state.putInt("toolGroup", toolGroup);
         state.putBoolean("homeShowing", homeShowing);
         state.putBoolean("canvasGrid", canvasGrid);
+        state.putBoolean("canvasExpanded", canvasExpanded);
         state.putInt("outputWidth", outputWidth);
         state.putInt("outputHeight", outputHeight);
         state.putInt("outputQuality", outputQuality);
@@ -448,7 +476,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     @Override public void onBackPressed() {
         if (busy) { toast(R.string.working); return; }
         if (!homeShowing && scene != null) {
-            if (panel.getChildCount() > 0 || drawing || comparing) closePanel();
+            if (canvasExpanded) toggleExpandedCanvas();
+            else if (panel.getChildCount() > 0 || drawing || comparing) closePanel();
             else goHome();
         } else super.onBackPressed();
     }
@@ -576,6 +605,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     path(c,8,5,3,10,8,15);c.drawArc(3,10,21,22,-90,150,false,paint);break;
                 case "layers":
                     path(c,12,3,22,9,12,15,2,9,12,3);path(c,2,13,12,19,22,13);path(c,2,17,12,23,22,17);break;
+                case "expand":
+                    path(c,3,9,3,3,9,3);path(c,15,3,21,3,21,9);
+                    path(c,21,15,21,21,15,21);path(c,9,21,3,21,3,15);break;
+                case "collapse":
+                    path(c,3,9,9,9,9,3);path(c,15,3,15,9,21,9);
+                    path(c,21,15,15,15,15,21);path(c,9,21,9,15,3,15);break;
                 case "export":path(c,12,3,12,15);path(c,7,8,12,3,17,8);path(c,4,14,4,21,20,21,20,14);break;
                 case "lock": case "unlock":
                     c.drawRoundRect(5,10,19,21,2,2,paint);
@@ -1272,7 +1307,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
 
     private void install(Loaded loaded) {
         closePanel();
-        if (!restoring) homeShowing = false;
+        if (!restoring) {
+            homeShowing = false;
+            canvasExpanded = false;
+        }
         project = loaded.project;
         scene = loaded.scene;
         previews.evictAll();
@@ -1402,13 +1440,25 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     private void edit(int label, String current, Consumer<String> complete) {
         EditText field = new EditText(this);
         field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT | (label == R.string.text
+                ? android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                : android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES));
+        field.setSingleLine(label != R.string.text);
+        if (label == R.string.text) field.setMaxLines(6);
         field.setText(current);
-        new AlertDialog.Builder(this).setTitle(label).setView(field)
+        field.setSelection(field.length());
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(label).setView(field)
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.apply, (dialog, which) -> {
+                .setPositiveButton(R.string.apply, (unused, which) -> {
                     String value = field.getText().toString().trim();
                     if (!value.isEmpty()) complete.accept(value);
-                }).show();
+                }).create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+        }
+        field.requestFocus();
+        dialog.show();
     }
 
     private void addText() {
@@ -2401,7 +2451,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             option.setTag(i);
             option.setButtonTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
             format.addView(option, new android.widget.RadioGroup.LayoutParams(0, -2, 1));
-            if (i == 0) format.check(option.getId());
+            if (i == 0 && !"image/jpeg".equals(exportMime) && !"image/webp".equals(exportMime)
+                    || i == 1 && "image/jpeg".equals(exportMime)
+                    || i == 2 && "image/webp".equals(exportMime)) format.check(option.getId());
         }
         options.addView(format);
         EditText width = exportNumber(options, R.string.output_width, scene.width());
@@ -2422,7 +2474,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         SeekBar quality = new SeekBar(this);
         quality.setContentDescription(getText(R.string.output_quality));
         quality.setMax(99);
-        quality.setProgress(94);
+        quality.setProgress(outputWidth > 0 ? Math.max(0, Math.min(99, outputQuality - 1)) : 94);
         quality.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffb6a1ff));
         quality.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffd5c6ff));
         options.addView(quality);
@@ -2487,7 +2539,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         EditText field = new EditText(this);
         field.setContentDescription(getText(label));
         field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        field.setText(getString(R.string.numeric_value, initial));
+        field.setText(Integer.toString(initial));
         options.addView(field);
         return field;
     }
