@@ -295,4 +295,10 @@
     <string name="timeline_invalid">Invalid timeline, inaccessible clip or canceled import</string>
     <string name="timeline_select_first">Preview this clip first; adjust trim or playhead before editing</string>
     <string name="timeline_limit">Keyframe export: cuts may shift to the next sync frame. Multiple clips must have matching H.264 and AAC formats. Rotation and mute apply to all clips.</string>
+    <string name="offline_process">Offline processing</string>
+    <string name="offline_none">Convert only</string>
+    <string name="offline_enhance">Auto contrast (local algorithm)</string>
+    <string name="offline_denoise">Median denoise (local algorithm)</string>
+    <string name="offline_upscale">Upscale up to 2× (bilinear)</string>
+    <string name="offline_limit">Offline processing: choose a maximum edge of 2048 or less.</string>
 </resources>

@@ -411,6 +411,9 @@ public final class VideoActivity extends Activity {
 
     private void showTimeline() {
         if (busy) return;
+        video.pause();
+        handler.removeCallbacks(stopAtEnd);
+        refresh();
         String[] labels = new String[timeline.size()];
         for (int i=0; i<labels.length; i++) {
             VideoTimeline.Clip c = timeline.get(i);

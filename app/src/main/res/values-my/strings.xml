@@ -293,4 +293,10 @@
     <string name="timeline_invalid">Timeline မှားနေသည်၊ ဖိုင်မရနိုင်ပါ သို့မဟုတ် ပယ်ဖျက်ထားသည်</string>
     <string name="timeline_select_first">ဗီဒီယိုကို အရင်ဖွင့်ပြီး ဖြတ်မည့်နေရာ သတ်မှတ်ပါ</string>
     <string name="timeline_limit">Keyframe အတိုင်း ဖြတ်မည်။ ဗီဒီယိုများ၏ H.264 နှင့် AAC format တူရမည်။ လှည့်ခြင်းနှင့် အသံပိတ်ခြင်းကို အားလုံးတွင် သုံးမည်။</string>
+    <string name="offline_process">အင်တာနက်မဲ့ ပုံပြုပြင်ခြင်း</string>
+    <string name="offline_none">ဖိုင်အမျိုးအစားသာ ပြောင်းရန်</string>
+    <string name="offline_enhance">အလင်းအမှောင် အလိုအလျောက်ညှိရန်</string>
+    <string name="offline_denoise">ပုံအနှောင့်အယှက် လျှော့ရန် (Median)</string>
+    <string name="offline_upscale">၂ ဆအထိ ပုံချဲ့ရန် (Bilinear)</string>
+    <string name="offline_limit">Offline processing အတွက် အနားအရှည် 2048 သို့မဟုတ် ထိုထက်နည်းရန် ရွေးပါ။</string>
 </resources>

@@ -21,7 +21,7 @@ final class PersonSegmentation {
     private static final int EDGE = 192;
     private static final String OUTPUT = "save_infer_model/scale_0.tmp_1";
 
-    static void install(File target, InputStream input) throws Exception {
+    static synchronized void install(File target, InputStream input) throws Exception {
         if (input == null) throw new IOException("Missing model");
         File stage = File.createTempFile("model-", ".onnx", target.getParentFile());
         try {
@@ -48,7 +48,7 @@ final class PersonSegmentation {
         }
     }
 
-    static Bitmap mask(File model, Bitmap bitmap) throws OrtException, IOException {
+    static synchronized Bitmap mask(File model, Bitmap bitmap) throws OrtException, IOException {
         ModelIntegrity.verify(model, MODEL_SIZE, SHA256);
         int area = EDGE * EDGE;
         int[] pixels = new int[area];
@@ -67,8 +67,10 @@ final class PersonSegmentation {
         OrtEnvironment environment = OrtEnvironment.getEnvironment();
         try (OrtSession.SessionOptions options = new OrtSession.SessionOptions()) {
             options.setIntraOpNumThreads(2);
-            try (OrtSession session = environment.createSession(model.getPath(), options);
-                 OnnxTensor tensor = OnnxTensor.createTensor(environment, FloatBuffer.wrap(data),
+            try (OrtSession session = environment.createSession(model.getPath(), options)) {
+                if (session.getInputNames().size() != 1 || !session.getOutputNames().contains(OUTPUT))
+                    throw new IOException("Incompatible model signature");
+                try (OnnxTensor tensor = OnnxTensor.createTensor(environment, FloatBuffer.wrap(data),
                          new long[]{1, 3, EDGE, EDGE});
                  OrtSession.Result result = session.run(Collections.singletonMap(
                          session.getInputNames().iterator().next(), tensor), Collections.singleton(OUTPUT))) {
@@ -92,6 +94,7 @@ final class PersonSegmentation {
                     }
                 }
                 return Bitmap.createBitmap(pixels, EDGE, EDGE, Bitmap.Config.ARGB_8888);
+                }
             }
         }
     }

@@ -293,4 +293,10 @@
     <string name="timeline_invalid">ไทม์ไลน์ไม่ถูกต้อง เปิดคลิปไม่ได้ หรือยกเลิกนำเข้า</string>
     <string name="timeline_select_first">ดูคลิปก่อน แล้วปรับช่วงตัดหรือตำแหน่งเล่น</string>
     <string name="timeline_limit">ส่งออกตามคีย์เฟรม จุดตัดอาจเลื่อนไปเฟรมถัดไป คลิปต้องมีรูปแบบ H.264 และ AAC ตรงกัน การหมุนและปิดเสียงใช้กับทุกคลิป</string>
+    <string name="offline_process">ประมวลผลออฟไลน์</string>
+    <string name="offline_none">แปลงไฟล์เท่านั้น</string>
+    <string name="offline_enhance">ปรับคอนทราสต์อัตโนมัติ</string>
+    <string name="offline_denoise">ลดสัญญาณรบกวนแบบมัธยฐาน</string>
+    <string name="offline_upscale">ขยายสูงสุด 2 เท่า (bilinear)</string>
+    <string name="offline_limit">เลือกขนาดด้านยาวไม่เกิน 2048 พิกเซลสำหรับออฟไลน์</string>
 </resources>
