@@ -19,7 +19,7 @@ public final class ColorMath {
         if (ColorAdjustmentSpec.hasExtendedAdjustments(layer) || ToneLayer.active(layer) || SelectiveHsl.active(layer)) return true;
         String filterId = layer.optString("filter", "");
         FilterPreset preset = resolvePreset(layer, filterId);
-        return preset != null && (!preset.adjustments.isEmpty() || preset.hasSpatialOrStylisticEffect());
+        return preset != null && (!preset.legacy || !preset.adjustments.isEmpty() || preset.hasSpatialOrStylisticEffect());
     }
 
     public static FilterPreset resolvePreset(JSONObject layer, String filterId) {
@@ -103,7 +103,7 @@ public final class ColorMath {
      */
     public static void applyExtendedPipeline(int[] pixels, int width, int height,
                                              JSONObject layer, boolean matrixAlreadyApplied) {
-        if (pixels == null || width <= 0 || height <= 0 || pixels.length < width * height) return;
+        if (pixels == null || width <= 0 || height <= 0 || (long) width * height != pixels.length) return;
         String filterId = layer == null ? "" : layer.optString("filter", "");
         FilterPreset preset = resolvePreset(layer, filterId);
         float intensity = layer == null ? 1f : (float) clampFinite(layer.optDouble("filterIntensity", 1.0), 0.0, 1.0, 1.0);
@@ -156,6 +156,10 @@ public final class ColorMath {
         if (preset != null && preset.hasSpatialOrStylisticEffect() && intensity > 1e-4f) {
             applyPresetEffect(pixels, width, height, preset, intensity);
         }
+
+        SpatialColor.restore(pixels, width, height,
+                param(layer, preset, intensity, ColorAdjustmentSpec.DENOISE),
+                param(layer, preset, intensity, ColorAdjustmentSpec.TEXTURE));
 
         if (Math.abs(clarity) > 1e-4 || sharpness > 1e-4) {
             applySharpenAndClarity(pixels, width, height, (float) sharpness, (float) clarity);
@@ -405,9 +409,7 @@ public final class ColorMath {
             }
             case FilterPreset.EFFECT_BLUR: {
                 int radius = Math.max(1, Math.round(Math.min(w, h) * 0.012f * intensity));
-                boxBlurHorizontal(src, pixels, w, h, radius);
-                int[] temp = pixels.clone();
-                boxBlurVertical(temp, pixels, w, h, radius);
+                SpatialColor.blur(src, pixels, w, h, radius);
                 break;
             }
             case FilterPreset.EFFECT_NEON:
@@ -489,59 +491,17 @@ public final class ColorMath {
         }
     }
 
-    private static void boxBlurHorizontal(int[] src, int[] dst, int w, int h, int radius) {
-        int span = radius * 2 + 1;
-        for (int y = 0; y < h; y++) {
-            int row = y * w;
-            for (int x = 0; x < w; x++) {
-                int orig = src[row + x];
-                int a = (orig >>> 24) & 0xff;
-                if (a == 0) {
-                    dst[row + x] = 0;
-                    continue;
-                }
-                int sr = 0, sg = 0, sb = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int sx = Math.max(0, Math.min(w - 1, x + k));
-                    int p = src[row + sx];
-                    sr += (p >>> 16) & 0xff;
-                    sg += (p >>> 8) & 0xff;
-                    sb += p & 0xff;
-                }
-                dst[row + x] = (a << 24) | ((sr / span) << 16) | ((sg / span) << 8) | (sb / span);
-            }
-        }
-    }
-
-    private static void boxBlurVertical(int[] src, int[] dst, int w, int h, int radius) {
-        int span = radius * 2 + 1;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int orig = src[y * w + x];
-                int a = (orig >>> 24) & 0xff;
-                if (a == 0) {
-                    dst[y * w + x] = 0;
-                    continue;
-                }
-                int sr = 0, sg = 0, sb = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int sy = Math.max(0, Math.min(h - 1, y + k));
-                    int p = src[sy * w + x];
-                    sr += (p >>> 16) & 0xff;
-                    sg += (p >>> 8) & 0xff;
-                    sb += p & 0xff;
-                }
-                dst[y * w + x] = (a << 24) | ((sr / span) << 16) | ((sg / span) << 8) | (sb / span);
-            }
-        }
-    }
-
     /**
      * Returns [4][256] histogram: [0]=Red, [1]=Green, [2]=Blue, [3]=Luminance.
      */
     public static int[][] computeHistogram(int[] pixels) {
         int[][] hist = new int[4][256];
-        if (pixels == null) return hist;
+        accumulateHistogram(pixels, hist);
+        return hist;
+    }
+
+    static void accumulateHistogram(int[] pixels, int[][] hist) {
+        if (pixels == null) return;
         for (int argb : pixels) {
             int a = (argb >>> 24) & 0xff;
             if (a == 0) continue;
@@ -554,7 +514,6 @@ public final class ColorMath {
             hist[2][b]++;
             hist[3][luma]++;
         }
-        return hist;
     }
 
     private static double param(JSONObject layer, FilterPreset preset, float intensity, ColorAdjustmentSpec spec) {

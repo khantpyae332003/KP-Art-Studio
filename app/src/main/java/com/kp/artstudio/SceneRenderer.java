@@ -164,7 +164,7 @@ final class SceneRenderer {
     }
 
     private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        if (layer.has("letterSpacing") || layer.has("textStrokeWidth") || layer.has("textBgColor")) {
+        if (com.kp.artstudio.creative.text.TypographyEngine.hasExtendedStyle(layer)) {
             com.kp.artstudio.creative.text.TypographyEngine.draw(canvas, bounds, layer, alpha, null);
             return;
         }
@@ -197,8 +197,7 @@ final class SceneRenderer {
     }
 
     private static void drawStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        String brush = layer.optString("brush", "pen");
-        if (!"pen".equals(brush) && !"marker".equals(brush)) {
+        if (com.kp.artstudio.creative.brush.BrushEngine.hasExtendedStyle(layer)) {
             com.kp.artstudio.creative.brush.BrushEngine.draw(canvas, bounds, layer, alpha);
             return;
         }
