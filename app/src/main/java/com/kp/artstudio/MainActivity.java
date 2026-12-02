@@ -1,59 +1,1952 @@
 package com.kp.artstudio;
 
-import android.app.*;
-import android.content.*;
-import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.RectF;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import android.view.*;
-import android.widget.*;
-import java.io.OutputStream;
-import java.util.ArrayDeque;
+import android.text.InputFilter;
+import android.util.LruCache;
+import android.view.View;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
 
-public class MainActivity extends Activity {
-    private static final int PICK=10, SAVE=11, BG=0xff12131b, PANEL=0xff202230, ACCENT=0xffb39aff, MUTED=0xffa9aabb;
-    private Bitmap current;
-    private final ArrayDeque<Bitmap> undo=new ArrayDeque<>(), redo=new ArrayDeque<>();
-    private ImageView canvas; private TextView info; private LinearLayout controls; private Button undoButton,redoButton;
-    private boolean busy=false; private String exportType="image/png";
-    private int d(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
-    private GradientDrawable shape(int c,int radius){GradientDrawable s=new GradientDrawable();s.setColor(c);s.setCornerRadius(d(radius));return s;}
-    private TextView label(String t,int size,int c){TextView v=new TextView(this);v.setText(t);v.setTextSize(size);v.setTextColor(c);return v;}
-    private Button button(String t,Runnable r){Button b=new Button(this);b.setText(t);b.setAllCaps(false);b.setTextColor(0xfff7f5ff);b.setTextSize(13);b.setBackground(shape(PANEL,12));b.setPadding(d(12),0,d(12),0);b.setOnClickListener(v->r.run());return b;}
-    private void addButton(LinearLayout row,Button b){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,d(48));p.setMargins(d(3),d(4),d(3),d(4));row.addView(b,p);}
-    private LinearLayout row(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
-    private void scrollRow(LinearLayout parent,LinearLayout row){HorizontalScrollView s=new HorizontalScrollView(this);s.setHorizontalScrollBarEnabled(false);s.addView(row);parent.addView(s,new LinearLayout.LayoutParams(-1,-2));}
-    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
-        LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(BG);root.setPadding(d(12),d(8),d(12),d(8));setContentView(root);
-        if(android.os.Build.VERSION.SDK_INT>=35){root.setOnApplyWindowInsetsListener((view,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());view.setPadding(d(12)+bars.left,d(8)+bars.top,d(12)+bars.right,d(8)+bars.bottom);return insets;});root.requestApplyInsets();}
-        TextView name=label("KP  /  ART STUDIO",21,0xfff7f5ff);name.setTypeface(null,Typeface.BOLD);root.addView(name);
-        info=label("OFFLINE EDITOR  ·  ALPHA 01",11,MUTED);root.addView(info);
-        LinearLayout top=row();addButton(top,button("Open photo",this::pick));undoButton=button("Undo",this::undo);redoButton=button("Redo",this::redo);addButton(top,undoButton);addButton(top,redoButton);Button save=button("Export",this::exportMenu);save.setBackground(shape(0xff6347b0,12));addButton(top,save);scrollRow(root,top);
-        FrameLayout frame=new FrameLayout(this);frame.setBackground(shape(0xff0b0c12,16));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,0,1);fp.setMargins(0,d(10),0,d(10));root.addView(frame,fp);
-        canvas=new ImageView(this);canvas.setScaleType(ImageView.ScaleType.FIT_CENTER);canvas.setContentDescription("Photo editing preview");frame.addView(canvas,new FrameLayout.LayoutParams(-1,-1));
-        TextView empty=label("+\nOpen a photo to create",22,MUTED);empty.setGravity(Gravity.CENTER);frame.addView(empty,new FrameLayout.LayoutParams(-1,-1));empty.setOnClickListener(v->pick());canvas.setTag(empty);
-        controls=new LinearLayout(this);controls.setOrientation(LinearLayout.VERTICAL);root.addView(controls);
-        LinearLayout tools=row();addButton(tools,button("Adjust",this::adjust));addButton(tools,button("Filters",this::filters));addButton(tools,button("Crop",this::cropMenu));addButton(tools,button("Rotate",()->transform(false)));addButton(tools,button("Flip",()->transform(true)));addButton(tools,button("Text",this::textMenu));scrollRow(root,tools);
-        root.addView(label("LOCAL PROCESSING  •  NO ACCOUNT REQUIRED",10,MUTED));refresh();
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
+
+public final class MainActivity extends Activity implements EditorCanvas.Listener {
+    private static final int OPEN = 10, ADD_IMAGE = 11, EXPORT = 12, IMPORT_PROJECT = 13,
+            BACKUP_PROJECT = 14, COLLAGE_GRID = 15, COLLAGE_STRIP = 16, INSTALL_MODEL = 17;
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor();
+
+    private final SceneHistory undo = new SceneHistory();
+    private final SceneHistory redo = new SceneHistory();
+    private final LruCache<String, Bitmap> previews = new LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        @Override protected int sizeOf(String key, Bitmap bitmap) {
+            return bitmap.getAllocationByteCount();
+        }
+    };
+    private ProjectStore store;
+    private File project;
+    private Scene scene;
+    private EditorCanvas canvas;
+    private LinearLayout root, tools, panel, editorTools;
+    private final Button[] categories = new Button[3];
+    private TextView title, status, empty;
+    private Button undoButton, redoButton;
+    private int selected = -1;
+    private int revision;
+    private boolean busy, drawing, comparing, saveFailed, masking, restoringMask;
+    private Runnable afterRestore;
+    private boolean maskLasso, maskOutside;
+    private int maskWidth = 45;
+    private boolean restoring;
+    private int brushColor = android.graphics.Color.WHITE;
+    private int brushSize = 8;
+    private int brushOpacity = 100;
+    private boolean smoothBrush = true;
+    private String brush = "pen";
+    private String exportMime = "image/png";
+    private int outputWidth, outputHeight, outputQuality = 100;
+    private Uri exportedUri;
+    private String exportedMime;
+
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        store = new ProjectStore(getFilesDir());
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xff121a26);
+        root.setPadding(dp(12), dp(8), dp(12), dp(8));
+        setContentView(root);
+        if (Build.VERSION.SDK_INT >= 35) {
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets edges = insets.getInsets(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                view.setPadding(dp(12) + edges.left, dp(8) + edges.top,
+                        dp(12) + edges.right, dp(8) + edges.bottom);
+                return insets;
+            });
+            root.requestApplyInsets();
+        }
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        root.addView(header);
+        LinearLayout projectLabel = new LinearLayout(this);
+        projectLabel.setOrientation(LinearLayout.VERTICAL);
+        projectLabel.setPadding(dp(4), 0, dp(8), 0);
+        header.addView(projectLabel, new LinearLayout.LayoutParams(0, -2, 1));
+        title = new TextView(this);
+        title.setTextSize(22);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title.setTextColor(0xfff3f6ff);
+        projectLabel.addView(title);
+        status = new TextView(this);
+        status.setTextColor(0xffa7c6ce);
+        projectLabel.addView(status);
+        Button export = add(header, R.string.export, this::exportMenu);
+        export.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff64e6ca));
+        export.setTextColor(0xff102b29);
+
+        LinearLayout navigation = rail(root);
+        add(navigation, R.string.projects, this::projects);
+        add(navigation, R.string.open_photo, () -> pick(OPEN));
+        Button blankCanvas = add(navigation, R.string.blank, this::blank);
+        blankCanvas.setOnLongClickListener(view -> {
+            customBlank();
+            return true;
+        });
+        add(navigation, R.string.custom_canvas, this::customBlank);
+        add(navigation, R.string.collage, this::collage);
+        add(navigation, R.string.templates, this::templates);
+        add(navigation, R.string.video_studio, () -> startActivity(new Intent(this, VideoActivity.class)));
+        add(navigation, R.string.quick_tools, () -> startActivity(new Intent(this, QuickActivity.class)));
+        add(navigation, R.string.backup, this::bundleMenu);
+        add(navigation, R.string.about, this::about);
+
+        android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
+        LinearLayout.LayoutParams canvasSpace = new LinearLayout.LayoutParams(-1, 0, 1);
+        canvasSpace.setMargins(0, dp(6), 0, dp(6));
+        root.addView(stage, canvasSpace);
+        canvas = new EditorCanvas(this, this);
+        canvas.setContentDescription(getText(R.string.canvas));
+        stage.addView(canvas, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        empty = new TextView(this);
+        empty.setText(R.string.empty);
+        empty.setTextSize(18);
+        empty.setGravity(android.view.Gravity.CENTER);
+        empty.setTextColor(0xffcad8e7);
+        stage.addView(empty, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        empty.setOnClickListener(view -> pick(OPEN));
+
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        root.addView(panel);
+        editorTools = new LinearLayout(this);
+        editorTools.setOrientation(LinearLayout.VERTICAL);
+        root.addView(editorTools);
+        LinearLayout navigationTools = rail(editorTools);
+        undoButton = add(navigationTools, R.string.undo, () -> history(undo, redo));
+        redoButton = add(navigationTools, R.string.redo, () -> history(redo, undo));
+        add(navigationTools, R.string.layers, this::layers);
+        categories[0] = add(navigationTools, R.string.canvas_tools, () -> showTools(0));
+        categories[1] = add(navigationTools, R.string.photo_tools, () -> showTools(1));
+        categories[2] = add(navigationTools, R.string.design_tools, () -> showTools(2));
+        tools = rail(editorTools);
+        canvasGrid = state != null && state.getBoolean("canvasGrid");
+        canvas.setGrid(canvasGrid);
+        showTools(state == null ? 0 : state.getInt("toolGroup", 0));
+        applyScene();
+        if (state != null) {
+            exportMime = state.getString("mime", "image/png");
+            outputWidth = state.getInt("outputWidth");
+            outputHeight = state.getInt("outputHeight");
+            outputQuality = state.getInt("outputQuality", 100);
+        }
+        File recent = store.find(getPreferences(MODE_PRIVATE).getString("project", null));
+        if (recent != null) {
+            restoring = true;
+            open(recent);
+        }
     }
-    private void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
-    private boolean ready(){if(busy){toast("Processing photo");return false;}if(current==null){toast("Open a photo first");return false;}return true;}
-    private void pick(){if(busy)return;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("image/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK);}
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(result!=RESULT_OK||data==null||data.getData()==null)return;Uri uri=data.getData();if(req==PICK){load(uri);}else if(req==SAVE&&current!=null){save(uri);}}
-    private void load(Uri uri){busy=true;new Thread(()->{try{Bitmap decoded;if(android.os.Build.VERSION.SDK_INT>=28){decoded=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),uri),(decoder,header,src)->{int w=header.getSize().getWidth(),h=header.getSize().getHeight();float f=Math.min(1f,2048f/Math.max(w,h));decoder.setTargetSize(Math.max(1,Math.round(w*f)),Math.max(1,Math.round(h*f)));decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);});}else{BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,o);}o.inSampleSize=1;while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>2048)o.inSampleSize*=2;o.inJustDecodeBounds=false;try(java.io.InputStream in=getContentResolver().openInputStream(uri)){decoded=BitmapFactory.decodeStream(in,null,o);}}if(decoded==null)throw new Exception("Decode failed");final Bitmap next=decoded;runOnUiThread(()->{busy=false;current=next;undo.clear();redo.clear();controls.removeAllViews();refresh();});}catch(Exception|OutOfMemoryError ex){runOnUiThread(()->{busy=false;toast("Unable to open image");});}}).start();}
-    private void refresh(){canvas.clearColorFilter();canvas.setImageBitmap(current);((View)canvas.getTag()).setVisibility(current==null?View.VISIBLE:View.GONE);info.setText(current==null?"OFFLINE EDITOR  ·  ALPHA 01":current.getWidth()+" × "+current.getHeight()+"  ·  OFFLINE EDITOR");undoButton.setEnabled(!undo.isEmpty());redoButton.setEnabled(!redo.isEmpty());undoButton.setAlpha(undo.isEmpty()?.4f:1f);redoButton.setAlpha(redo.isEmpty()?.4f:1f);}
-    private void commit(Bitmap next){if(next==null||next==current)return;undo.push(current);while(undo.size()>3)undo.removeLast();redo.clear();current=next;controls.removeAllViews();refresh();}
-    private void undo(){if(!ready()||undo.isEmpty())return;redo.push(current);current=undo.pop();controls.removeAllViews();refresh();}
-    private void redo(){if(!ready()||redo.isEmpty())return;undo.push(current);current=redo.pop();controls.removeAllViews();refresh();}
-    private Bitmap colored(ColorMatrix m){Bitmap b=Bitmap.createBitmap(current.getWidth(),current.getHeight(),Bitmap.Config.ARGB_8888);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColorFilter(new ColorMatrixColorFilter(m));new Canvas(b).drawBitmap(current,0,0,p);return b;}
-    private void adjust(){if(!ready())return;canvas.clearColorFilter();controls.removeAllViews();TextView value=label("Brightness  0",14,ACCENT);controls.addView(value);SeekBar s=new SeekBar(this);s.setMax(200);s.setProgress(100);controls.addView(s);s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}public void onProgressChanged(SeekBar b,int n,boolean fromUser){value.setText("Brightness  "+(n-100));canvas.setColorFilter(new ColorMatrixColorFilter(bright(n-100)));}});LinearLayout r=row();addButton(r,button("Cancel",()->{canvas.clearColorFilter();controls.removeAllViews();}));addButton(r,button("Apply",()->{canvas.clearColorFilter();commit(colored(bright(s.getProgress()-100)));}));controls.addView(r);}
-    private ColorMatrix bright(int n){return new ColorMatrix(new float[]{1,0,0,0,n,0,1,0,0,n,0,0,1,0,n,0,0,0,1,0});}
-    private void filters(){if(!ready())return;canvas.clearColorFilter();controls.removeAllViews();LinearLayout r=row();addButton(r,button("Mono",()->{ColorMatrix m=new ColorMatrix();m.setSaturation(0);commit(colored(m));}));addButton(r,button("Vivid",()->{ColorMatrix m=new ColorMatrix();m.setSaturation(1.6f);commit(colored(m));}));addButton(r,button("Warm",()->commit(colored(new ColorMatrix(new float[]{1.1f,0,0,0,8,0,1,0,0,0,0,0,.88f,0,0,0,0,0,1,0})))));addButton(r,button("Invert",()->commit(colored(new ColorMatrix(new float[]{-1,0,0,0,255,0,-1,0,0,255,0,0,-1,0,255,0,0,0,1,0})))));scrollRow(controls,r);}
-    private void cropMenu(){if(!ready())return;canvas.clearColorFilter();controls.removeAllViews();LinearLayout r=row();addButton(r,button("1:1",()->crop(1)));addButton(r,button("4:5",()->crop(.8f)));addButton(r,button("16:9",()->crop(16f/9)));addButton(r,button("9:16",()->crop(9f/16)));scrollRow(controls,r);}
-    private void crop(float ratio){if(!ready())return;int w=current.getWidth(),h=current.getHeight();int nw=w,nh=h;if(w/(float)h>ratio)nw=Math.max(1,Math.round(h*ratio));else nh=Math.max(1,Math.round(w/ratio));commit(Bitmap.createBitmap(current,(w-nw)/2,(h-nh)/2,nw,nh));}
-    private void transform(boolean flip){if(!ready())return;Matrix m=new Matrix();if(flip)m.setScale(-1,1);else m.setRotate(90);commit(Bitmap.createBitmap(current,0,0,current.getWidth(),current.getHeight(),m,true));}
-    private void textMenu(){if(!ready())return;EditText text=new EditText(this);text.setHint("Myanmar / ไทย / English");new AlertDialog.Builder(this).setTitle("Add text · bottom center").setView(text).setNegativeButton("Cancel",null).setPositiveButton("Add",(a,b)->{String s=text.getText().toString().trim();if(s.isEmpty())return;Bitmap next=current.copy(Bitmap.Config.ARGB_8888,true);Canvas c=new Canvas(next);android.text.TextPaint p=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);p.setColor(Color.WHITE);p.setTextSize(Math.max(10,next.getWidth()*.065f));p.setShadowLayer(3,1,2,Color.BLACK);int width=Math.max(1,(int)(next.getWidth()*.86));android.text.StaticLayout layout=android.text.StaticLayout.Builder.obtain(s,0,s.length(),p,width).setAlignment(android.text.Layout.Alignment.ALIGN_CENTER).setMaxLines(5).setEllipsize(android.text.TextUtils.TruncateAt.END).build();c.translate((next.getWidth()-width)/2f,Math.max(0,next.getHeight()-layout.getHeight()-next.getHeight()*.07f));layout.draw(c);commit(next);}).show();}
-    private void exportMenu(){if(!ready())return;canvas.clearColorFilter();controls.removeAllViews();new AlertDialog.Builder(this).setTitle("Export image").setItems(new String[]{"PNG · lossless","JPG · 95% quality"},(dlg,n)->{exportType=n==0?"image/png":"image/jpeg";Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(exportType);i.putExtra(Intent.EXTRA_TITLE,"KP-Art-"+System.currentTimeMillis()+(n==0?".png":".jpg"));startActivityForResult(i,SAVE);}).show();}
-    private void save(Uri uri){Bitmap image=current;String mime=exportType;busy=true;new Thread(()->{boolean ok=false;try(OutputStream out=getContentResolver().openOutputStream(uri)){ok=out!=null&&image.compress(mime.equals("image/png")?Bitmap.CompressFormat.PNG:Bitmap.CompressFormat.JPEG,95,out);}catch(Exception e){}final boolean success=ok;runOnUiThread(()->{busy=false;toast(success?"Image exported":"Export failed");});}).start();}
+
+    private int toolGroup;
+    private boolean canvasGrid;
+
+    private void showTools(int group) {
+        toolGroup = Math.max(0, Math.min(categories.length - 1, group));
+        for (int i = 0; i < categories.length; i++) {
+            boolean current = toolGroup == i;
+            categories[i].setSelected(current);
+        }
+        tools.removeAllViews();
+        ((HorizontalScrollView) tools.getParent()).scrollTo(0, 0);
+        switch (toolGroup) {
+            case 0:
+                add(tools, R.string.crop, this::crop);
+                add(tools, R.string.rotate, () -> transform(true));
+                add(tools, R.string.flip, () -> transform(false));
+                add(tools, R.string.flip_vertical, () -> {
+                    if (!active(null)) return;
+                    closePanel();
+                    change(layer -> Scene.put(layer, "flipY", !layer.optBoolean("flipY")));
+                });
+                add(tools, R.string.fit, canvas::reset);
+                add(tools, R.string.straighten, this::straighten);
+                add(tools, R.string.perspective, () -> {
+                    if (active("image")) slider(R.string.perspective, "perspective", -40, 40, 0, 100);
+                });
+                add(tools, R.string.skew, () -> {
+                    if (active("image")) slider(R.string.skew, "skewX", -40, 40, 0, 100);
+                });
+                add(tools, R.string.align_layer, this::alignLayer);
+                Button grid = add(tools, R.string.grid_snap, () -> {
+                    canvasGrid = !canvasGrid;
+                    canvas.setGrid(canvasGrid);
+                    tools.getChildAt(tools.getChildCount() - 1).setSelected(canvasGrid);
+                });
+                grid.setSelected(canvasGrid);
+                break;
+            case 1:
+                add(tools, R.string.add_photo, () -> { if (ready()) pick(ADD_IMAGE); });
+                add(tools, R.string.adjust, this::adjust);
+                add(tools, R.string.filters, this::filters);
+                add(tools, R.string.cutout, this::maskPanel);
+                add(tools, R.string.color_key, this::colorKey);
+                add(tools, R.string.person_cutout, this::modelMenu);
+                add(tools, R.string.compare, this::compare);
+                break;
+            case 2:
+                add(tools, R.string.text, this::addText);
+                add(tools, R.string.typography, this::typography);
+                add(tools, R.string.draw, this::drawMode);
+                add(tools, R.string.shapes, this::shapes);
+                add(tools, R.string.stickers, this::stickers);
+                add(tools, R.string.canvas_background, this::canvasBackground);
+                add(tools, R.string.flatten, this::confirmFlatten);
+                break;
+            default:
+                break;
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("mime", exportMime);
+        state.putInt("toolGroup", toolGroup);
+        state.putBoolean("canvasGrid", canvasGrid);
+        state.putInt("outputWidth", outputWidth);
+        state.putInt("outputHeight", outputHeight);
+        state.putInt("outputQuality", outputQuality);
+    }
+
+    @Override public void onBackPressed() {
+        if (panel.getChildCount() > 0 || drawing || comparing) closePanel();
+        else super.onBackPressed();
+    }
+
+    private int dp(int size) {
+        return Math.round(size * getResources().getDisplayMetrics().density);
+    }
+
+    private LinearLayout rail(LinearLayout parent) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        LinearLayout row = new LinearLayout(this);
+        scroll.addView(row);
+        parent.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+        return row;
+    }
+
+    private Button add(LinearLayout row, int label, Runnable action) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setAllCaps(false);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(12), dp(6), dp(12), dp(6));
+        int[][] states = {{-android.R.attr.state_enabled}, {android.R.attr.state_selected}, {}};
+        int[] colors = {0xff657083, 0xff64e6ca, 0xffeef7f6};
+        button.setTextColor(new android.content.res.ColorStateList(states, colors));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setCornerRadius(dp(12));
+        background.setColor(0xff243244);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x3364e6ca), background, null));
+        button.setOnClickListener(view -> action.run());
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+        params.setMargins(dp(2), dp(2), dp(2), dp(2));
+        row.addView(button, params);
+        return button;
+    }
+
+    private void toast(int label) {
+        Toast.makeText(this, label, Toast.LENGTH_SHORT).show();
+    }
+
+    private boolean ready() {
+        if (busy) {
+            toast(R.string.working);
+            return false;
+        }
+        if (scene == null) {
+            toast(R.string.empty);
+            return false;
+        }
+        return true;
+    }
+
+    private boolean active(String type) {
+        if (!ready()) return false;
+        JSONObject layer = scene.layer(selected);
+        if (layer == null || layer.optBoolean("locked")
+                || (type != null && !type.equals(layer.optString("type")))) {
+            toast(R.string.select_layer);
+            return false;
+        }
+        return true;
+    }
+
+    private void pick(int request) {
+        if (busy) return;
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.setType("image/*");
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(intent, request);
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (result != RESULT_OK || data == null) return;
+        if (request == COLLAGE_GRID || request == COLLAGE_STRIP) {
+            java.util.ArrayList<Uri> images = new java.util.ArrayList<>();
+            android.content.ClipData clips = data.getClipData();
+            if (clips != null) {
+                if (clips.getItemCount() > StudioLayout.MAX_PHOTOS) {
+                    toast(R.string.collage_count);
+                    return;
+                }
+                for (int i = 0; i < clips.getItemCount(); i++) {
+                    Uri uri = clips.getItemAt(i).getUri();
+                    if (uri != null && !images.contains(uri)) images.add(uri);
+                }
+            } else if (data.getData() != null) {
+                images.add(data.getData());
+            }
+            if (restoring) afterRestore = () -> createCollage(images, request == COLLAGE_STRIP);
+            else createCollage(images, request == COLLAGE_STRIP);
+            return;
+        }
+        Uri uri = data.getData();
+        if (uri == null) return;
+        if (restoring) afterRestore = () -> handlePicker(request, uri);
+        else handlePicker(request, uri);
+    }
+
+    private void handlePicker(int request, Uri uri) {
+        if (request == INSTALL_MODEL) {
+            runJob(() -> {
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    PersonSegmentation.install(modelFile(), input);
+                }
+                return null;
+            }, unused -> toast(R.string.model_installed));
+        } else if (request == IMPORT_PROJECT) {
+            runJob(() -> {
+                try (InputStream input = getContentResolver().openInputStream(uri)) {
+                    if (input == null) throw new IOException("Missing project bundle");
+                    return loadProject(ProjectBundle.read(store, input));
+                }
+            }, this::install);
+        } else if (request == BACKUP_PROJECT && scene != null) {
+            exportBundle(uri);
+        } else if (request == EXPORT && scene != null) {
+            exportImage(uri);
+        } else if (request == OPEN || request == ADD_IMAGE) {
+            importPhoto(uri, request == ADD_IMAGE);
+        }
+    }
+
+    private void finishRestore() {
+        if (!restoring) return;
+        restoring = false;
+        Runnable deferred = afterRestore;
+        afterRestore = null;
+        if (deferred != null) deferred.run();
+    }
+
+    private interface Job<T> { T run() throws Exception; }
+
+    private <T> void runJob(Job<T> job, Consumer<T> complete) {
+        busy = true;
+        refreshStatus();
+        IO.execute(() -> {
+            try {
+                T result = job.run();
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    busy = false;
+                    complete.accept(result);
+                    finishRestore();
+                    refreshStatus();
+                });
+            } catch (Exception | OutOfMemoryError error) {
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    busy = false;
+                    finishRestore();
+                    refreshStatus();
+                    toast(R.string.failed);
+                });
+            }
+        });
+    }
+
+    private static final class Loaded {
+        final File project;
+        final Scene scene;
+        final Map<String, Bitmap> assets;
+
+        Loaded(File project, Scene scene, Map<String, Bitmap> assets) {
+            this.project = project;
+            this.scene = scene;
+            this.assets = assets;
+        }
+    }
+
+    private void collage() {
+        if (busy) return;
+        new AlertDialog.Builder(this).setTitle(R.string.collage)
+                .setItems(labels(R.string.collage_grid, R.string.collage_strip), (dialog, index) -> {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.setType("image/*");
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(picker, index == 0 ? COLLAGE_GRID : COLLAGE_STRIP);
+                }).show();
+    }
+
+    private void createCollage(java.util.List<Uri> images, boolean strip) {
+        if (busy) return;
+        if (images.size() < StudioLayout.MIN_PHOTOS || images.size() > StudioLayout.MAX_PHOTOS) {
+            toast(R.string.collage_count);
+            return;
+        }
+        String title = getString(strip ? R.string.collage_strip : R.string.collage_grid);
+        String photo = getString(R.string.photo);
+        int size = StudioLayout.COLLAGE_SIZE;
+        runJob(() -> {
+            File stage = store.stage();
+            try {
+                Scene next = Scene.create(title, size, size);
+                JSONObject background = StudioLayout.shape(title, "rectangle", 0, 0, size, size, 0xff121a26);
+                Scene.put(background, "locked", true);
+                next.layers().put(background);
+                Map<String, Bitmap> assets = new java.util.HashMap<>();
+                for (int i = 0; i < images.size(); i++) {
+                    File asset;
+                    try (InputStream input = getContentResolver().openInputStream(images.get(i))) {
+                        asset = store.importAsset(stage, input);
+                    }
+                    assets.put(asset.getName(), ProjectStore.preview(asset, null));
+                    RectF bounds = StudioLayout.cell(i, images.size(), strip);
+                    JSONObject layer = Scene.layer("image", photo + " " + (i + 1), bounds.left,
+                            bounds.top, bounds.width(), bounds.height());
+                    Scene.put(layer, "asset", asset.getName());
+                    Scene.put(layer, "cover", true);
+                    next.layers().put(layer);
+                }
+                store.save(stage, next);
+                return new Loaded(store.publish(stage), next, assets);
+            } finally {
+                store.discardStage(stage);
+            }
+        }, this::install);
+    }
+
+    private void templates() {
+        if (busy) return;
+        int[] names = {R.string.template_post, R.string.template_story};
+        new AlertDialog.Builder(this).setTitle(R.string.templates).setItems(labels(names), (dialog, index) -> {
+            Scene next = StudioLayout.template(getString(names[index]), getString(R.string.template_heading),
+                    getString(R.string.template_caption), index == 1);
+            runJob(() -> {
+                File stage = store.stage();
+                try {
+                    store.save(stage, next);
+                    return new Loaded(store.publish(stage), next, java.util.Collections.emptyMap());
+                } finally {
+                    store.discardStage(stage);
+                }
+            }, this::install);
+        }).show();
+    }
+
+    private void importPhoto(Uri uri, boolean addLayer) {
+        if (addLayer && (scene == null || scene.layers().length() >= ProjectStore.MAX_LAYERS)) {
+            toast(R.string.layer_limit);
+            return;
+        }
+        if (busy) return;
+        closePanel();
+        File target = project;
+        Scene base = scene;
+        String photo = getString(R.string.photo);
+        String name = getString(R.string.untitled);
+        runJob(() -> {
+            File folder = addLayer ? target : store.create();
+            File asset;
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                asset = store.importAsset(folder, input);
+            }
+            try {
+                int[] dimensions = new int[2];
+                Bitmap preview = ProjectStore.preview(asset, dimensions);
+                float reduction = Math.min(1, ProjectStore.MAX_EDGE / (float) Math.max(dimensions[0], dimensions[1]));
+                int width = Math.max(1, Math.round(dimensions[0] * reduction));
+                int height = Math.max(1, Math.round(dimensions[1] * reduction));
+                Scene next = addLayer ? base.copy() : Scene.create(name, width, height);
+                float fit = Math.min(1, Math.min(next.width() / (float) width,
+                        next.height() / (float) height));
+                float w = width * fit, h = height * fit;
+                JSONObject layer = Scene.layer("image", photo, (next.width() - w) / 2,
+                        (next.height() - h) / 2, w, h);
+                Scene.put(layer, "asset", asset.getName());
+                next.layers().put(layer);
+                store.save(folder, next);
+                return new Loaded(folder, next, java.util.Collections.singletonMap(asset.getName(), preview));
+            } catch (Exception | OutOfMemoryError error) {
+                asset.delete();
+                throw error;
+            }
+        }, loaded -> {
+            if (addLayer) {
+                cache(loaded.assets);
+                commit(loaded.scene, loaded.scene.layers().length() - 1);
+                refreshAssets();
+            } else {
+                install(loaded);
+            }
+        });
+    }
+
+    private void blank() {
+        blank(1080, 1080);
+    }
+
+    private void blank(int width, int height) {
+        if (busy) return;
+        String name = getString(R.string.untitled);
+        runJob(() -> {
+            File folder = store.create();
+            Scene next = Scene.create(name, width, height);
+            store.save(folder, next);
+            return new Loaded(folder, next, java.util.Collections.emptyMap());
+        }, this::install);
+    }
+
+    private void customBlank() {
+        if (busy) return;
+        LinearLayout dimensions = new LinearLayout(this);
+        dimensions.setOrientation(LinearLayout.VERTICAL);
+        dimensions.setPadding(dp(20), dp(8), dp(20), dp(8));
+        EditText width = exportNumber(dimensions, R.string.output_width, 1080);
+        EditText height = exportNumber(dimensions, R.string.output_height, 1080);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.custom_canvas).setView(dimensions)
+                .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.apply, null).create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                int w = Integer.parseInt(width.getText().toString());
+                int h = Integer.parseInt(height.getText().toString());
+                if (w < 1 || h < 1 || w > ProjectStore.MAX_EDGE || h > ProjectStore.MAX_EDGE) {
+                    throw new NumberFormatException();
+                }
+                dialog.dismiss();
+                blank(w, h);
+            } catch (NumberFormatException exception) {
+                toast(R.string.invalid_canvas);
+            }
+        }));
+        dialog.show();
+    }
+
+    private void projects() {
+        projectList(false);
+    }
+
+    private void projectList(boolean trash) {
+        if (busy) return;
+        runJob(() -> {
+            File[] files = store.list(trash);
+            String[] names = new String[files.length];
+            for (int i = 0; i < files.length; i++) {
+                try {
+                    names[i] = store.load(files[i]).data.optString("title") + "  ·  "
+                            + java.text.DateFormat.getDateTimeInstance().format(
+                                    new java.util.Date(new File(files[i], "scene.json").lastModified()));
+                } catch (Exception error) {
+                    names[i] = getString(R.string.failed);
+                }
+            }
+            return new ProjectList(files, names);
+        }, list -> showProjects(list, trash));
+    }
+
+    private void showProjects(ProjectList projects, boolean trash) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this).setTitle(trash ? R.string.trash : R.string.projects)
+                .setNegativeButton(R.string.cancel, null);
+        if (!trash) builder.setNeutralButton(R.string.project_options, (menu, index) -> projectOptions());
+        if (projects.names.length == 0) {
+            builder.setMessage(trash ? R.string.trash_empty : R.string.projects_empty).show();
+            return;
+        }
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(4), dp(16), 0);
+        EditText search = new EditText(this);
+        search.setHint(R.string.project_search);
+        search.setSingleLine();
+        root.addView(search);
+        android.widget.Spinner sort = new android.widget.Spinner(this);
+        sort.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                labels(R.string.sort_recent, R.string.sort_title)));
+        root.addView(sort);
+        android.widget.ListView list = new android.widget.ListView(this);
+        root.addView(list, new LinearLayout.LayoutParams(-1, dp(260)));
+        android.widget.ArrayAdapter<String> rows = new android.widget.ArrayAdapter<>(
+                this, android.R.layout.simple_list_item_1, new java.util.ArrayList<>());
+        list.setAdapter(rows);
+        java.util.ArrayList<Integer> shown = new java.util.ArrayList<>();
+        Runnable refresh = () -> {
+            shown.clear();
+            shown.addAll(ProjectCatalog.matches(projects.names, search.getText().toString(),
+                    sort.getSelectedItemPosition() == 1));
+            rows.clear();
+            for (int index : shown) rows.add(projects.names[index]);
+        };
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { refresh.run(); }
+            @Override public void afterTextChanged(android.text.Editable text) {}
+        });
+        sort.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+                refresh.run();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        AlertDialog dialog = builder.setView(root).create();
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            dialog.dismiss();
+            File file = projects.files[shown.get(position)];
+            if (trash) manageTrashed(file);
+            else open(file);
+        });
+        dialog.show();
+        refresh.run();
+    }
+
+    private void projectOptions() {
+        boolean hasProject = project != null;
+        int[] actions = hasProject
+                ? new int[]{R.string.rename, R.string.duplicate_project, R.string.move_trash, R.string.trash}
+                : new int[]{R.string.trash};
+        new AlertDialog.Builder(this).setTitle(R.string.project_options)
+                .setItems(labels(actions), (dialog, index) -> {
+                    int action = actions[index];
+                    if (action == R.string.rename) rename();
+                    else if (action == R.string.duplicate_project) duplicateProject();
+                    else if (action == R.string.move_trash) trashProject();
+                    else projectList(true);
+                }).show();
+    }
+
+    private void duplicateProject() {
+        File folder = project;
+        Scene copy = scene.copy();
+        String original = scene.data.optString("title");
+        String title = original.substring(0, original.offsetByCodePoints(0, Math.min(225,
+                original.codePointCount(0, original.length()))));
+        Scene.put(copy.data, "title", getString(R.string.project_copy, title));
+        runJob(() -> loadProject(store.duplicate(folder, copy)), this::install);
+    }
+
+    private void trashProject() {
+        File folder = project;
+        runJob(() -> {
+            store.trash(folder);
+            return null;
+        }, unused -> {
+            closePanel();
+            project = null;
+            scene = null;
+            selected = -1;
+            revision++;
+            saveFailed = false;
+            undo.clear();
+            redo.clear();
+            previews.evictAll();
+            getPreferences(MODE_PRIVATE).edit().remove("project").apply();
+            applyScene();
+        });
+    }
+
+    private void manageTrashed(File folder) {
+        new AlertDialog.Builder(this).setTitle(R.string.trash)
+                .setItems(labels(R.string.restore_project, R.string.delete_project), (dialog, index) -> {
+                    if (index == 0) runJob(() -> loadProject(store.restore(folder)), this::install);
+                    else new AlertDialog.Builder(this).setTitle(R.string.delete_project)
+                            .setMessage(R.string.confirm_delete)
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.delete_project, (confirm, button) -> runJob(() -> {
+                                store.deleteTrashed(folder);
+                                return null;
+                            }, unused -> projectList(true))).show();
+                }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private static final class ProjectList {
+        final File[] files;
+        final String[] names;
+
+        ProjectList(File[] files, String[] names) {
+            this.files = files;
+            this.names = names;
+        }
+    }
+
+    private void open(File folder) {
+        runJob(() -> loadProject(folder), this::install);
+    }
+
+    private Loaded loadProject(File folder) throws Exception {
+        Scene loaded = store.load(folder);
+        return new Loaded(folder, loaded, loadAssets(folder, loaded, java.util.Collections.emptyMap()));
+    }
+
+    private Map<String, Bitmap> loadAssets(File folder, Scene target, Map<String, Bitmap> existing)
+            throws IOException {
+        Map<String, Bitmap> images = new HashMap<>();
+        for (int i = 0; i < target.layers().length(); i++) {
+            JSONObject layer = target.layer(i);
+            if (!"image".equals(layer.optString("type"))) continue;
+            for (String key : new String[]{"asset", "personMask"}) {
+                String asset = layer.optString(key);
+                if (asset.isEmpty() || images.containsKey(asset)) continue;
+                Bitmap image = existing.get(asset);
+                if (image == null) {
+                    File file = ProjectStore.asset(folder, asset);
+                    image = "asset".equals(key) ? ProjectStore.preview(file, null) : ProjectStore.decode(file, 192);
+                }
+                images.put(asset, image);
+            }
+        }
+        return images;
+    }
+
+    private void cache(Map<String, Bitmap> assets) {
+        for (Map.Entry<String, Bitmap> asset : assets.entrySet()) {
+            previews.put(asset.getKey(), asset.getValue());
+        }
+    }
+
+    private void install(Loaded loaded) {
+        closePanel();
+        project = loaded.project;
+        scene = loaded.scene;
+        previews.evictAll();
+        cache(loaded.assets);
+        selected = scene.layers().length() - 1;
+        undo.clear();
+        redo.clear();
+        revision++;
+        saveFailed = false;
+        canvas.reset();
+        applyScene();
+        getPreferences(MODE_PRIVATE).edit().putString("project", project.getName()).apply();
+
+    }
+
+    private void applyScene() {
+        editorTools.setVisibility(scene == null ? View.GONE : View.VISIBLE);
+        title.setText(scene == null ? getString(R.string.app_name) : scene.data.optString("title"));
+        empty.setVisibility(scene == null ? View.VISIBLE : View.GONE);
+        undoButton.setEnabled(!undo.isEmpty());
+        redoButton.setEnabled(!redo.isEmpty());
+        canvas.show(scene, previews.snapshot(), selected);
+        refreshStatus();
+    }
+
+    private void refreshStatus() {
+        if (busy) status.setText(R.string.working);
+        else if (saveFailed) status.setText(R.string.save_failed);
+        else if (scene == null) status.setText(R.string.local);
+        else status.setText(getString(R.string.dimensions, scene.width(), scene.height()));
+    }
+
+    private void refreshAssets() {
+        Map<String, Bitmap> available = previews.snapshot();
+        for (int i = 0; i < scene.layers().length(); i++) {
+            JSONObject layer = scene.layer(i);
+            if ("image".equals(layer.optString("type")) && (!available.containsKey(layer.optString("asset"))
+                    || (layer.has("personMask") && !available.containsKey(layer.optString("personMask"))))) {
+                File folder = project;
+                Scene snapshot = scene;
+                runJob(() -> loadAssets(folder, snapshot, available), assets -> {
+                    cache(assets);
+                    applyScene();
+                });
+                return;
+            }
+        }
+    }
+
+    private void commit(Scene next, int selection) {
+        String current = scene.data.toString();
+        String updated = next.data.toString();
+        if (current.equals(updated)) return;
+        if (updated.length() > ProjectStore.MAX_MANIFEST_BYTES / 3) {
+            toast(R.string.scene_limit);
+            return;
+        }
+        undo.push(current);
+        redo.clear();
+        scene = next;
+        selected = selection;
+        applyScene();
+        autosave();
+    }
+
+    private void autosave() {
+        File folder = project;
+        Scene snapshot = scene;
+        int current = ++revision;
+        IO.execute(() -> {
+            boolean failed = false;
+            try {
+                store.save(folder, snapshot);
+            } catch (IOException | RuntimeException error) {
+                failed = true;
+            }
+            boolean result = failed;
+            runOnUiThread(() -> {
+                if (current != revision || isDestroyed()) return;
+                saveFailed = result;
+                refreshStatus();
+            });
+        });
+    }
+
+    private void history(SceneHistory source, SceneHistory destination) {
+        if (!ready() || source.isEmpty()) return;
+        closePanel();
+        String id = scene.layer(selected) == null ? "" : scene.layer(selected).optString("id");
+        destination.push(scene.data.toString());
+        scene = source.pop();
+        selected = -1;
+        for (int i = 0; i < scene.layers().length(); i++) {
+            if (scene.layer(i).optString("id").equals(id)) selected = i;
+        }
+        applyScene();
+        autosave();
+        refreshAssets();
+    }
+
+    private void change(Consumer<JSONObject> update) {
+        Scene next = scene.copy();
+        update.accept(next.layer(selected));
+        commit(next, selected);
+    }
+
+    private void closePanel() {
+        panel.removeAllViews();
+        drawing = comparing = masking = false;
+        canvas.setDrawing(false);
+        canvas.setCompare(false);
+        canvas.setCrop(null);
+        canvas.show(scene, previews.snapshot(), selected);
+    }
+
+    private void rename() {
+        if (!ready()) return;
+        edit(R.string.rename, scene.data.optString("title"), value -> {
+            Scene next = scene.copy();
+            Scene.put(next.data, "title", value);
+            commit(next, selected);
+        });
+    }
+
+    private void edit(int label, String current, Consumer<String> complete) {
+        EditText field = new EditText(this);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
+        field.setText(current);
+        new AlertDialog.Builder(this).setTitle(label).setView(field)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, (dialog, which) -> {
+                    String value = field.getText().toString().trim();
+                    if (!value.isEmpty()) complete.accept(value);
+                }).show();
+    }
+
+    private void addText() {
+        if (!ready()) return;
+        closePanel();
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
+            toast(R.string.layer_limit);
+            return;
+        }
+        edit(R.string.text, "", value -> {
+            Scene next = scene.copy();
+            JSONObject layer = Scene.layer("text", getString(R.string.text), next.width() * .07f,
+                    next.height() * .65f, next.width() * .86f, next.height() * .3f);
+            Scene.put(layer, "text", value);
+            Scene.put(layer, "fontSize", Math.max(10, next.width() * .065f));
+            next.layers().put(layer);
+            commit(next, next.layers().length() - 1);
+        });
+    }
+
+    private void typography() {
+        if (!active("text")) return;
+        closePanel();
+        int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
+                R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
+                R.string.text_outline, R.string.text_shadow, R.string.text_background, R.string.text_gradient};
+        new AlertDialog.Builder(this).setTitle(R.string.typography).setItems(labels(entries), (dialog, item) -> {
+            switch (item) {
+                case 0:
+                    edit(R.string.text, scene.layer(selected).optString("text"),
+                            value -> change(layer -> Scene.put(layer, "text", value)));
+                    break;
+                case 1:
+                    textOption(R.string.font, "fontFamily",
+                            new String[]{"sans-serif", "serif", "monospace"},
+                            R.string.font_sans, R.string.font_serif, R.string.font_mono);
+                    break;
+                case 2:
+                    textOption(R.string.font_style, "fontStyle", new Integer[]{0, 1, 2, 3},
+                            R.string.normal, R.string.font_bold, R.string.font_italic, R.string.font_bold_italic);
+                    break;
+                case 3:
+                    slider(R.string.font_size, "fontSize", 1,
+                            Math.max(256, Math.round(Scene.value(scene.layer(selected), "fontSize", 32))), 32, 1);
+                    break;
+                case 4:
+                    textOption(R.string.text_align, "alignment", new String[]{"start", "center", "end"},
+                            R.string.align_start, R.string.align_center, R.string.align_end);
+                    break;
+                case 5:
+                    slider(R.string.line_spacing, "lineSpacing", 75, 200, 100, 100);
+                    break;
+                case 6:
+                    edit(R.string.text_color, String.format(java.util.Locale.ROOT, "#%06X",
+                            scene.layer(selected).optInt("color", -1) & 0xffffff), color -> {
+                        if (!color.matches("#[0-9a-fA-F]{6}")) {
+                            toast(R.string.invalid_color);
+                            return;
+                        }
+                        change(layer -> Scene.put(layer, "color", android.graphics.Color.parseColor(color)));
+                    });
+                    break;
+                case 7:
+                    change(layer -> Scene.put(layer, "underline", !layer.optBoolean("underline")));
+                    break;
+                case 8:
+                    change(layer -> Scene.put(layer, "strike", !layer.optBoolean("strike")));
+                    break;
+                case 9:
+                    slider(R.string.text_outline, "textOutline", 0, 32, 0, 1);
+                    break;
+                case 10:
+                    slider(R.string.text_shadow, "textShadow", 0, 32, 3, 1);
+                    break;
+                case 11:
+                    if (scene.layer(selected).has("textBackground")) {
+                        change(layer -> layer.remove("textBackground"));
+                    } else {
+                        pickColor(0xff121a26, value -> change(layer -> Scene.put(layer, "textBackground", value)));
+                    }
+                    break;
+                case 12:
+                    if (scene.layer(selected).has("textGradient")) {
+                        change(layer -> layer.remove("textGradient"));
+                    } else {
+                        pickColor(0xff64e6ca, value -> change(layer -> Scene.put(layer, "textGradient", value)));
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }).show();
+    }
+
+    private void textOption(int title, String key, Object[] values, int... names) {
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels(names),
+                (dialog, index) -> change(layer -> Scene.put(layer, key, values[index]))).show();
+    }
+
+    private void drawMode() {
+        if (!ready()) return;
+        if (drawing) {
+            closePanel();
+            return;
+        }
+        closePanel();
+        drawing = true;
+        canvas.setDrawing(true);
+        canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+        LinearLayout row = rail(panel);
+        add(row, R.string.done_drawing, this::closePanel);
+        add(row, R.string.brush_type, () -> new AlertDialog.Builder(this).setTitle(R.string.brush_type)
+                .setItems(labels(R.string.pen, R.string.marker), (dialog, index) -> {
+                    brush = index == 0 ? "pen" : "marker";
+                    canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+                }).show());
+        add(row, R.string.stroke_width, () -> {
+            SeekBar width = new SeekBar(this);
+            width.setContentDescription(getText(R.string.stroke_width));
+            width.setMax(127);
+            width.setProgress(brushSize - 1);
+            new AlertDialog.Builder(this).setTitle(R.string.stroke_width).setView(width)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.apply, (dialog, index) -> {
+                        brushSize = width.getProgress() + 1;
+                        canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+                    }).show();
+        });
+        add(row, R.string.brush_opacity, () -> {
+            SeekBar opacity = new SeekBar(this);
+            opacity.setContentDescription(getText(R.string.brush_opacity));
+            opacity.setMax(99);
+            opacity.setProgress(brushOpacity - 1);
+            new AlertDialog.Builder(this).setTitle(R.string.brush_opacity).setView(opacity)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.apply, (dialog, index) -> {
+                        brushOpacity = opacity.getProgress() + 1;
+                        canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+                    }).show();
+        });
+        add(row, R.string.brush_smoothing, () -> new AlertDialog.Builder(this)
+                .setTitle(R.string.brush_smoothing).setSingleChoiceItems(labels(R.string.raw_stroke, R.string.smooth_stroke),
+                        smoothBrush ? 1 : 0, (dialog, index) -> {
+                            smoothBrush = index == 1;
+                            canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+                            dialog.dismiss();
+                        }).setNegativeButton(R.string.cancel, null).show());
+        add(row, R.string.color, () -> pickColor(brushColor, color -> {
+            brushColor = color;
+            canvas.setBrush(brush, brushColor, brushSize, brushOpacity / 100f, smoothBrush);
+        }));
+    }
+
+    private void shapes() {
+        addVector(R.string.shapes, new String[]{"rectangle", "rounded", "ellipse", "triangle", "line"},
+                R.string.rectangle, R.string.rounded_rectangle, R.string.ellipse, R.string.triangle, R.string.line_shape);
+    }
+
+    private void stickers() {
+        addVector(R.string.stickers, new String[]{"star", "arrow", "heart"},
+                R.string.star, R.string.arrow, R.string.heart);
+    }
+
+    private void addVector(int title, String[] kinds, int... entries) {
+        if (!ready()) return;
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
+            toast(R.string.layer_limit);
+            return;
+        }
+        closePanel();
+        new AlertDialog.Builder(this).setTitle(title).setItems(labels(entries), (dialog, index) -> {
+            Scene next = scene.copy();
+            float size = Math.min(next.width(), next.height()) * .4f;
+            JSONObject layer = Scene.layer("shape", getString(entries[index]), (next.width() - size) / 2,
+                    (next.height() - size) / 2, size, size);
+            Scene.put(layer, "shape", kinds[index]);
+            next.layers().put(layer);
+            commit(next, next.layers().length() - 1);
+        }).show();
+    }
+
+    private void pickColor(int initial, Consumer<Integer> apply) {
+        edit(R.string.color, String.format(java.util.Locale.ROOT, "#%06X", initial & 0xffffff), value -> {
+            if (!value.matches("#[0-9a-fA-F]{6}")) {
+                toast(R.string.invalid_color);
+                return;
+            }
+            apply.accept(android.graphics.Color.parseColor(value));
+        });
+    }
+
+    private void compare() {
+        if (!ready()) return;
+        if (comparing) {
+            closePanel();
+            return;
+        }
+        closePanel();
+        comparing = true;
+        canvas.setCompare(true);
+        add(rail(panel), R.string.done_compare, this::closePanel);
+    }
+
+    @Override public void select(int index) {
+        if (!busy && panel.getChildCount() == 0) {
+            selected = index;
+            canvas.show(scene, previews.snapshot(), selected);
+        }
+    }
+
+    @Override public void move(float x, float y) {
+        if (panel.getChildCount() > 0 || !active(null)) return;
+        change(layer -> {
+            Scene.put(layer, "x", Math.max(-30000, Math.min(30000, Scene.value(layer, "x", 0) + x)));
+            Scene.put(layer, "y", Math.max(-30000, Math.min(30000, Scene.value(layer, "y", 0) + y)));
+        });
+    }
+
+    @Override public void resize(RectF bounds) {
+        if (panel.getChildCount() > 0 || !active(null)) return;
+        change(layer -> EditorCanvas.resizeLayer(layer, bounds));
+    }
+
+    private File modelFile() {
+        return new File(getFilesDir(), "pphumanseg.onnx");
+    }
+
+    private void modelMenu() {
+        if (busy) return;
+        File model = modelFile();
+        boolean installed = model.isFile();
+        int[] actions = installed
+                ? new int[]{R.string.apply, R.string.clear_person_cutout, R.string.remove_model, R.string.model_source}
+                : new int[]{R.string.install_model, R.string.model_source, R.string.clear_person_cutout};
+        new AlertDialog.Builder(this).setTitle(R.string.person_cutout)
+                .setItems(labels(actions), (dialog, index) -> {
+                    int action = actions[index];
+                    if (action == R.string.apply) applyPersonCutout(model);
+                    else if (action == R.string.clear_person_cutout) {
+                        if (active("image")) change(layer -> layer.remove("personMask"));
+                    } else if (action == R.string.remove_model) {
+                        runJob(() -> {
+                            if (model.exists() && !model.delete()) throw new IOException("Model removal failed");
+                            return null;
+                        }, unused -> toast(R.string.model_removed));
+                    } else if (action == R.string.install_model) {
+                        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                                .addCategory(Intent.CATEGORY_OPENABLE);
+                        startActivityForResult(picker, INSTALL_MODEL);
+                    } else {
+                        TextView link = new TextView(this);
+                        link.setPadding(dp(20), dp(8), dp(20), dp(8));
+                        link.setTextIsSelectable(true);
+                        link.setText(R.string.model_source_url);
+                        new AlertDialog.Builder(this).setTitle(R.string.model_required).setView(link)
+                                .setPositiveButton(R.string.done, null).show();
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void applyPersonCutout(File model) {
+        applyGeneratedMask(bitmap -> PersonSegmentation.mask(model, bitmap));
+    }
+
+    private void colorKey() {
+        if (!active("image")) return;
+        edit(R.string.color_key_prompt, "#00FF00", value -> {
+            if (!value.matches("#[0-9a-fA-F]{6}")) {
+                toast(R.string.invalid_color);
+                return;
+            }
+            int key = android.graphics.Color.parseColor(value);
+            SeekBar threshold = new SeekBar(this);
+            threshold.setContentDescription(getText(R.string.color_key_tolerance));
+            threshold.setMax(200);
+            threshold.setProgress(55);
+            new AlertDialog.Builder(this).setTitle(R.string.color_key_tolerance).setView(threshold)
+                    .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.apply, (dialog, index) -> {
+                        int tolerance = threshold.getProgress();
+                        applyGeneratedMask(bitmap -> ColorKey.mask(bitmap, key, tolerance));
+                    }).show();
+        });
+    }
+
+    private interface MaskGenerator {
+        Bitmap mask(Bitmap source) throws Exception;
+    }
+
+    private void applyGeneratedMask(MaskGenerator generator) {
+        if (!active("image")) return;
+        if (scene.layer(selected).optBoolean("cover")) {
+            toast(R.string.person_cutout_collage);
+            return;
+        }
+        closePanel();
+        File folder = project;
+        Scene next = scene.copy();
+        int index = selected;
+        JSONObject layer = next.layer(index);
+        runJob(() -> {
+            Bitmap source = ProjectStore.decode(ProjectStore.asset(folder, layer.optString("asset")), 768);
+            Bitmap mask;
+            try {
+                mask = generator.mask(source);
+            } finally {
+                source.recycle();
+            }
+            try {
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                if (!mask.compress(Bitmap.CompressFormat.PNG, 100, bytes)) throw new IOException("Mask encoding failed");
+                File asset = store.importAsset(folder, new java.io.ByteArrayInputStream(bytes.toByteArray()));
+                Scene.put(layer, "personMask", asset.getName());
+                Bitmap preview = ProjectStore.decode(asset, 192);
+                return new Loaded(folder, next, java.util.Collections.singletonMap(asset.getName(), preview));
+            } finally {
+                mask.recycle();
+            }
+        }, result -> {
+            cache(result.assets);
+            commit(result.scene, index);
+            refreshAssets();
+        });
+    }
+
+    private void maskPanel() {
+        if (!active("image") || scene.layer(selected).optBoolean("hidden")) return;
+        closePanel();
+        masking = true;
+        LinearLayout row = rail(panel);
+        add(row, R.string.erase_mask, () -> changeMaskMode(row, 0));
+        add(row, R.string.restore_mask, () -> changeMaskMode(row, 1));
+        add(row, R.string.lasso_erase, () -> changeMaskMode(row, 2));
+        add(row, R.string.lasso_keep, () -> changeMaskMode(row, 3));
+        add(row, R.string.stroke_width, () -> maskSize(row));
+        add(row, R.string.clear_mask, () -> change(layer -> layer.remove("mask")));
+        add(row, R.string.done, this::closePanel);
+        changeMaskMode(row, 0);
+    }
+
+    private void changeMaskMode(LinearLayout row, int mode) {
+        restoringMask = mode == 1;
+        maskLasso = mode >= 2;
+        maskOutside = mode == 3;
+        canvas.setMasking(restoringMask, maskLasso, maskOutside, maskWidth / 1000f);
+        for (int i = 0; i < 4; i++) row.getChildAt(i).setEnabled(i != mode);
+        row.getChildAt(4).setEnabled(!maskLasso);
+    }
+
+    private void maskSize(LinearLayout row) {
+        SeekBar width = new SeekBar(this);
+        width.setContentDescription(getText(R.string.stroke_width));
+        width.setMax(245);
+        width.setProgress(maskWidth - 5);
+        new AlertDialog.Builder(this).setTitle(R.string.stroke_width).setView(width)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, (dialog, index) -> {
+                    maskWidth = width.getProgress() + 5;
+                    changeMaskMode(row, restoringMask ? 1 : 0);
+                }).show();
+    }
+
+    @Override public void stroke(JSONArray points) {
+        if (masking && active("image")) {
+            JSONArray mask = scene.layer(selected).optJSONArray("mask");
+            if (mask != null && mask.length() >= PhotoMask.MAX_STROKES) {
+                toast(R.string.mask_limit);
+                return;
+            }
+            Scene next = scene.copy();
+            PhotoMask.add(next, selected, points, restoringMask, maskLasso, maskOutside, maskWidth / 1000f);
+            commit(next, selected);
+            return;
+        }
+        if (!drawing || !ready()) return;
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
+            toast(R.string.layer_limit);
+            return;
+        }
+        Scene next = scene.copy();
+        next.layers().put(canvas.strokeLayer(getString(R.string.draw), next, points));
+        commit(next, next.layers().length() - 1);
+    }
+
+    private void layers() {
+        if (!ready()) return;
+        closePanel();
+        int count = scene.layers().length();
+        if (count == 0) {
+            toast(R.string.no_layers);
+            return;
+        }
+        String[] labels = new String[count];
+        for (int i = 0; i < count; i++) {
+            JSONObject layer = scene.layer(count - i - 1);
+            labels[i] = layer.optString("title")
+                    + (layer.optBoolean("hidden") ? "  ·  " + getString(R.string.hidden) : "")
+                    + (layer.optBoolean("locked") ? "  ·  " + getString(R.string.locked) : "");
+        }
+        new AlertDialog.Builder(this).setTitle(R.string.layers)
+                .setSingleChoiceItems(labels, selected < 0 ? -1 : count - selected - 1, (dialog, index) -> {
+                    dialog.dismiss();
+                    selected = count - index - 1;
+                    applyScene();
+                    layerActions();
+                }).setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void layerActions() {
+        JSONObject layer = scene.layer(selected);
+        LinearLayout row = rail(panel);
+        add(row, R.string.done, this::closePanel);
+        add(row, layer.optBoolean("hidden") ? R.string.show : R.string.hide,
+                () -> { change(item -> Scene.put(item, "hidden", !item.optBoolean("hidden"))); closePanel(); });
+        add(row, layer.optBoolean("locked") ? R.string.unlock : R.string.lock,
+                () -> { change(item -> Scene.put(item, "locked", !item.optBoolean("locked"))); closePanel(); });
+        if (layer.optBoolean("locked")) return;
+        add(row, R.string.up, () -> reorder(1));
+        add(row, R.string.down, () -> reorder(-1));
+        add(row, R.string.opacity, () -> slider(R.string.opacity, "opacity", 0, 100, 100, 100));
+        add(row, R.string.angle, () -> slider(R.string.angle, "angle", -180, 180, 0, 1));
+        add(row, R.string.scale, this::scaleLayer);
+        add(row, R.string.duplicate, this::duplicateLayer);
+        if ("image".equals(layer.optString("type"))) add(row, R.string.blend, this::blend);
+        if (layer.optBoolean("cover")) add(row, R.string.photo_frame, this::frameSettings);
+        if ("shape".equals(layer.optString("type"))) {
+            boolean line = "line".equals(layer.optString("shape"));
+            add(row, R.string.stroke_width, () -> slider(R.string.stroke_width, "shapeStroke",
+                    line ? 1 : 0, 64, line ? 4 : 0, 1));
+            if (!line) add(row, R.string.shape_stroke_color, () ->
+                    pickColor(layer.optInt("shapeStrokeColor", android.graphics.Color.BLACK),
+                            color -> change(item -> Scene.put(item, "shapeStrokeColor", color))));
+        }
+        if ("shape".equals(layer.optString("type")) || "stroke".equals(layer.optString("type"))) {
+            add(row, R.string.color, () -> pickColor(layer.optInt("color", 0xff64e6ca),
+                    color -> change(item -> Scene.put(item, "color", color))));
+        }
+        if ("text".equals(layer.optString("type"))) add(row, R.string.text, () ->
+                edit(R.string.text, layer.optString("text"), value -> change(item -> Scene.put(item, "text", value))));
+        add(row, R.string.rename, () -> edit(R.string.rename, layer.optString("title"),
+                value -> change(item -> Scene.put(item, "title", value))));
+        add(row, R.string.delete, () -> {
+            Scene next = scene.copy();
+            next.layers().remove(selected);
+            commit(next, Math.min(selected, next.layers().length() - 1));
+            closePanel();
+        });
+    }
+
+    private void frameSettings() {
+        int[] names = {R.string.frame_zoom, R.string.frame_x, R.string.frame_y, R.string.frame_round};
+        String[] keys = {"frameZoom", "frameX", "frameY", "frameRound"};
+        int[][] ranges = {{100, 300, 100}, {-100, 100, 0}, {-100, 100, 0}, {0, 50, 0}};
+        new AlertDialog.Builder(this).setTitle(R.string.photo_frame).setItems(labels(names), (dialog, index) -> {
+            int[] range = ranges[index];
+            slider(names[index], keys[index], range[0], range[1], range[2], 100);
+        }).show();
+    }
+
+    private void duplicateLayer() {
+        if (scene.layers().length() >= ProjectStore.MAX_LAYERS) {
+            toast(R.string.layer_limit);
+            return;
+        }
+        Scene next = scene.copy();
+        try {
+            JSONObject layer = new JSONObject(next.layer(selected).toString());
+            Scene.put(layer, "id", java.util.UUID.randomUUID().toString());
+            next.layers().put(layer);
+        } catch (org.json.JSONException error) {
+            throw new IllegalStateException(error);
+        }
+        commit(next, next.layers().length() - 1);
+        closePanel();
+    }
+
+    private void scaleLayer() {
+        String[] scales = {"50%", "75%", "125%", "150%", "200%"};
+        float[] factors = {.5f, .75f, 1.25f, 1.5f, 2};
+        new AlertDialog.Builder(this).setTitle(R.string.scale).setItems(scales, (dialog, index) ->
+                change(layer -> {
+                    RectF bounds = SceneRenderer.bounds(layer);
+                    float factor = factors[index];
+                    float width = Math.max(1, Math.min(8192, bounds.width() * factor));
+                    float height = Math.max(1, Math.min(8192, bounds.height() * factor));
+                    Scene.put(layer, "x", bounds.centerX() - width / 2);
+                    Scene.put(layer, "y", bounds.centerY() - height / 2);
+                    Scene.put(layer, "w", width);
+                    Scene.put(layer, "h", height);
+                    if ("text".equals(layer.optString("type"))) {
+                        Scene.put(layer, "fontSize", Math.max(1, Math.min(8192, Scene.value(layer, "fontSize", 32) * width / bounds.width())));
+                    }
+                })).show();
+    }
+
+    private void reorder(int delta) {
+        int destination = selected + delta;
+        if (destination < 0 || destination >= scene.layers().length()) return;
+        Scene next = scene.copy();
+        JSONObject moving = next.layer(selected);
+        try {
+            next.layers().put(selected, next.layer(destination));
+            next.layers().put(destination, moving);
+        } catch (org.json.JSONException error) {
+            throw new IllegalStateException(error);
+        }
+        commit(next, destination);
+    }
+
+    private void blend() {
+        int[] entries = {R.string.normal, R.string.screen, R.string.multiply, R.string.overlay,
+                R.string.darken, R.string.lighten, R.string.difference, R.string.add_blend, R.string.exclusion,
+                R.string.soft_light, R.string.hard_light, R.string.color_dodge, R.string.color_burn,
+                R.string.hue_blend, R.string.saturation, R.string.color_blend, R.string.luminosity};
+        new AlertDialog.Builder(this).setTitle(R.string.blend)
+                .setItems(labels(java.util.Arrays.copyOf(entries, LayerBlend.supportedCount())),
+                        (dialog, index) -> change(layer -> Scene.put(layer, "blend", LayerBlend.MODES[index])))
+                .show();
+    }
+
+    private String[] labels(int... ids) {
+        String[] values = new String[ids.length];
+        for (int i = 0; i < ids.length; i++) values[i] = getString(ids[i]);
+        return values;
+    }
+
+    private void adjust() {
+        if (!active("image")) return;
+        int[] names = {R.string.brightness, R.string.contrast, R.string.saturation, R.string.exposure,
+                R.string.temperature, R.string.tint, R.string.fade, R.string.hue_adjust, R.string.vignette,
+                R.string.levels_black, R.string.levels_white, R.string.histogram};
+        String[] keys = {"brightness", "contrast", "saturation", "exposure", "temperature", "tint", "fade", "hue", "vignette", "blackPoint", "whitePoint"};
+        int[][] ranges = {{-100, 100, 0, 1}, {0, 200, 100, 100}, {0, 200, 100, 100},
+                {-200, 200, 0, 100}, {-60, 60, 0, 1}, {-60, 60, 0, 1}, {0, 75, 0, 100}, {-180, 180, 0, 1}, {0, 100, 0, 100},
+                {0, 120, 0, 1}, {135, 255, 255, 1}};
+        new AlertDialog.Builder(this).setTitle(R.string.adjust).setItems(labels(names), (dialog, index) -> {
+            if (index == keys.length) {
+                showHistogram();
+                return;
+            }
+            int[] range = ranges[index];
+            slider(names[index], keys[index], range[0], range[1], range[2], range[3]);
+        }).show();
+    }
+
+    private void showHistogram() {
+        Scene snapshot = scene.copy();
+        File source = project;
+        float scale = Math.min(1, 384f / Math.max(snapshot.width(), snapshot.height()));
+        int width = Math.max(1, Math.round(snapshot.width() * scale));
+        int height = Math.max(1, Math.round(snapshot.height() * scale));
+        runJob(() -> {
+            Bitmap result = SceneRenderer.render(source, snapshot, false, width, height);
+            try {
+                return ImageHistogram.luminance(result);
+            } finally {
+                result.recycle();
+            }
+        }, bins -> {
+            int total = 0, peak = 1;
+            for (int count : bins) {
+                total += count;
+                peak = Math.max(peak, count);
+            }
+            if (total == 0) {
+                toast(R.string.histogram_empty);
+                return;
+            }
+            int max = peak;
+            View graph = new View(this) {
+                private final android.graphics.Paint ink = new android.graphics.Paint();
+                @Override protected void onDraw(android.graphics.Canvas canvas) {
+                    canvas.drawColor(0xff121a26);
+                    ink.setColor(0xff64e6ca);
+                    float bar = getWidth() / (float) bins.length;
+                    for (int i = 0; i < bins.length; i++) {
+                        float height = (getHeight() - dp(12)) * bins[i] / (float) max;
+                        canvas.drawRect(i * bar, getHeight() - height, (i + 1) * bar, getHeight(), ink);
+                    }
+                }
+            };
+            int shadow = bins[0] + bins[1];
+            int highlights = bins[bins.length - 1] + bins[bins.length - 2];
+            graph.setContentDescription(getString(R.string.histogram_summary,
+                    Math.round(100f * shadow / total), Math.round(100f * highlights / total)));
+            LinearLayout content = new LinearLayout(this);
+            content.addView(graph, new LinearLayout.LayoutParams(-1, dp(150)));
+            new AlertDialog.Builder(this).setTitle(R.string.histogram).setView(content)
+                    .setPositiveButton(R.string.done, null).show();
+        });
+    }
+
+    private void slider(int label, String key, int min, int max, int neutral, int divisor) {
+        closePanel();
+        Scene preview = scene.copy();
+        int layerIndex = selected;
+        TextView caption = new TextView(this);
+        SeekBar slider = new SeekBar(this);
+        slider.setContentDescription(getText(label));
+        slider.setMax(max - min);
+        slider.setProgress(Math.max(0, Math.min(max - min,
+                Math.round(Scene.value(scene.layer(selected), key, neutral / (float) divisor) * divisor) - min)));
+        caption.setText(getString(R.string.parameter, getString(label), slider.getProgress() + min));
+        panel.addView(caption);
+        panel.addView(slider);
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                int adjusted = value + min;
+                caption.setText(getString(R.string.parameter, getString(label), adjusted));
+                Scene.put(preview.layer(layerIndex), key, adjusted / (double) divisor);
+                canvas.show(preview, previews.snapshot(), layerIndex);
+            }
+        });
+        LinearLayout row = rail(panel);
+        add(row, R.string.cancel, this::closePanel);
+        add(row, R.string.reset, () -> slider.setProgress(neutral - min));
+        add(row, R.string.apply, () -> {
+            commit(preview, layerIndex);
+            closePanel();
+        });
+    }
+
+    private static final String[] FILTERS = {"mono", "vivid", "warm", "invert", "cool", "film", "sepia",
+            "natural", "cinematic", "retro", "pastel", "noir"};
+    private static final int[] FILTER_NAMES = {R.string.mono, R.string.vivid, R.string.warm, R.string.invert,
+            R.string.cool, R.string.film, R.string.sepia, R.string.filter_natural, R.string.filter_cinematic,
+            R.string.filter_retro, R.string.filter_pastel, R.string.filter_noir};
+
+    private void filters() {
+        if (!active("image")) return;
+        closePanel();
+        JSONObject layer = scene.layer(selected);
+        org.json.JSONArray stack = layer.optJSONArray("filterStack");
+        int count = stack == null ? 0 : stack.length();
+        if (!layer.optString("filter").isEmpty()) count++;
+        new AlertDialog.Builder(this).setTitle(getString(R.string.filter_count, count))
+                .setItems(labels(R.string.filter_replace, R.string.filter_append, R.string.filter_pop,
+                        R.string.normal, R.string.filter_intensity, R.string.filter_saved), (dialog, index) -> {
+                    switch (index) {
+                        case 0: chooseFilter(false); break;
+                        case 1: chooseFilter(true); break;
+                        case 2:
+                            change(item -> {
+                                org.json.JSONArray list = item.optJSONArray("filterStack");
+                                if (list != null && list.length() > 0) list.remove(list.length() - 1);
+                                else item.remove("filter");
+                            });
+                            break;
+                        case 3:
+                            change(item -> {
+                                item.remove("filter");
+                                item.remove("filterStack");
+                                item.remove("filterIntensity");
+                            });
+                            break;
+                        case 4:
+                            slider(R.string.filter_intensity, "filterIntensity", 0, 100, 100, 100);
+                            break;
+                        case 5: savedFilters(); break;
+                        default: break;
+                    }
+                }).show();
+    }
+
+    private void savedFilters() {
+        android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        java.util.List<String> presets = SavedFilters.names(prefs);
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.filter_saved)
+                .setNegativeButton(R.string.cancel, null);
+        if (presets.isEmpty()) dialog.setMessage(R.string.filter_saved_empty);
+        else dialog.setItems(presets.toArray(new String[0]), (menu, index) -> {
+            String name = presets.get(index);
+            new AlertDialog.Builder(this).setTitle(name)
+                    .setItems(labels(R.string.apply, R.string.delete), (action, selectedAction) -> {
+                        if (selectedAction == 0) {
+                            JSONObject preset = SavedFilters.get(prefs, name);
+                            if (preset != null) change(layer -> SavedFilters.apply(layer, preset));
+                        } else {
+                            SavedFilters.remove(prefs, name);
+                        }
+                    }).setNegativeButton(R.string.cancel, null).show();
+        });
+        if (!SavedFilters.empty(scene.layer(selected))) {
+            dialog.setPositiveButton(R.string.filter_save, (menu, index) ->
+                    edit(R.string.filter_save, "", name -> {
+                        if (SavedFilters.save(prefs, name, scene.layer(selected))) toast(R.string.filter_saved_done);
+                        else toast(R.string.filter_saved_error);
+                    }));
+        }
+        dialog.show();
+    }
+
+    private void chooseFilter(boolean append) {
+        JSONObject current = scene.layer(selected);
+        org.json.JSONArray stack = current.optJSONArray("filterStack");
+        if (append && stack != null && stack.length() >= 8) {
+            toast(R.string.filter_limit);
+            return;
+        }
+        Bitmap thumbnail = previews.get(current.optString("asset"));
+        FilterPicker.show(this, getPreferences(MODE_PRIVATE), thumbnail, FILTERS, labels(FILTER_NAMES), index ->
+                change(layer -> {
+                    if (!append || layer.optString("filter").isEmpty() && !layer.has("filterStack")) {
+                        Scene.put(layer, "filter", FILTERS[index]);
+                        layer.remove("filterStack");
+                        layer.remove("filterIntensity");
+                        return;
+                    }
+                    org.json.JSONArray list = layer.optJSONArray("filterStack");
+                    if (list == null) {
+                        list = new org.json.JSONArray();
+                        Scene.put(layer, "filterStack", list);
+                    }
+                    list.put(FILTERS[index]);
+                }));
+    }
+
+    private void crop() {
+        if (!ready()) return;
+        closePanel();
+        float[] ratios = {1, .8f, 16f / 9, 9f / 16};
+        new AlertDialog.Builder(this).setTitle(R.string.crop)
+                .setItems(labels(R.string.ratio_square, R.string.ratio_portrait,
+                        R.string.ratio_wide, R.string.ratio_story, R.string.free_crop, R.string.custom_ratio,
+                        R.string.ellipse_crop),
+                        (dialog, index) -> {
+                            if (index == 4) startCrop(new RectF(0, 0, scene.width(), scene.height()));
+                            else if (index == 5) customRatio();
+                            else if (index == 6) applyCrop(centeredCrop(1), "ellipse");
+                            else cropTo(ratios[index]);
+                        })
+                .show();
+    }
+
+    private void cropTo(float ratio) {
+        applyCrop(centeredCrop(ratio));
+    }
+
+    private RectF centeredCrop(float ratio) {
+        int width = Math.min(scene.width(), Math.max(1, Math.round(scene.height() * ratio)));
+        int height = Math.min(scene.height(), Math.max(1, Math.round(scene.width() / ratio)));
+        int x = (scene.width() - width) / 2, y = (scene.height() - height) / 2;
+        return new RectF(x, y, x + width, y + height);
+    }
+
+    private void customRatio() {
+        edit(R.string.custom_ratio, "3:2", value -> {
+            String[] parts = value.split(":", -1);
+            try {
+                if (parts.length != 2) throw new NumberFormatException();
+                float ratio = Float.parseFloat(parts[0]) / Float.parseFloat(parts[1]);
+                if (!Float.isFinite(ratio) || ratio <= 0 || Float.parseFloat(parts[0]) <= 0) {
+                    throw new NumberFormatException();
+                }
+                applyCrop(centeredCrop(ratio));
+            } catch (NumberFormatException error) {
+                toast(R.string.invalid_ratio);
+            }
+        });
+    }
+
+    private void startCrop(RectF bounds) {
+        canvas.reset();
+        canvas.setCrop(bounds);
+        LinearLayout row = rail(panel);
+        add(row, R.string.cancel, this::closePanel);
+        add(row, R.string.reset, () -> canvas.setCrop(new RectF(0, 0, scene.width(), scene.height())));
+        add(row, R.string.apply, () -> applyCrop(canvas.cropBounds()));
+    }
+
+    private void applyCrop(RectF bounds) {
+        applyCrop(bounds, "rectangle");
+    }
+
+    private void applyCrop(RectF bounds, String shape) {
+        Scene next = scene.copy();
+        if ("ellipse".equals(shape)) Scene.put(next.data, "canvasShape", shape);
+        else next.data.remove("canvasShape");
+        int dx = Math.round(bounds.left), dy = Math.round(bounds.top);
+        int width = Math.max(1, Math.round(bounds.right) - dx);
+        int height = Math.max(1, Math.round(bounds.bottom) - dy);
+        closePanel();
+        Scene.put(next.data, "width", width);
+        Scene.put(next.data, "height", height);
+        for (int i = 0; i < next.layers().length(); i++) {
+            JSONObject layer = next.layer(i);
+            Scene.put(layer, "x", Scene.value(layer, "x", 0) - dx);
+            Scene.put(layer, "y", Scene.value(layer, "y", 0) - dy);
+        }
+        commit(next, selected);
+        canvas.reset();
+    }
+
+    private void confirmFlatten() {
+        if (!ready() || scene.layers().length() == 0) return;
+        new AlertDialog.Builder(this).setTitle(R.string.flatten).setMessage(R.string.flatten_explanation)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, (dialog, button) -> flatten()).show();
+    }
+
+    private void flatten() {
+        if (!ready()) return;
+        closePanel();
+        File folder = project;
+        Scene source = scene;
+        String title = getString(R.string.flattened_layer);
+        runJob(() -> {
+            File encoded = File.createTempFile("flatten-", ".png", getCacheDir());
+            try {
+                Bitmap bitmap = SceneRenderer.render(folder, source, false);
+                try (OutputStream stream = new java.io.FileOutputStream(encoded)) {
+                    if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                        throw new IOException("Flatten encoding failed");
+                    }
+                } finally {
+                    bitmap.recycle();
+                }
+                try (InputStream input = new java.io.FileInputStream(encoded)) {
+                    File asset = store.importAsset(folder, input);
+                    return new Loaded(folder, source.withFlattenedImage(asset.getName(), title),
+                            java.util.Collections.singletonMap(asset.getName(), ProjectStore.preview(asset, null)));
+                }
+            } finally {
+                encoded.delete();
+            }
+        }, result -> {
+            cache(result.assets);
+            commit(result.scene, 0);
+        });
+    }
+
+    private void canvasBackground() {
+        if (!ready()) return;
+        closePanel();
+        JSONObject bottom = scene.layer(0);
+        int initial = bottom != null && bottom.optBoolean("canvasBackground")
+                ? bottom.optInt("color", -1) : -1;
+        pickColor(initial, color -> {
+            Scene next = scene.copy();
+            JSONObject background = next.layer(0);
+            if (background != null && background.optBoolean("canvasBackground")) {
+                Scene.put(background, "color", color);
+                commit(next, selected);
+                return;
+            }
+            if (next.layers().length() >= ProjectStore.MAX_LAYERS) {
+                toast(R.string.layer_limit);
+                return;
+            }
+            JSONObject fill = StudioLayout.shape(getString(R.string.canvas_background), "rectangle",
+                    0, 0, next.width(), next.height(), color);
+            Scene.put(fill, "canvasBackground", true);
+            try {
+                for (int i = next.layers().length(); i > 0; i--) next.layers().put(i, next.layer(i - 1));
+                next.layers().put(0, fill);
+            } catch (org.json.JSONException error) {
+                throw new IllegalStateException(error);
+            }
+            commit(next, selected < 0 ? 0 : selected + 1);
+        });
+    }
+
+    private void straighten() {
+        if (!active("image")) return;
+        int angle = Math.round(Scene.value(scene.layer(selected), "angle", 0));
+        int quarter = Math.round(angle / 90f) * 90;
+        slider(R.string.straighten, "angle", quarter - 15, quarter + 15, quarter, 1);
+    }
+
+    private void alignLayer() {
+        if (!active(null)) return;
+        closePanel();
+        new AlertDialog.Builder(this).setTitle(R.string.align_layer).setItems(
+                labels(R.string.align_left, R.string.align_center, R.string.align_right,
+                        R.string.align_top, R.string.align_middle, R.string.align_bottom), (dialog, index) -> {
+                    change(layer -> {
+                        RectF bounds = EditorCanvas.visualBounds(layer);
+                        float[] delta = {-bounds.left, scene.width() / 2f - bounds.centerX(),
+                                scene.width() - bounds.right, -bounds.top,
+                                scene.height() / 2f - bounds.centerY(), scene.height() - bounds.bottom};
+                        String key = index < 3 ? "x" : "y";
+                        Scene.put(layer, key, Scene.value(layer, key, 0) + delta[index]);
+                    });
+                }).show();
+    }
+
+    private void transform(boolean rotate) {
+        if (!active(null)) return;
+        closePanel();
+        Scene next = scene.copy();
+        JSONObject layer = next.layer(selected);
+        RectF rect = SceneRenderer.bounds(layer);
+        if (rotate) {
+            float angle = (Scene.value(layer, "angle", 0) + 90) % 360;
+            Scene.put(layer, "angle", angle > 180 ? angle - 360 : angle);
+            if (next.layers().length() == 1 && "image".equals(layer.optString("type"))
+                    && Math.abs(rect.centerX() - next.width() / 2f) < 1
+                    && Math.abs(rect.centerY() - next.height() / 2f) < 1) {
+                int width = next.height(), height = next.width();
+                Scene.put(next.data, "width", width);
+                Scene.put(next.data, "height", height);
+                Scene.put(layer, "x", (width - rect.width()) / 2f);
+                Scene.put(layer, "y", (height - rect.height()) / 2f);
+            }
+        } else {
+            Scene.put(layer, "flip", !layer.optBoolean("flip"));
+        }
+        commit(next, selected);
+    }
+
+    private void about() {
+        new AlertDialog.Builder(this).setTitle(R.string.app_name).setMessage(R.string.about_editor)
+                .setNeutralButton(R.string.licenses, (dialog, index) -> licenseMenu())
+                .setPositiveButton(R.string.done, null).show();
+    }
+
+    private void licenseMenu() {
+        String[] names = {"KP Art Studio · GPL-3.0", "ONNX Runtime · MIT", "ONNX Runtime · Notices"};
+        String[] assets = {"KP-Art-Studio-LICENSE.txt", "onnxruntime-LICENSE.txt", "onnxruntime-ThirdPartyNotices.txt"};
+        new AlertDialog.Builder(this).setTitle(R.string.licenses).setItems(names, (dialog, index) -> {
+            runJob(() -> {
+                try (InputStream input = getAssets().open("licenses/" + assets[index]);
+                     java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[4096];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
+                    return new String(bytes.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }, license -> new AlertDialog.Builder(this).setTitle(names[index]).setMessage(license)
+                    .setPositiveButton(R.string.done, null).show());
+        }).show();
+    }
+
+    private void bundleMenu() {
+        if (busy) return;
+        new AlertDialog.Builder(this).setTitle(R.string.backup)
+                .setItems(scene == null ? labels(R.string.import_project)
+                                : labels(R.string.import_project, R.string.export_project),
+                        (dialog, index) -> {
+                            boolean export = index == 1;
+                            Intent intent = new Intent(export ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT);
+                            intent.addCategory(Intent.CATEGORY_OPENABLE);
+                            intent.setType(export ? "application/zip" : "*/*");
+                            if (export) intent.putExtra(Intent.EXTRA_TITLE, "KP-Project-" + System.currentTimeMillis() + ".zip");
+                            startActivityForResult(intent, export ? BACKUP_PROJECT : IMPORT_PROJECT);
+                        }).show();
+    }
+
+    private void exportBundle(Uri uri) {
+        File folder = project;
+        Scene snapshot = scene;
+        runJob(() -> {
+            try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
+                if (output == null) throw new IOException("Project export");
+                ProjectBundle.write(folder, snapshot, output);
+            }
+            return null;
+        }, unused -> toast(R.string.project_exported));
+    }
+
+    private void exportMenu() {
+        if (!ready()) return;
+        closePanel();
+        LinearLayout options = new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dp(20), dp(8), dp(20), dp(8));
+        android.widget.Spinner format = new android.widget.Spinner(this);
+        android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_dropdown_item, labels(R.string.png, R.string.jpeg, R.string.webp));
+        format.setAdapter(adapter);
+        options.addView(format);
+        EditText width = exportNumber(options, R.string.output_width, scene.width());
+        EditText height = exportNumber(options, R.string.output_height, scene.height());
+        EditText quality = exportNumber(options, R.string.output_quality, 95);
+        AlertDialog.Builder exportDialog = new AlertDialog.Builder(this).setTitle(R.string.export).setView(options)
+                .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.export, null);
+        if (exportedUri != null) {
+            exportDialog.setNeutralButton(R.string.share_export, (dialog, index) -> {
+                Intent share = new Intent(Intent.ACTION_SEND).setType(exportedMime)
+                        .putExtra(Intent.EXTRA_STREAM, exportedUri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                share.setClipData(android.content.ClipData.newRawUri(getString(R.string.share_export), exportedUri));
+                startActivity(Intent.createChooser(share, getText(R.string.share_export)));
+            });
+        }
+        AlertDialog dialog = exportDialog.create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            try {
+                int w = Integer.parseInt(width.getText().toString());
+                int h = Integer.parseInt(height.getText().toString());
+                int q = Integer.parseInt(quality.getText().toString());
+                if (w < 1 || h < 1 || w > ProjectStore.MAX_EDGE || h > ProjectStore.MAX_EDGE || q < 1 || q > 100) {
+                    throw new NumberFormatException();
+                }
+                int index = format.getSelectedItemPosition();
+                outputWidth = w;
+                outputHeight = h;
+                outputQuality = q;
+                exportMime = new String[]{"image/png", "image/jpeg", "image/webp"}[index];
+                Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(exportMime)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .putExtra(Intent.EXTRA_TITLE, "KP-Art-" + System.currentTimeMillis()
+                                + new String[]{".png", ".jpg", ".webp"}[index]);
+                dialog.dismiss();
+                startActivityForResult(intent, EXPORT);
+            } catch (NumberFormatException error) {
+                toast(R.string.invalid_output);
+            }
+        }));
+        dialog.show();
+    }
+
+    private EditText exportNumber(LinearLayout options, int label, int initial) {
+        TextView caption = new TextView(this);
+        caption.setText(label);
+        options.addView(caption);
+        EditText field = new EditText(this);
+        field.setContentDescription(getText(label));
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        field.setText(getString(R.string.numeric_value, initial));
+        options.addView(field);
+        return field;
+    }
+
+    private void exportImage(Uri uri) {
+        Scene snapshot = scene;
+        File folder = project;
+        String mime = exportMime;
+        int width = outputWidth > 0 ? outputWidth : snapshot.width();
+        int height = outputHeight > 0 ? outputHeight : snapshot.height();
+        int quality = outputQuality;
+        runJob(() -> {
+            File encoded = File.createTempFile("export-", ".image", getCacheDir());
+            try {
+                Bitmap bitmap = SceneRenderer.render(folder, snapshot, "image/jpeg".equals(mime), width, height);
+                try (OutputStream temp = new java.io.FileOutputStream(encoded)) {
+                    Bitmap.CompressFormat format = Bitmap.CompressFormat.PNG;
+                    if ("image/jpeg".equals(mime)) format = Bitmap.CompressFormat.JPEG;
+                    if ("image/webp".equals(mime)) format = Build.VERSION.SDK_INT >= 30
+                            ? (quality == 100 ? Bitmap.CompressFormat.WEBP_LOSSLESS : Bitmap.CompressFormat.WEBP_LOSSY)
+                            : Bitmap.CompressFormat.WEBP;
+                    if (!bitmap.compress(format, quality, temp)) throw new IOException("Export encoding failed");
+                } finally {
+                    bitmap.recycle();
+                }
+                android.graphics.BitmapFactory.Options metadata = new android.graphics.BitmapFactory.Options();
+                metadata.inJustDecodeBounds = true;
+                android.graphics.BitmapFactory.decodeFile(encoded.getPath(), metadata);
+                if (metadata.outWidth != width || metadata.outHeight != height) throw new IOException("Invalid output");
+                try (OutputStream output = getContentResolver().openOutputStream(uri, "wt")) {
+                    if (output == null) throw new IOException("Unable to open export destination");
+                    java.nio.file.Files.copy(encoded.toPath(), output);
+                }
+            } finally {
+                encoded.delete();
+            }
+            return null;
+        }, unused -> {
+            exportedUri = uri;
+            exportedMime = mime;
+            toast(R.string.exported);
+        });
+    }
 }
