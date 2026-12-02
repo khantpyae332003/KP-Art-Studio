@@ -31,12 +31,13 @@ public final class QuickActivity extends Activity {
     private Button choose, begin, cancel, makePdf, openPdf;
     private Uri pdf;
     private int pdfPage = 1;
-    private Spinner format;
+    private Spinner format, filter;
+    private static final String[] BATCH_FILTERS = {"", "mono", "warm", "cinematic", "retro", "pastel"};
     private TextView progress, results;
     private EditText edge, quality;
     private volatile boolean stopped;
     private boolean busy;
-    private int requestedEdge, requestedQuality, requestedFormat;
+    private int requestedEdge, requestedQuality, requestedFormat, requestedFilter;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -67,6 +68,14 @@ public final class QuickActivity extends Activity {
         format.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
                 new String[]{getString(R.string.png), getString(R.string.jpeg), getString(R.string.webp)}));
         root.addView(format);
+        text(root, R.string.filters);
+        filter = new Spinner(this);
+        filter.setContentDescription(getText(R.string.filters));
+        filter.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item,
+                new String[]{getString(R.string.normal), getString(R.string.mono), getString(R.string.warm),
+                        getString(R.string.filter_cinematic), getString(R.string.filter_retro),
+                        getString(R.string.filter_pastel)}));
+        root.addView(filter);
         edge = number(root, R.string.batch_edge, ProjectStore.MAX_EDGE);
         quality = number(root, R.string.output_quality, 95);
         begin = button(root, R.string.batch_folder, this::chooseFolder);
@@ -89,6 +98,8 @@ public final class QuickActivity extends Activity {
             requestedEdge = state.getInt("edge", ProjectStore.MAX_EDGE);
             requestedQuality = state.getInt("quality", 95);
             requestedFormat = state.getInt("format");
+            requestedFilter = state.getInt("filter");
+            filter.setSelection(requestedFilter);
             String document = state.getString("pdf");
             if (document != null) pdf = Uri.parse(document);
             pdfPage = state.getInt("pdfPage", 1);
@@ -133,6 +144,7 @@ public final class QuickActivity extends Activity {
             requestedEdge = Integer.parseInt(edge.getText().toString());
             requestedQuality = Integer.parseInt(quality.getText().toString());
             requestedFormat = format.getSelectedItemPosition();
+            requestedFilter = filter.getSelectedItemPosition();
             if (requestedEdge < 1 || requestedEdge > ProjectStore.MAX_EDGE
                     || requestedQuality < 1 || requestedQuality > 100) throw new NumberFormatException();
         } catch (NumberFormatException error) {
@@ -178,6 +190,7 @@ public final class QuickActivity extends Activity {
     private void updateControls() {
         choose.setEnabled(!busy);
         format.setEnabled(!busy);
+        filter.setEnabled(!busy);
         edge.setEnabled(!busy);
         quality.setEnabled(!busy);
         begin.setEnabled(!busy && !sources.isEmpty());
@@ -271,6 +284,7 @@ public final class QuickActivity extends Activity {
         Uri folder = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
         List<Uri> items = new ArrayList<>(sources);
         int index = requestedFormat, maxEdge = requestedEdge, compression = requestedQuality;
+        String preset = BATCH_FILTERS[requestedFilter];
         long job = System.currentTimeMillis();
         busy = true;
         stopped = false;
@@ -288,7 +302,7 @@ public final class QuickActivity extends Activity {
                     encoded = File.createTempFile("quick-output-", ".image", getCacheDir());
                     copyInput(items.get(i), input);
                     if (stopped) break;
-                    QuickImage.encode(input, encoded, MIMES[index], maxEdge, compression);
+                    QuickImage.encode(input, encoded, MIMES[index], maxEdge, compression, preset);
                     if (stopped) break;
                     published = DocumentsContract.createDocument(getContentResolver(), folder, MIMES[index],
                             "KP-" + job + "-" + number + SUFFIXES[index]);
@@ -353,6 +367,7 @@ public final class QuickActivity extends Activity {
         state.putInt("edge", requestedEdge);
         state.putInt("quality", requestedQuality);
         state.putInt("format", requestedFormat);
+        state.putInt("filter", filter.getSelectedItemPosition());
         if (pdf != null) state.putString("pdf", pdf.toString());
         state.putInt("pdfPage", pdfPage);
     }

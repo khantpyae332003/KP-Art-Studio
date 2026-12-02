@@ -27,6 +27,28 @@ import java.io.File;
 
 @RunWith(AndroidJUnit4.class)
 public class EditorTest {
+    @Test public void batchFilterEncodesMonochromeAndPreservesSource() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
+        File folder = store.create();
+        File input = asset(store, folder, Color.RED);
+        File output = new File(folder, "mono.png");
+        QuickImage.encode(input, output, "image/png", 24, 100, "mono");
+        Bitmap encoded = android.graphics.BitmapFactory.decodeFile(output.getPath());
+        Bitmap original = ProjectStore.decode(input, 24);
+        assertNotNull(encoded);
+        try {
+            int pixel = encoded.getPixel(5, 5);
+            assertEquals(Color.red(pixel), Color.green(pixel));
+            assertEquals(Color.green(pixel), Color.blue(pixel));
+            assertEquals(255, Color.alpha(pixel));
+            assertEquals(Color.RED, original.getPixel(5, 5));
+        } finally {
+            encoded.recycle();
+            original.recycle();
+        }
+    }
+
     @Test public void stackedFiltersApplyInOrderAfterReopen() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         ProjectStore store = new ProjectStore(new File(context.getCacheDir(), "test-" + System.nanoTime()));
