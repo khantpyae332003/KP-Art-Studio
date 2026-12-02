@@ -80,6 +80,10 @@ public final class ColorAdjustmentSpec {
             new ColorAdjustmentSpec("clarity", -100, 100, 0, 100, "", false);
     public static final ColorAdjustmentSpec SHARPNESS =
             new ColorAdjustmentSpec("sharpness", 0, 100, 0, 100, "", false);
+    public static final ColorAdjustmentSpec TEXTURE =
+            new ColorAdjustmentSpec("texture", -100, 100, 0, 100, "", false);
+    public static final ColorAdjustmentSpec DENOISE =
+            new ColorAdjustmentSpec("denoise", 0, 100, 0, 100, "", false);
     public static final ColorAdjustmentSpec DEHAZE =
             new ColorAdjustmentSpec("dehaze", -100, 100, 0, 100, "", false);
     public static final ColorAdjustmentSpec VIGNETTE =
@@ -97,7 +101,7 @@ public final class ColorAdjustmentSpec {
         ColorAdjustmentSpec[] specs = {
                 BRIGHTNESS, CONTRAST, SATURATION, EXPOSURE, TEMPERATURE, TINT, FADE,
                 VIBRANCE, HIGHLIGHTS, SHADOWS, WHITES, BLACKS, GAMMA, HUE,
-                CLARITY, SHARPNESS, DEHAZE, VIGNETTE, GRAIN, SPLIT_TONE_HUE, SPLIT_TONE_AMOUNT
+                CLARITY, SHARPNESS, TEXTURE, DENOISE, DEHAZE, VIGNETTE, GRAIN, SPLIT_TONE_HUE, SPLIT_TONE_AMOUNT
         };
         for (ColorAdjustmentSpec spec : specs) {
             map.put(spec.key, spec);

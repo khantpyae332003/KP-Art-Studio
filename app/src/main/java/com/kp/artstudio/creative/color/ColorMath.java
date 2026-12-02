@@ -157,6 +157,10 @@ public final class ColorMath {
             applyPresetEffect(pixels, width, height, preset, intensity);
         }
 
+        SpatialColor.restore(pixels, width, height,
+                param(layer, preset, intensity, ColorAdjustmentSpec.DENOISE),
+                param(layer, preset, intensity, ColorAdjustmentSpec.TEXTURE));
+
         if (Math.abs(clarity) > 1e-4 || sharpness > 1e-4) {
             applySharpenAndClarity(pixels, width, height, (float) sharpness, (float) clarity);
         }
@@ -405,9 +409,7 @@ public final class ColorMath {
             }
             case FilterPreset.EFFECT_BLUR: {
                 int radius = Math.max(1, Math.round(Math.min(w, h) * 0.012f * intensity));
-                boxBlurHorizontal(src, pixels, w, h, radius);
-                int[] temp = pixels.clone();
-                boxBlurVertical(temp, pixels, w, h, radius);
+                SpatialColor.blur(src, pixels, w, h, radius);
                 break;
             }
             case FilterPreset.EFFECT_NEON:
@@ -486,53 +488,6 @@ public final class ColorMath {
             }
             default:
                 break;
-        }
-    }
-
-    private static void boxBlurHorizontal(int[] src, int[] dst, int w, int h, int radius) {
-        int span = radius * 2 + 1;
-        for (int y = 0; y < h; y++) {
-            int row = y * w;
-            for (int x = 0; x < w; x++) {
-                int orig = src[row + x];
-                int a = (orig >>> 24) & 0xff;
-                if (a == 0) {
-                    dst[row + x] = 0;
-                    continue;
-                }
-                int sr = 0, sg = 0, sb = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int sx = Math.max(0, Math.min(w - 1, x + k));
-                    int p = src[row + sx];
-                    sr += (p >>> 16) & 0xff;
-                    sg += (p >>> 8) & 0xff;
-                    sb += p & 0xff;
-                }
-                dst[row + x] = (a << 24) | ((sr / span) << 16) | ((sg / span) << 8) | (sb / span);
-            }
-        }
-    }
-
-    private static void boxBlurVertical(int[] src, int[] dst, int w, int h, int radius) {
-        int span = radius * 2 + 1;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int orig = src[y * w + x];
-                int a = (orig >>> 24) & 0xff;
-                if (a == 0) {
-                    dst[y * w + x] = 0;
-                    continue;
-                }
-                int sr = 0, sg = 0, sb = 0;
-                for (int k = -radius; k <= radius; k++) {
-                    int sy = Math.max(0, Math.min(h - 1, y + k));
-                    int p = src[sy * w + x];
-                    sr += (p >>> 16) & 0xff;
-                    sg += (p >>> 8) & 0xff;
-                    sb += p & 0xff;
-                }
-                dst[y * w + x] = (a << 24) | ((sr / span) << 16) | ((sg / span) << 8) | (sb / span);
-            }
         }
     }
 
