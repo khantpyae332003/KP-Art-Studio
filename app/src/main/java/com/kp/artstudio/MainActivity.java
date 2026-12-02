@@ -1623,7 +1623,14 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
             circle.setColor(value);
             circle.setStroke(dp(1), 0xff8a8799);
-            swatch.setBackground(circle);
+            android.graphics.drawable.GradientDrawable chosen = new android.graphics.drawable.GradientDrawable();
+            chosen.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            chosen.setColor(value);
+            chosen.setStroke(dp(3), 0xffb6a1ff);
+            android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+            states.addState(new int[]{android.R.attr.state_selected}, chosen);
+            states.addState(new int[]{}, circle);
+            swatch.setBackground(states);
             swatch.setContentDescription(String.format(java.util.Locale.ROOT, "#%06X", value & 0xffffff));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
             lp.setMargins(dp(4), dp(4), dp(4), dp(4));
@@ -1911,26 +1918,71 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             toast(R.string.no_layers);
             return;
         }
-        String[] labels = new String[count];
-        for (int i = 0; i < count; i++) {
-            JSONObject layer = scene.layer(count - i - 1);
-            labels[i] = layer.optString("title")
-                    + (layer.optBoolean("hidden") ? "  ·  " + getString(R.string.hidden) : "")
-                    + (layer.optBoolean("locked") ? "  ·  " + getString(R.string.locked) : "");
-        }
+        java.util.ArrayList<Integer> order = new java.util.ArrayList<>();
+        for (int i = count - 1; i >= 0; i--) order.add(i);
+        android.widget.ArrayAdapter<Integer> adapter = new android.widget.ArrayAdapter<Integer>(
+                this, android.R.layout.simple_list_item_1, order) {
+            @Override public View getView(int position, View recycled, android.view.ViewGroup parent) {
+                int index = getItem(position);
+                return layerInspectorRow(MainActivity.this, scene.layer(index), index == selected);
+            }
+        };
         new AlertDialog.Builder(this).setTitle(R.string.layers)
-                .setSingleChoiceItems(labels, selected < 0 ? -1 : count - selected - 1, (dialog, index) -> {
-                    dialog.dismiss();
-                    selected = count - index - 1;
+                .setAdapter(adapter, (dialog, index) -> {
+                    selected = order.get(index);
                     applyScene();
                     layerActions();
                 }).setNegativeButton(R.string.cancel, null).show();
     }
 
+    static TextView layerInspectorRow(android.content.Context context, JSONObject layer, boolean current) {
+        float density = context.getResources().getDisplayMetrics().density;
+        TextView row = new TextView(context);
+        String type = layer.optString("type");
+        int typeLabel;
+        String icon;
+        switch (type) {
+            case "image": typeLabel = R.string.photo_tools; icon = "photo"; break;
+            case "text": typeLabel = R.string.text; icon = "text"; break;
+            case "stroke": typeLabel = R.string.draw; icon = "pen"; break;
+            case "shape": typeLabel = R.string.shapes; icon = "shapes"; break;
+            default: typeLabel = R.string.layers; icon = "layers"; break;
+        }
+        String name = layer.optString("title");
+        if (name.trim().isEmpty()) name = context.getString(typeLabel);
+        String label = name + "\n" + context.getString(typeLabel)
+                + (layer.optBoolean("hidden") ? " · " + context.getString(R.string.hidden) : "")
+                + (layer.optBoolean("locked") ? " · " + context.getString(R.string.locked) : "");
+        row.setText(label);
+        row.setContentDescription(label);
+        row.setSelected(current);
+        row.setTextSize(14);
+        row.setTextColor(current ? 0xffe3dafa : 0xffeef0f8);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinHeight(Math.round(64 * density));
+        row.setPadding(Math.round(16 * density), Math.round(8 * density),
+                Math.round(16 * density), Math.round(8 * density));
+        row.setCompoundDrawablesWithIntrinsicBounds(new StudioIcon(icon, Math.round(26 * density)), null, null, null);
+        row.setCompoundDrawablePadding(Math.round(14 * density));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(current ? 0xff38304e : 0xff20232e);
+        background.setCornerRadius(Math.round(8 * density));
+        if (current) background.setStroke(Math.max(1, Math.round(density)), 0xffb6a1ff);
+        row.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33b6a1ff), background, null));
+        return row;
+    }
+
     private void layerActions() {
         JSONObject layer = scene.layer(selected);
+        if (layer == null) return;
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        TextView name = layerInspectorRow(this, layer, true);
+        heading.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+        add(heading, R.string.done, this::closePanel);
+        panel.addView(heading, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = rail(panel);
-        add(row, R.string.done, this::closePanel);
         add(row, layer.optBoolean("hidden") ? R.string.show : R.string.hide,
                 () -> { change(item -> Scene.put(item, "hidden", !item.optBoolean("hidden"))); closePanel(); });
         add(row, layer.optBoolean("locked") ? R.string.unlock : R.string.lock,
