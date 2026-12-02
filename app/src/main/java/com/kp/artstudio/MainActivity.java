@@ -1808,8 +1808,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         Scene snapshot = scene.copy();
         File folder = project;
         CanvasColorSampler sampler = new CanvasColorSampler(this);
+        android.widget.ScrollView samplerScroll = new android.widget.ScrollView(this);
+        samplerScroll.addView(sampler);
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.ui_eyedropper)
-                .setView(sampler).setNegativeButton(R.string.cancel, null)
+                .setView(samplerScroll).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.apply, null).create();
         java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
         sampler.setColorListener(color -> {
