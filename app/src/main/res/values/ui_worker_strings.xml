@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_expand_canvas">Expand canvas</string>
+    <string name="ui_exit_expanded_canvas">Exit expanded canvas</string>
+</resources>
