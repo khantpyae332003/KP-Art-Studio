@@ -24,4 +24,11 @@
     <string name="ui_sample_x">Horizontal position</string>
     <string name="ui_sample_y">Vertical position</string>
     <string name="ui_transparent_sample">Transparent — choose a visible pixel</string>
+    <string name="ui_brush_settings">Brush settings</string>
+    <string name="ui_brush_opacity">Brush opacity</string>
+    <string name="ui_brush_hardness">Airbrush hardness</string>
+    <string name="ui_brush_symmetry">Symmetry</string>
+    <string name="ui_symmetry_horizontal">Left and right</string>
+    <string name="ui_symmetry_vertical">Top and bottom</string>
+    <string name="ui_symmetry_quad">Four-way</string>
 </resources>

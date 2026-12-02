@@ -24,4 +24,11 @@
     <string name="ui_sample_x">ตำแหน่งแนวนอน</string>
     <string name="ui_sample_y">ตำแหน่งแนวตั้ง</string>
     <string name="ui_transparent_sample">โปร่งใส — เลือกพิกเซลที่มองเห็น</string>
+    <string name="ui_brush_settings">การตั้งค่าแปรง</string>
+    <string name="ui_brush_opacity">ความทึบของแปรง</string>
+    <string name="ui_brush_hardness">ความแข็งของแอร์บรัช</string>
+    <string name="ui_brush_symmetry">ความสมมาตร</string>
+    <string name="ui_symmetry_horizontal">ซ้ายและขวา</string>
+    <string name="ui_symmetry_vertical">บนและล่าง</string>
+    <string name="ui_symmetry_quad">สี่ทิศทาง</string>
 </resources>

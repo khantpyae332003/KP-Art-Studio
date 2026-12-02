@@ -24,4 +24,11 @@
     <string name="ui_sample_x">အလျားလိုက်နေရာ</string>
     <string name="ui_sample_y">ဒေါင်လိုက်နေရာ</string>
     <string name="ui_transparent_sample">အရောင်မရှိပါ — မြင်ရသောနေရာ ရွေးပါ</string>
+    <string name="ui_brush_settings">စုတ်တံ ဆက်တင်များ</string>
+    <string name="ui_brush_opacity">စုတ်တံ အလင်းပိတ်နှုန်း</string>
+    <string name="ui_brush_hardness">လေမှုတ်စုတ်တံ မာကျောမှု</string>
+    <string name="ui_brush_symmetry">အချိုးညီရေးဆွဲခြင်း</string>
+    <string name="ui_symmetry_horizontal">ဘယ်နှင့်ညာ</string>
+    <string name="ui_symmetry_vertical">အပေါ်နှင့်အောက်</string>
+    <string name="ui_symmetry_quad">လေးဘက်</string>
 </resources>

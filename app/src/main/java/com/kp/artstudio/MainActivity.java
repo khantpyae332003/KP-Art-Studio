@@ -1642,6 +1642,68 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 (dialog, index) -> change(layer -> Scene.put(layer, key, values[index]))).show();
     }
 
+    private int brushOpacity = 100;
+    private int brushHardness = 100;
+    private String brushSymmetry = "none";
+
+    private void brushSettings() {
+        if (!drawing || !ready()) return;
+        LinearLayout options = new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dp(16), dp(8), dp(16), dp(8));
+        SeekBar opacity = brushSettingSlider(options, R.string.ui_brush_opacity, brushOpacity, 100, 0);
+        SeekBar hardness = brushSettingSlider(options, R.string.ui_brush_hardness, brushHardness, 95, 5);
+        hardness.setEnabled("airbrush".equals(brush));
+        TextView caption = new TextView(this);
+        caption.setText(R.string.ui_brush_symmetry);
+        options.addView(caption);
+        android.widget.RadioGroup choices = new android.widget.RadioGroup(this);
+        String[] ids = {"none", "horizontal", "vertical", "quad"};
+        int[] labels = {R.string.normal, R.string.ui_symmetry_horizontal, R.string.ui_symmetry_vertical,
+                R.string.ui_symmetry_quad};
+        for (int i = 0; i < ids.length; i++) {
+            android.widget.RadioButton option = new android.widget.RadioButton(this);
+            option.setId(View.generateViewId());
+            option.setText(labels[i]);
+            option.setTag(ids[i]);
+            option.setMinHeight(dp(48));
+            choices.addView(option);
+            if (ids[i].equals(brushSymmetry)) choices.check(option.getId());
+        }
+        options.addView(choices);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(options);
+        new AlertDialog.Builder(this).setTitle(R.string.ui_brush_settings).setView(scroll)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, (dialog, which) -> {
+                    if (!drawing || !ready()) return;
+                    brushOpacity = opacity.getProgress();
+                    brushHardness = hardness.getProgress() + 5;
+                    View selected = choices.findViewById(choices.getCheckedRadioButtonId());
+                    brushSymmetry = selected == null ? "none" : (String) selected.getTag();
+                    canvas.setBrushOptions(brushOpacity, brushHardness, brushSymmetry);
+                }).show();
+    }
+
+    private SeekBar brushSettingSlider(LinearLayout parent, int title, int initial, int max, int offset) {
+        TextView label = new TextView(this);
+        label.setText(getString(R.string.parameter, getString(title), initial));
+        parent.addView(label);
+        SeekBar bar = new SeekBar(this);
+        bar.setMax(max);
+        bar.setProgress(initial - offset);
+        bar.setContentDescription(getText(title));
+        parent.addView(bar, new LinearLayout.LayoutParams(-1, dp(48)));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onStartTrackingTouch(SeekBar view) {}
+            @Override public void onStopTrackingTouch(SeekBar view) {}
+            @Override public void onProgressChanged(SeekBar view, int value, boolean user) {
+                label.setText(getString(R.string.parameter, getString(title), value + offset));
+            }
+        });
+        return bar;
+    }
+
     private void drawMode() {
         if (!ready()) return;
         if (drawing) { closePanel(); return; }
@@ -1649,6 +1711,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         drawing = true;
         canvas.setDrawing(true);
         canvas.setBrush(brush, brushColor, brushSize);
+        canvas.setBrushOptions(brushOpacity, brushHardness, brushSymmetry);
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView caption = new TextView(this);
@@ -1657,6 +1720,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         caption.setTextSize(16);
         caption.setPadding(dp(12), 0, 0, 0);
         heading.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
+        add(heading, R.string.ui_brush_settings, this::brushSettings);
         add(heading, R.string.done_drawing, this::closePanel);
         panel.addView(heading);
         LinearLayout brushes = rail(panel);

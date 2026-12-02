@@ -202,6 +202,30 @@ final class SceneRenderer {
             com.kp.artstudio.creative.brush.BrushEngine.draw(canvas, bounds, layer, alpha);
             return;
         }
+        // Preserve legacy pen/marker geometry and caps even when mirroring.
+        drawLegacyStroke(canvas, bounds, layer, alpha);
+        String symmetry = layer.optString("symmetry", "none");
+        if ("horizontal".equals(symmetry) || "quad".equals(symmetry)) {
+            canvas.save();
+            canvas.scale(-1, 1, bounds.centerX(), bounds.centerY());
+            drawLegacyStroke(canvas, bounds, layer, alpha);
+            canvas.restore();
+        }
+        if ("vertical".equals(symmetry) || "quad".equals(symmetry)) {
+            canvas.save();
+            canvas.scale(1, -1, bounds.centerX(), bounds.centerY());
+            drawLegacyStroke(canvas, bounds, layer, alpha);
+            canvas.restore();
+        }
+        if ("quad".equals(symmetry)) {
+            canvas.save();
+            canvas.scale(-1, -1, bounds.centerX(), bounds.centerY());
+            drawLegacyStroke(canvas, bounds, layer, alpha);
+            canvas.restore();
+        }
+    }
+
+    private static void drawLegacyStroke(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
         org.json.JSONArray points = layer.optJSONArray("points");
         if (points == null || points.length() < 2) return;
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
