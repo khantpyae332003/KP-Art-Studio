@@ -31,4 +31,12 @@
     <string name="ui_symmetry_horizontal">ซ้ายและขวา</string>
     <string name="ui_symmetry_vertical">บนและล่าง</string>
     <string name="ui_symmetry_quad">สี่ทิศทาง</string>
+    <string name="ui_text_gradient">ไล่สีข้อความ</string>
+    <string name="ui_gradient_start">สีเริ่มต้น</string>
+    <string name="ui_gradient_end">สีสิ้นสุด</string>
+    <string name="ui_text_shadow">เงาข้อความ</string>
+    <string name="ui_shadow_radius">ความเบลอของเงา</string>
+    <string name="ui_shadow_x">ระยะแนวนอน</string>
+    <string name="ui_shadow_y">ระยะแนวตั้ง</string>
+    <string name="ui_shadow_color">สีเงา</string>
 </resources>

@@ -31,4 +31,12 @@
     <string name="ui_symmetry_horizontal">ဘယ်နှင့်ညာ</string>
     <string name="ui_symmetry_vertical">အပေါ်နှင့်အောက်</string>
     <string name="ui_symmetry_quad">လေးဘက်</string>
+    <string name="ui_text_gradient">စာသား အရောင်အဆင့်ဆင့်</string>
+    <string name="ui_gradient_start">အစအရောင်</string>
+    <string name="ui_gradient_end">အဆုံးအရောင်</string>
+    <string name="ui_text_shadow">စာသားအရိပ်</string>
+    <string name="ui_shadow_radius">အရိပ်ဝါးနှုန်း</string>
+    <string name="ui_shadow_x">အလျားလိုက်အရွေ့</string>
+    <string name="ui_shadow_y">ဒေါင်လိုက်အရွေ့</string>
+    <string name="ui_shadow_color">အရိပ်အရောင်</string>
 </resources>

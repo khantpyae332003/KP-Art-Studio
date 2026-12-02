@@ -164,7 +164,10 @@ final class SceneRenderer {
     }
 
     private static void drawText(Canvas canvas, RectF bounds, JSONObject layer, int alpha) {
-        if (layer.has("letterSpacing") || layer.has("textStrokeWidth") || layer.has("textBgColor")) {
+        if (layer.has("letterSpacing") || layer.has("textStrokeWidth") || layer.has("textBgColor")
+                || layer.has("textGradientStart") || layer.has("textGradientEnd")
+                || layer.has("shadowRadius") || layer.has("shadowDx") || layer.has("shadowDy")
+                || layer.has("shadowColor")) {
             com.kp.artstudio.creative.text.TypographyEngine.draw(canvas, bounds, layer, alpha, null);
             return;
         }

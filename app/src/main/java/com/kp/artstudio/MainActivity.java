@@ -1524,7 +1524,8 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
                 R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
                 R.string.g2_letter_spacing, R.string.g2_text_outline, R.string.g2_text_outline_color,
-                R.string.g2_text_bg, R.string.g2_text_bg_clear, R.string.ui_text_presets};
+                R.string.g2_text_bg, R.string.g2_text_bg_clear, R.string.ui_text_presets,
+                R.string.ui_text_gradient, R.string.ui_text_shadow};
         panelHeading(R.string.typography);
         LinearLayout row = rail(panel);
         java.util.function.IntConsumer selectOption = item -> {
@@ -1552,7 +1553,11 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     break;
                 case 6:
                     pickColor(scene.layer(selected).optInt("color", -1),
-                            color -> change(layer -> Scene.put(layer, "color", color)));
+                            color -> change(layer -> {
+                                Scene.put(layer, "color", color);
+                                layer.remove("textGradientStart");
+                                layer.remove("textGradientEnd");
+                            }));
                     break;
                 case 7:
                     change(layer -> Scene.put(layer, "underline", !layer.optBoolean("underline")));
@@ -1580,6 +1585,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 case 14:
                     typographyPresets();
                     break;
+                case 15:
+                    textGradient();
+                    break;
+                case 16:
+                    textShadow();
+                    break;
                 default:
                     break;
             }
@@ -1591,6 +1602,77 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             });
             tool.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("text", dp(22)), null, null);
         }
+    }
+
+    private void textGradient() {
+        if (!active("text")) return;
+        JSONObject source = scene.layer(selected);
+        final String id = source.optString("id");
+        int[] colors = {source.optInt("textGradientStart", source.optInt("color", -1)),
+                source.optInt("textGradientEnd", 0xffb6a1ff)};
+        LinearLayout options = new LinearLayout(this);
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dp(12), dp(8), dp(12), dp(8));
+        View swatch = new View(this);
+        options.addView(swatch, new LinearLayout.LayoutParams(-1, dp(56)));
+        Runnable update = () -> {
+            android.graphics.drawable.GradientDrawable gradient = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, colors.clone());
+            gradient.setCornerRadius(dp(8));
+            swatch.setBackground(gradient);
+        };
+        update.run();
+        add(options, R.string.ui_gradient_start, () -> StudioColorPicker.show(this, colors[0], color -> {
+            colors[0] = color;
+            update.run();
+        }));
+        add(options, R.string.ui_gradient_end, () -> StudioColorPicker.show(this, colors[1], color -> {
+            colors[1] = color;
+            update.run();
+        }));
+        new AlertDialog.Builder(this).setTitle(R.string.ui_text_gradient).setView(options)
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.reset, (dialog, which) -> {
+                    if (active("text") && id.equals(scene.layer(selected).optString("id"))) {
+                        change(layer -> {
+                            layer.remove("textGradientStart");
+                            layer.remove("textGradientEnd");
+                        });
+                    }
+                })
+                .setPositiveButton(R.string.apply, (dialog, which) -> {
+                    if (active("text") && id.equals(scene.layer(selected).optString("id"))) {
+                        change(layer -> {
+                            Scene.put(layer, "textGradientStart", colors[0]);
+                            Scene.put(layer, "textGradientEnd", colors[1]);
+                        });
+                    }
+                }).show();
+    }
+
+    private void textShadow() {
+        if (!active("text")) return;
+        JSONObject layer = scene.layer(selected);
+        final String id = layer.optString("id");
+        new AlertDialog.Builder(this).setTitle(R.string.ui_text_shadow)
+                .setItems(labels(R.string.ui_shadow_radius, R.string.ui_shadow_x,
+                        R.string.ui_shadow_y, R.string.ui_shadow_color, R.string.reset), (dialog, which) -> {
+                    if (!active("text") || !id.equals(scene.layer(selected).optString("id"))) return;
+                    switch (which) {
+                        case 0: slider(R.string.ui_shadow_radius, "shadowRadius", 0, 25, 3, 1); break;
+                        case 1: slider(R.string.ui_shadow_x, "shadowDx", -32, 32, 1, 1); break;
+                        case 2: slider(R.string.ui_shadow_y, "shadowDy", -32, 32, 2, 1); break;
+                        case 3: pickColor(layer.optInt("shadowColor", 0xff000000),
+                                color -> change(item -> Scene.put(item, "shadowColor", color))); break;
+                        case 4: change(item -> {
+                            item.remove("shadowRadius");
+                            item.remove("shadowDx");
+                            item.remove("shadowDy");
+                            item.remove("shadowColor");
+                        }); break;
+                        default: break;
+                    }
+                }).setNegativeButton(R.string.cancel, null).show();
     }
 
     private void typographyPresets() {
@@ -1720,10 +1802,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         caption.setTextSize(16);
         caption.setPadding(dp(12), 0, 0, 0);
         heading.addView(caption, new LinearLayout.LayoutParams(0, -2, 1));
-        add(heading, R.string.ui_brush_settings, this::brushSettings);
         add(heading, R.string.done_drawing, this::closePanel);
         panel.addView(heading);
         LinearLayout brushes = rail(panel);
+        add(brushes, R.string.ui_brush_settings, this::brushSettings);
         String[] ids = {"pen", "marker", "pencil", "ink", "airbrush", "neon"};
         int[] names = {R.string.pen, R.string.marker, R.string.g2_pencil,
                 R.string.g2_ink, R.string.g2_airbrush, R.string.g2_neon_brush};

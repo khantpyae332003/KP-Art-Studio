@@ -31,4 +31,12 @@
     <string name="ui_symmetry_horizontal">Left and right</string>
     <string name="ui_symmetry_vertical">Top and bottom</string>
     <string name="ui_symmetry_quad">Four-way</string>
+    <string name="ui_text_gradient">Text gradient</string>
+    <string name="ui_gradient_start">Start color</string>
+    <string name="ui_gradient_end">End color</string>
+    <string name="ui_text_shadow">Text shadow</string>
+    <string name="ui_shadow_radius">Shadow blur</string>
+    <string name="ui_shadow_x">Horizontal offset</string>
+    <string name="ui_shadow_y">Vertical offset</string>
+    <string name="ui_shadow_color">Shadow color</string>
 </resources>
