@@ -24,6 +24,14 @@ import java.io.IOException;
 public final class TypographyEngine {
     private TypographyEngine() {}
 
+    /** Dispatch for additive schema-1 style fields; plain legacy text retains its existing path. */
+    public static boolean hasExtendedStyle(JSONObject layer) {
+        return layer.has("letterSpacing") || layer.has("textStrokeWidth") || layer.has("textBgColor")
+                || (layer.has("textGradientStart") && layer.has("textGradientEnd"))
+                || layer.has("shadowRadius") || layer.has("shadowDx") || layer.has("shadowDy")
+                || layer.has("shadowColor") || layer.has("textMaxLines");
+    }
+
     public static Typeface resolveTypeface(JSONObject layer, File projectDir) {
         int style = layer.optInt("fontStyle", Typeface.NORMAL);
         String customFont = layer.optString("fontAsset", "");
@@ -49,7 +57,7 @@ public final class TypographyEngine {
 
         TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(layer.optInt("color", Color.WHITE));
-        paint.setAlpha(alpha);
+        paint.setAlpha(Math.round(Color.alpha(layer.optInt("color", Color.WHITE)) * (alpha / 255f)));
         paint.setTextSize(Math.max(1f, (float) layer.optDouble("fontSize", 32.0)));
         paint.setTypeface(resolveTypeface(layer, projectDir));
         paint.setUnderlineText(layer.optBoolean("underline"));
@@ -107,7 +115,7 @@ public final class TypographyEngine {
             strokePaint.setStrokeWidth(Math.min(32f, strokeWidth));
             strokePaint.setStrokeJoin(Paint.Join.ROUND);
             strokePaint.setColor(layer.optInt("textStrokeColor", Color.BLACK));
-            strokePaint.setAlpha(alpha);
+            strokePaint.setAlpha(Math.round(Color.alpha(layer.optInt("textStrokeColor", Color.BLACK)) * (alpha / 255f)));
             strokePaint.clearShadowLayer();
             StaticLayout strokeLayout = StaticLayout.Builder.obtain(text, 0, text.length(), strokePaint, Math.max(1, Math.round(width)))
                     .setAlignment(alignment)
@@ -129,6 +137,7 @@ public final class TypographyEngine {
         if (layer.has("textGradientStart") && layer.has("textGradientEnd")) {
             int c0 = layer.optInt("textGradientStart");
             int c1 = layer.optInt("textGradientEnd");
+            paint.setAlpha(alpha);
             paint.setShader(new LinearGradient(0, 0, width, Math.max(1f, layout.getHeight()), c0, c1, Shader.TileMode.CLAMP));
         }
 
