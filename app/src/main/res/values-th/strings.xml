@@ -306,4 +306,6 @@
     <string name="timeline_relink">เชื่อมโยงไฟล์วิดีโอใหม่</string>
     <string name="timeline_relink_failed">ไฟล์ทดแทนเปิดไม่ได้ สั้นเกินไป หรือถูกยกเลิก เก็บคลิปเดิมไว้</string>
     <string name="timeline_relinked">เชื่อมโยงไฟล์ใหม่แล้ว โดยคงช่วงตัดเดิม</string>
+    <string name="timeline_undo">เลิกทำการแก้ไขไทม์ไลน์</string>
+    <string name="timeline_redo">ทำซ้ำการแก้ไขไทม์ไลน์</string>
 </resources>

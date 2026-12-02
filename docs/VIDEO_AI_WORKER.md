@@ -23,3 +23,6 @@ Original inventory IDs VID-02, VID-03, VID-05, VID-06, VID-09, VID-24, VID-25: t
 ## V5 batch 5
 
 VID-02: explicit source relink per selected clip; validates new URI duration and persistable grant before mutation; original clip remains when rejected, only selected clip changes even for duplicated sources. Background metadata lookup; main-thread timeline mutation; schema v1 unchanged. Existing selected range preserved; no automatic claim that replacement is the same media. Tests: TimelineRelinkTest. Android picker/device tests pending. Batch 4 local Java 17-targeted harness: 13 assertions passed on JDK 21 with matching blob SHAs for VideoTimeline and ClipOrder; no JUnit or Android execution claimed for the new commit.
+
+## V5 batch 6
+VID-02/05/06: session undo/redo for timeline import, trim, split, move, remove, duplicate and relink. Main-thread snapshots use existing schema v1, 32 entries per stack, no media copies, redo invalidated on new edits. Restored timeline is persisted through existing preferences; history itself is not persisted. Selected clip cleared on restore. No change to export engine or shared project schema. TimelineHistoryTest exercises branching and 100 edits with bounded history. Android UI/CI pending.

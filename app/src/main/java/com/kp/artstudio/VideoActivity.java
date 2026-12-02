@@ -32,6 +32,7 @@ public final class VideoActivity extends Activity {
     private Button join, timelineButton, sequenceButton;
     private boolean sequencePlaying, timelineReadOnly;
     private VideoTimeline timeline = new VideoTimeline();
+    private final TimelineHistory timelineHistory = new TimelineHistory();
     private int selectedClip = -1, pendingRelink = -1;
     private Uri source;
     private int currentStart, currentEnd = -1;
@@ -495,19 +496,33 @@ public final class VideoActivity extends Activity {
         } catch (IOException invalid) { status.setText(R.string.timeline_invalid); }
     }
 
+    private void restoreTimeline(boolean undo) {
+        try {
+            timeline = undo ? timelineHistory.undo(timeline) : timelineHistory.redo(timeline);
+            selectedClip = -1;
+            persistTimeline();
+            showTimeline();
+        } catch (IOException invalid) { status.setText(R.string.timeline_invalid); }
+    }
+
     private void showTimeline() {
         if (busy || timelineReadOnly) return;
         video.pause();
         stopSequence();
         refresh();
-        String[] labels = new String[timeline.size()];
-        for (int i=0; i<labels.length; i++) {
+        String[] labels = new String[timeline.size()+2];
+        for (int i=0; i<timeline.size(); i++) {
             VideoTimeline.Clip c = timeline.get(i);
             labels[i] = getString(R.string.timeline_clip, i+1, c.start/1000.0, c.end/1000.0);
         }
+        labels[timeline.size()] = getString(R.string.timeline_undo);
+        labels[timeline.size()+1] = getString(R.string.timeline_redo);
         new android.app.AlertDialog.Builder(this)
                 .setTitle(getString(R.string.timeline_summary, timeline.size(), timeline.duration()/1000.0))
-                .setItems(labels, (d,i) -> showTimelineClip(i))
+                .setItems(labels, (d,i) -> {
+                    if (i < timeline.size()) showTimelineClip(i);
+                    else restoreTimeline(i == timeline.size());
+                })
                 .setNeutralButton(R.string.video_open, (d,i) -> {
                     if (timeline.size() >= VideoTimeline.MAX_CLIPS) {
                         status.setText(R.string.timeline_invalid); return;
@@ -540,6 +555,7 @@ public final class VideoActivity extends Activity {
                     loadTimelineClip(index);
                     return;
                 }
+                String before = timeline.encode();
                 if (action == 1 || action == 2) {
                     if (!ready || selectedClip != index) {
                         status.setText(R.string.timeline_select_first); return;
@@ -572,8 +588,9 @@ public final class VideoActivity extends Activity {
                             .setType("video/*").addCategory(Intent.CATEGORY_OPENABLE), RELINK_TIMELINE);
                     return;
                 }
+                timelineHistory.record(before, timeline);
                 persistTimeline(); showTimeline();
-            } catch (IllegalArgumentException | IllegalStateException invalid) {
+            } catch (IOException | IllegalArgumentException | IllegalStateException invalid) {
                 status.setText(R.string.timeline_invalid);
             }
         }).setNegativeButton(R.string.cancel, (d,i) -> showTimeline()).show();
@@ -618,13 +635,15 @@ public final class VideoActivity extends Activity {
                     return;
                 }
                 try {
+                    String before = timeline.encode();
                     timeline.relink(index, uri.toString(), length);
+                    timelineHistory.record(before, timeline);
                     if (selectedClip == index) loadTimelineClip(index);
                     persistTimeline();
                     status.setText(R.string.timeline_relinked);
                     refresh();
                     showTimeline();
-                } catch (IllegalArgumentException invalid) {
+                } catch (IOException | IllegalArgumentException invalid) {
                     status.setText(R.string.timeline_relink_failed);
                     refresh();
                 }
@@ -661,8 +680,12 @@ public final class VideoActivity extends Activity {
                 if (isDestroyed()) return;
                 busy = false; refresh();
                 if (cancelExport || imported.isEmpty()) { status.setText(R.string.timeline_invalid); return; }
-                for (VideoTimeline.Clip c : imported) timeline.add(c);
-                persistTimeline(); showTimeline();
+                try {
+                    String before = timeline.encode();
+                    for (VideoTimeline.Clip c : imported) timeline.add(c);
+                    timelineHistory.record(before, timeline);
+                    persistTimeline(); showTimeline();
+                } catch (IOException invalid) { status.setText(R.string.timeline_invalid); }
             });
         }, "kp-timeline-import").start();
     }

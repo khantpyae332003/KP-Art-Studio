@@ -308,4 +308,6 @@
     <string name="timeline_relink">Relink video source</string>
     <string name="timeline_relink_failed">Replacement unavailable, too short, or canceled. Original clip retained.</string>
     <string name="timeline_relinked">Source replaced; trim range retained.</string>
+    <string name="timeline_undo">Undo timeline edit</string>
+    <string name="timeline_redo">Redo timeline edit</string>
 </resources>
