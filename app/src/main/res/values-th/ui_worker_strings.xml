@@ -7,4 +7,5 @@
     <string name="ui_add_favorite">เพิ่มรายการโปรด</string>
     <string name="ui_remove_favorite">ลบรายการโปรด</string>
     <string name="ui_no_favorites">ไม่มีฟิลเตอร์โปรด</string>
+    <string name="ui_export_preview">ตัวอย่างองค์ประกอบภาพก่อนส่งออก</string>
 </resources>

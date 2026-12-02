@@ -7,4 +7,5 @@
     <string name="ui_add_favorite">Add favorite</string>
     <string name="ui_remove_favorite">Remove favorite</string>
     <string name="ui_no_favorites">No favorite filters</string>
+    <string name="ui_export_preview">Export composition preview</string>
 </resources>

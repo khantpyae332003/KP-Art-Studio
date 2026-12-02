@@ -2591,6 +2591,15 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                     || i == 2 && "image/webp".equals(exportMime)) format.check(option.getId());
         }
         options.addView(format);
+        android.widget.ImageView exportPreview = new android.widget.ImageView(this);
+        exportPreview.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        exportPreview.setBackground(new ExportPreview.Checkerboard(dp(8)));
+        exportPreview.setContentDescription(getText(R.string.ui_export_preview));
+        options.addView(exportPreview, new LinearLayout.LayoutParams(-1, dp(144)));
+        TextView previewStatus = new TextView(this);
+        previewStatus.setTextColor(0xffd8d4e5);
+        previewStatus.setText(R.string.working);
+        options.addView(previewStatus);
         EditText width = exportNumber(options, R.string.output_width, scene.width());
         EditText height = exportNumber(options, R.string.output_height, scene.height());
         LinearLayout sizes = new LinearLayout(this);
@@ -2626,7 +2635,71 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             @Override public void onStopTrackingTouch(SeekBar bar) {}
             @Override public void onProgressChanged(SeekBar bar, int value, boolean user) { qualityState.run(); }
         });
-        format.setOnCheckedChangeListener((group, id) -> qualityState.run());
+        final Scene previewScene = scene.copy();
+        final File previewFolder = project;
+        final android.os.Handler previewHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final java.util.concurrent.atomic.AtomicInteger previewGeneration = new java.util.concurrent.atomic.AtomicInteger();
+        final Bitmap[] currentPreview = {null};
+        final Runnable[] scheduled = {null};
+        Runnable refreshPreview = () -> {
+            int generation = previewGeneration.incrementAndGet();
+            if (scheduled[0] != null) previewHandler.removeCallbacks(scheduled[0]);
+            int w, h;
+            try {
+                w = Integer.parseInt(width.getText().toString());
+                h = Integer.parseInt(height.getText().toString());
+                ExportPreview.dimensions(w, h);
+            } catch (IllegalArgumentException invalid) {
+                previewStatus.setText(R.string.invalid_output);
+                exportPreview.setImageDrawable(null);
+                if (currentPreview[0] != null) currentPreview[0].recycle();
+                currentPreview[0] = null;
+                return;
+            }
+            View choice = format.findViewById(format.getCheckedRadioButtonId());
+            boolean opaque = choice != null && ((Integer) choice.getTag()) == 1;
+            previewStatus.setText(R.string.working);
+            scheduled[0] = () -> THUMBNAILS.execute(() -> {
+                if (previewGeneration.get() != generation) return;
+                Bitmap rendered;
+                try {
+                    rendered = ExportPreview.render(previewFolder, previewScene, opaque, w, h);
+                } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                    runOnUiThread(() -> {
+                        if (previewGeneration.get() == generation && !isDestroyed() && !isFinishing()) {
+                            exportPreview.setImageDrawable(null);
+                            if (currentPreview[0] != null) currentPreview[0].recycle();
+                            currentPreview[0] = null;
+                            previewStatus.setText(R.string.failed);
+                        }
+                    });
+                    return;
+                }
+                runOnUiThread(() -> {
+                    if (previewGeneration.get() != generation || isDestroyed() || isFinishing()) {
+                        rendered.recycle();
+                        return;
+                    }
+                    Bitmap old = currentPreview[0];
+                    currentPreview[0] = rendered;
+                    exportPreview.setImageBitmap(rendered);
+                    if (old != null) old.recycle();
+                    previewStatus.setText(getString(R.string.dimensions, w, h));
+                });
+            });
+            previewHandler.postDelayed(scheduled[0], 180);
+        };
+        android.text.TextWatcher dimensionWatcher = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence text, int start, int before, int count) { refreshPreview.run(); }
+            @Override public void afterTextChanged(android.text.Editable text) {}
+        };
+        width.addTextChangedListener(dimensionWatcher);
+        height.addTextChangedListener(dimensionWatcher);
+        format.setOnCheckedChangeListener((group, id) -> {
+            qualityState.run();
+            refreshPreview.run();
+        });
         qualityState.run();
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(options);
@@ -2641,6 +2714,16 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             });
         }
         AlertDialog dialog = exportDialog.create();
+        dialog.setOnDismissListener(unused -> {
+            previewGeneration.incrementAndGet();
+            if (scheduled[0] != null) previewHandler.removeCallbacks(scheduled[0]);
+            exportPreview.setImageDrawable(null);
+            if (currentPreview[0] != null) currentPreview[0].recycle();
+            currentPreview[0] = null;
+        });
+        if (dialog.getWindow() != null) dialog.getWindow().setSoftInputMode(
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                        | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             try {
                 int w = Integer.parseInt(width.getText().toString());
@@ -2665,6 +2748,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             }
         }));
         dialog.show();
+        refreshPreview.run();
     }
 
     private EditText exportNumber(LinearLayout options, int label, int initial) {
