@@ -1800,7 +1800,54 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
     }
 
     private void pickColor(int initial, Consumer<Integer> apply) {
-        StudioColorPicker.show(this, initial, apply);
+        StudioColorPicker.show(this, initial, apply, () -> pickCanvasColor(apply));
+    }
+
+    private void pickCanvasColor(Consumer<Integer> apply) {
+        if (!ready()) return;
+        Scene snapshot = scene.copy();
+        File folder = project;
+        CanvasColorSampler sampler = new CanvasColorSampler(this);
+        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.ui_eyedropper)
+                .setView(sampler).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.apply, null).create();
+        java.util.concurrent.atomic.AtomicBoolean closed = new java.util.concurrent.atomic.AtomicBoolean();
+        sampler.setColorListener(color -> {
+            if (dialog.isShowing()) dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(color != null);
+        });
+        dialog.setOnShowListener(unused -> {
+            Button confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            confirm.setEnabled(false);
+            confirm.setOnClickListener(view -> {
+                Integer color = sampler.selectedColor();
+                if (color == null) return;
+                dialog.dismiss();
+                apply.accept(color);
+            });
+        });
+        dialog.setOnDismissListener(unused -> {
+            closed.set(true);
+            sampler.release();
+        });
+        dialog.show();
+        THUMBNAILS.execute(() -> {
+            Bitmap preview;
+            try {
+                preview = ExportPreview.render(folder, snapshot, false, snapshot.width(), snapshot.height());
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                runOnUiThread(() -> {
+                    if (!closed.get() && !isDestroyed()) sampler.failed();
+                });
+                return;
+            }
+            runOnUiThread(() -> {
+                if (closed.get() || isDestroyed() || isFinishing()) {
+                    preview.recycle();
+                    return;
+                }
+                sampler.setBitmap(preview);
+            });
+        });
     }
 
     private void compare() {

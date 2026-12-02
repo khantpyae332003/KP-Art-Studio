@@ -20,4 +20,8 @@
     <string name="ui_export_cancelling">လက်ရှိအဆင့်ပြီးလျှင် ပယ်ဖျက်မည်…</string>
     <string name="ui_export_cancelled">ထုတ်ယူမှု ပယ်ဖျက်ပြီးပါပြီ။ ရွေးထားသောဖိုင်မှာ ဗလာဖြစ်နိုင်သည်။</string>
     <string name="ui_export_destination_failed">ထုတ်ယူမှု မအောင်မြင်ပါ။ ရွေးထားသောဖိုင် မပြည့်စုံနိုင်ပါ။</string>
+    <string name="ui_eyedropper">ကင်းဗတ်စ်မှ အရောင်ယူရန်</string>
+    <string name="ui_sample_x">အလျားလိုက်နေရာ</string>
+    <string name="ui_sample_y">ဒေါင်လိုက်နေရာ</string>
+    <string name="ui_transparent_sample">အရောင်မရှိပါ — မြင်ရသောနေရာ ရွေးပါ</string>
 </resources>

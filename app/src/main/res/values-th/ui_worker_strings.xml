@@ -20,4 +20,8 @@
     <string name="ui_export_cancelling">กำลังยกเลิกหลังขั้นตอนปัจจุบัน…</string>
     <string name="ui_export_cancelled">ยกเลิกการส่งออกแล้ว ไฟล์ปลายทางอาจว่างเปล่า</string>
     <string name="ui_export_destination_failed">ส่งออกไม่สำเร็จ โปรดตรวจสอบว่าไฟล์ปลายทางสมบูรณ์หรือไม่</string>
+    <string name="ui_eyedropper">เลือกสีจากแคนวาส</string>
+    <string name="ui_sample_x">ตำแหน่งแนวนอน</string>
+    <string name="ui_sample_y">ตำแหน่งแนวตั้ง</string>
+    <string name="ui_transparent_sample">โปร่งใส — เลือกพิกเซลที่มองเห็น</string>
 </resources>

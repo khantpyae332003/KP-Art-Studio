@@ -126,12 +126,18 @@ final class StudioColorPicker extends LinearLayout {
     }
 
     static void show(Context context, int initial, Consumer<Integer> apply) {
+        show(context, initial, apply, null);
+    }
+
+    static void show(Context context, int initial, Consumer<Integer> apply, Runnable eyedropper) {
         StudioColorPicker picker = new StudioColorPicker(context, initial);
         ScrollView scroll = new ScrollView(context);
         scroll.addView(picker);
-        AlertDialog dialog = new AlertDialog.Builder(context).setTitle(R.string.color)
+        AlertDialog.Builder builder = new AlertDialog.Builder(context).setTitle(R.string.color)
                 .setView(scroll).setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.apply, null).create();
+                .setPositiveButton(R.string.apply, null);
+        if (eyedropper != null) builder.setNeutralButton(R.string.ui_eyedropper, (dialog, which) -> eyedropper.run());
+        AlertDialog dialog = builder.create();
         dialog.setOnShowListener(unused -> {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
                 Integer selected = picker.selectedColor();
