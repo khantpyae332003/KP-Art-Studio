@@ -9,4 +9,9 @@
     <string name="ui_no_favorites">No favorite filters</string>
     <string name="ui_export_preview">Export composition preview</string>
     <string name="ui_no_gallery_results">No matching items</string>
+    <string name="ui_text_presets">Text presets</string>
+    <string name="ui_preset_clean">Clean</string>
+    <string name="ui_preset_editorial">Editorial</string>
+    <string name="ui_preset_outline">Outline</string>
+    <string name="ui_preset_caption">Caption badge</string>
 </resources>

@@ -9,4 +9,9 @@
     <string name="ui_no_favorites">အကြိုက်ဆုံး စစ်ထုတ်မှု မရှိပါ</string>
     <string name="ui_export_preview">ထုတ်ယူမည့်ပုံ အစမ်းကြည့်ရန်</string>
     <string name="ui_no_gallery_results">ကိုက်ညီသောအရာ မရှိပါ</string>
+    <string name="ui_text_presets">စာသားပုံစံများ</string>
+    <string name="ui_preset_clean">ရိုးရှင်း</string>
+    <string name="ui_preset_editorial">စာစောင်ပုံစံ</string>
+    <string name="ui_preset_outline">အနားသတ်</string>
+    <string name="ui_preset_caption">နောက်ခံပါစာသား</string>
 </resources>

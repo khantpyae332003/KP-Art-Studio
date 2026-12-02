@@ -1524,7 +1524,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         int[] entries = {R.string.text, R.string.font, R.string.font_style, R.string.font_size,
                 R.string.text_align, R.string.line_spacing, R.string.text_color, R.string.underline, R.string.strike,
                 R.string.g2_letter_spacing, R.string.g2_text_outline, R.string.g2_text_outline_color,
-                R.string.g2_text_bg, R.string.g2_text_bg_clear};
+                R.string.g2_text_bg, R.string.g2_text_bg_clear, R.string.ui_text_presets};
         panelHeading(R.string.typography);
         LinearLayout row = rail(panel);
         java.util.function.IntConsumer selectOption = item -> {
@@ -1577,6 +1577,9 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
                 case 13:
                     change(layer -> layer.remove("textBgColor"));
                     break;
+                case 14:
+                    typographyPresets();
+                    break;
                 default:
                     break;
             }
@@ -1588,6 +1591,22 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
             });
             tool.setCompoundDrawablesWithIntrinsicBounds(null, new StudioIcon("text", dp(22)), null, null);
         }
+    }
+
+    private void typographyPresets() {
+        if (!active("text")) return;
+        JSONObject source = scene.layer(selected);
+        String id = source.optString("id");
+        String sample = source.optString("text");
+        int[] names = {R.string.ui_preset_clean, R.string.ui_preset_editorial,
+                R.string.ui_preset_outline, R.string.ui_preset_caption};
+        String[] choices = labels(names);
+        visualGallery(R.string.ui_text_presets, choices,
+                index -> TypographyPresets.preview(index, sample.isEmpty() ? choices[index] : sample),
+                index -> {
+                    if (!active("text") || !id.equals(scene.layer(selected).optString("id"))) return;
+                    change(layer -> TypographyPresets.apply(layer, index));
+                });
     }
 
     private void fontOptions(boolean styles) {

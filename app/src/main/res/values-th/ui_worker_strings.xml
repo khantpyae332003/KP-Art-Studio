@@ -9,4 +9,9 @@
     <string name="ui_no_favorites">ไม่มีฟิลเตอร์โปรด</string>
     <string name="ui_export_preview">ตัวอย่างองค์ประกอบภาพก่อนส่งออก</string>
     <string name="ui_no_gallery_results">ไม่พบรายการที่ตรงกัน</string>
+    <string name="ui_text_presets">รูปแบบข้อความ</string>
+    <string name="ui_preset_clean">เรียบง่าย</string>
+    <string name="ui_preset_editorial">บรรณาธิการ</string>
+    <string name="ui_preset_outline">เส้นขอบ</string>
+    <string name="ui_preset_caption">ข้อความพร้อมพื้นหลัง</string>
 </resources>
