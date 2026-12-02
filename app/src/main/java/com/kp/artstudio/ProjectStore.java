@@ -148,7 +148,18 @@ final class ProjectStore {
     java.util.List<String> missingAssets(File directory) throws IOException {
         java.util.List<String> missing = new java.util.ArrayList<>();
         for (String name : ProjectBundle.validate(inspect(directory))) {
-            if (!assetAvailable(asset(directory, name))) missing.add(name);
+            File file = asset(directory, name);
+            if (!assetAvailable(file)) {
+                missing.add(name);
+                continue;
+            }
+            // Deep validation only on an explicit repair path, not every autosave.
+            try {
+                Bitmap probe = decode(file, 64);
+                probe.recycle();
+            } catch (IOException | IllegalArgumentException invalid) {
+                missing.add(name);
+            }
         }
         java.util.Collections.sort(missing);
         return missing;

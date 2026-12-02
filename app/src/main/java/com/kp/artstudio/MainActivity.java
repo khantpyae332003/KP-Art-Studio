@@ -1133,8 +1133,12 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         runJob(() -> {
             try {
                 return new OpenResult(loadProject(folder), null);
-            } catch (ProjectStore.MissingAssetsException missing) {
-                return new OpenResult(null, store.missingAssets(folder));
+            } catch (IOException | IllegalArgumentException failure) {
+                if (failure instanceof ProjectStore.UnsupportedSchemaException
+                        || failure instanceof StorageBudget.InsufficientSpaceException) throw failure;
+                java.util.List<String> repairable = store.missingAssets(folder);
+                if (repairable.isEmpty()) throw failure;
+                return new OpenResult(null, repairable);
             }
         }, result -> {
             if (result.loaded != null) install(result.loaded);

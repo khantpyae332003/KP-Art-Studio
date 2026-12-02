@@ -108,4 +108,23 @@ public class ProjectRecoveryTest {
                 () -> low.importAsset(dir, new java.io.ByteArrayInputStream(png())));
         assertEquals("Safe", normal.load(dir).data.optString("title"));
     }
+    @Test public void corruptNonemptyImageCanBeRelinkedWithoutDiscardingOriginal() throws Exception {
+        ProjectStore store = store();
+        File dir = store.create();
+        File image = store.importAsset(dir, new java.io.ByteArrayInputStream(png()));
+        Scene scene = Scene.create("Repair corrupt", 10, 10);
+        scene.layers().put(Scene.layer("image", "Photo", 0, 0, 10, 10));
+        Scene.put(scene.layer(0), "asset", image.getName());
+        store.save(dir, scene);
+        byte[] damaged = new byte[]{1, 2, 3, 4};
+        Files.write(image.toPath(), damaged);
+        assertEquals(java.util.Collections.singletonList(image.getName()), store.missingAssets(dir));
+        store.repairAsset(dir, image.getName(), new java.io.ByteArrayInputStream(png()));
+        File[] preserved = dir.listFiles((d, n) -> n.startsWith(image.getName() + ".preserved-"));
+        assertNotNull(preserved);
+        assertEquals(1, preserved.length);
+        assertArrayEquals(damaged, Files.readAllBytes(preserved[0].toPath()));
+        assertTrue(store.missingAssets(dir).isEmpty());
+        assertEquals("Repair corrupt", store.load(dir).data.optString("title"));
+    }
 }
