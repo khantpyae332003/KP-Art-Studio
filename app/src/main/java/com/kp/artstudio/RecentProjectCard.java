@@ -31,7 +31,7 @@ final class RecentProjectCard extends LinearLayout {
         thumbnail = new ImageView(context);
         thumbnail.setScaleType(ImageView.ScaleType.FIT_CENTER);
         thumbnail.setBackgroundColor(0xff141620);
-        thumbnail.setImageDrawable(new StudioIcon("photo", dp(36)));
+        thumbnail.setImageDrawable(getResources().getDrawable(android.R.drawable.ic_menu_gallery, context.getTheme()));
         thumbnail.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(thumbnail, new LayoutParams(-1, dp(104)));
         TextView name = new TextView(context);
