@@ -16,7 +16,7 @@ public final class ColorMath {
 
     public static boolean needsPixelPipeline(JSONObject layer) {
         if (layer == null) return false;
-        if (ColorAdjustmentSpec.hasExtendedAdjustments(layer) || ToneLayer.active(layer)) return true;
+        if (ColorAdjustmentSpec.hasExtendedAdjustments(layer) || ToneLayer.active(layer) || SelectiveHsl.active(layer)) return true;
         String filterId = layer.optString("filter", "");
         FilterPreset preset = resolvePreset(layer, filterId);
         return preset != null && (!preset.adjustments.isEmpty() || preset.hasSpatialOrStylisticEffect());
@@ -143,6 +143,7 @@ public final class ColorMath {
         }
 
         ToneLayer.apply(pixels, width * height, layer);
+        SelectiveHsl.apply(pixels, width * height, layer);
 
         if (Math.abs(vibrance) > 1e-4) {
             applyVibrance(pixels, (float) vibrance);
