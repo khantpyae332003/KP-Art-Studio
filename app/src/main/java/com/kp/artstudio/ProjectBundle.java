@@ -12,7 +12,9 @@ import java.io.OutputStream;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.ZipFile;
+import java.util.zip.CRC32;
+import java.util.zip.CheckedInputStream;
 import java.util.zip.ZipOutputStream;
 
 final class ProjectBundle {
@@ -48,24 +50,45 @@ final class ProjectBundle {
     }
 
     static File read(ProjectStore store, InputStream input) throws Exception {
+        if (input == null) throw new IOException("Missing bundle input");
         File stage = store.stage();
-        try (ZipInputStream zip = new ZipInputStream(input)) {
+        // Require a central directory, and bound both compressed and extracted data.
+        File archive = new File(stage, ".bundle-input.zip");
+        try {
+            try (InputStream source = input; FileOutputStream output = new FileOutputStream(archive)) {
+                copy(source, output, MAX_TOTAL_BYTES + 4L * 1024 * 1024, store, stage);
+                output.getFD().sync();
+            }
             Set<String> entries = new HashSet<>();
             long total = 0;
-            for (ZipEntry entry; (entry = zip.getNextEntry()) != null; ) {
-                String name = entry.getName();
-                if (entry.isDirectory() || !entries.add(name)
-                        || entries.size() > ProjectStore.MAX_LAYERS * 2 + 1) {
-                    throw new IOException("Invalid ZIP entry");
+            try (ZipFile zip = new ZipFile(archive)) {
+                java.util.Enumeration<? extends ZipEntry> items = zip.entries();
+                while (items.hasMoreElements()) {
+                    ZipEntry entry = items.nextElement();
+                    String name = entry.getName();
+                    if (entry.isDirectory() || !entries.add(name)
+                            || entries.size() > ProjectStore.MAX_LAYERS * 2 + 1) {
+                        throw new IOException("Invalid ZIP entry");
+                    }
+                    boolean manifest = MANIFEST.equals(name);
+                    File file = manifest ? new File(stage, MANIFEST) : ProjectStore.asset(stage, name);
+                    long limit = Math.min(manifest ? ProjectStore.MAX_MANIFEST_BYTES
+                            : ProjectStore.MAX_ASSET_BYTES, MAX_TOTAL_BYTES - total);
+                    if (entry.getSize() < 0 || entry.getSize() > limit || entry.getCrc() < 0) {
+                        throw new IOException("Invalid ZIP entry bounds");
+                    }
+                    CRC32 crc = new CRC32();
+                    long count;
+                    try (CheckedInputStream source = new CheckedInputStream(zip.getInputStream(entry), crc);
+                         FileOutputStream output = new FileOutputStream(file)) {
+                        count = copy(source, output, limit, store, stage);
+                        output.getFD().sync();
+                    }
+                    if (count != entry.getSize() || crc.getValue() != entry.getCrc()) {
+                        throw new IOException("ZIP entry integrity mismatch");
+                    }
+                    total += count;
                 }
-                boolean manifest = MANIFEST.equals(name);
-                File file = manifest ? new File(stage, MANIFEST) : ProjectStore.asset(stage, name);
-                long limit = manifest ? ProjectStore.MAX_MANIFEST_BYTES : ProjectStore.MAX_ASSET_BYTES;
-                try (FileOutputStream output = new FileOutputStream(file)) {
-                    total += copy(zip, output, Math.min(limit, MAX_TOTAL_BYTES - total));
-                    output.getFD().sync();
-                }
-                zip.closeEntry();
             }
             if (!entries.remove(MANIFEST)) throw new IOException("Missing manifest");
             Scene scene = store.load(stage);
@@ -73,6 +96,8 @@ final class ProjectBundle {
             for (String asset : entries) {
                 ProjectStore.decode(ProjectStore.asset(stage, asset), 64).recycle();
             }
+            // Delete only the temporary import copy; never publish it as project data.
+            java.nio.file.Files.delete(archive.toPath());
             return store.publish(stage);
         } finally {
             store.discardStage(stage);
@@ -80,12 +105,18 @@ final class ProjectBundle {
     }
 
     private static long copy(InputStream source, OutputStream destination, long limit) throws IOException {
+        return copy(source, destination, limit, null, null);
+    }
+
+    private static long copy(InputStream source, OutputStream destination, long limit,
+                             ProjectStore store, File directory) throws IOException {
         byte[] buffer = new byte[32768];
         long bytes = 0;
         int count;
         while ((count = source.read(buffer)) != -1) {
             bytes += count;
             if (bytes > limit) throw new IOException("Project exceeds bundle size");
+            if (store != null) store.requireSpace(directory, count);
             destination.write(buffer, 0, count);
         }
         return bytes;
