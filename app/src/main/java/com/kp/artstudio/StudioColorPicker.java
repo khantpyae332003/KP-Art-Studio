@@ -9,6 +9,7 @@ import android.content.res.ColorStateList;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.TextWatcher;
+import android.util.AttributeSet;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -28,6 +29,18 @@ final class StudioColorPicker extends LinearLayout {
     private final TextView[] values = new TextView[3];
     private boolean syncing;
     private Integer color;
+
+    StudioColorPicker(Context context) {
+        this(context, 0);
+    }
+
+    StudioColorPicker(Context context, AttributeSet attrs) {
+        this(context, 0);
+    }
+
+    StudioColorPicker(Context context, AttributeSet attrs, int defStyleAttr) {
+        this(context, 0);
+    }
 
     StudioColorPicker(Context context, int initial) {
         super(context);

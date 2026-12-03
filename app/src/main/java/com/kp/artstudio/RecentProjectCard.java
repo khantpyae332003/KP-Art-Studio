@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
+import android.util.AttributeSet;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -15,6 +16,18 @@ import android.widget.TextView;
 /** A dashboard shortcut to an existing editable local project. */
 final class RecentProjectCard extends LinearLayout {
     private final ImageView thumbnail;
+
+    RecentProjectCard(Context context) {
+        this(context, "", "", () -> {});
+    }
+
+    RecentProjectCard(Context context, AttributeSet attrs) {
+        this(context, "", "", () -> {});
+    }
+
+    RecentProjectCard(Context context, AttributeSet attrs, int defStyleAttr) {
+        this(context, "", "", () -> {});
+    }
 
     RecentProjectCard(Context context, String title, String detail, Runnable open) {
         super(context);

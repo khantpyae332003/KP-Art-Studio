@@ -98,8 +98,8 @@ public final class QuickActivity extends Activity {
             requestedProcessing = state.getInt("processing");
             processing.setSelection(requestedProcessing);
             format.setSelection(requestedFormat);
-            edge.setText(Integer.toString(requestedEdge));
-            quality.setText(Integer.toString(requestedQuality));
+            edge.setText(getString(R.string.numeric_value, requestedEdge));
+            quality.setText(getString(R.string.numeric_value, requestedQuality));
             String document = state.getString("pdf");
             if (document != null) pdf = Uri.parse(document);
             pdfPage = state.getInt("pdfPage", 1);

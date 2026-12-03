@@ -5,6 +5,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.util.AttributeSet;
 import android.view.View;
 
 /**
@@ -15,10 +16,26 @@ public final class ColorHistogramView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
 
-    public ColorHistogramView(Context context, int[][] histogram) {
-        super(context);
-        this.histogram = histogram;
+    public ColorHistogramView(Context context) {
+        this(context, null, null);
+    }
+
+    public ColorHistogramView(Context context, AttributeSet attrs) {
+        this(context, attrs, null);
+    }
+
+    public ColorHistogramView(Context context, AttributeSet attrs, int defStyleAttr) {
+        this(context, attrs, null);
+    }
+
+    private ColorHistogramView(Context context, AttributeSet attrs, int[][] initial) {
+        super(context, attrs);
+        this.histogram = initial;
         setBackgroundColor(0xff0d131d);
+    }
+
+    public ColorHistogramView(Context context, int[][] histogram) {
+        this(context, null, histogram);
     }
 
     @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {

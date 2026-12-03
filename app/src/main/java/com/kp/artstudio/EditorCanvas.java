@@ -2,6 +2,7 @@ package com.kp.artstudio;
 
 import android.content.Context;
 import android.graphics.*;
+import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
@@ -71,6 +72,14 @@ final class EditorCanvas extends View {
     RectF cropBounds() { return new RectF(crop); }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    EditorCanvas(Context context) {
+        this(context, (Listener) null);
+    }
+
+    EditorCanvas(Context context, AttributeSet attrs, int defStyleAttr) {
+        this(context, (Listener) null);
+    }
 
     EditorCanvas(Context context, Listener listener) {
         super(context);

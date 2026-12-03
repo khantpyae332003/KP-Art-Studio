@@ -2994,8 +2994,10 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         options.addView(sizes);
         for (int percent : new int[]{50, 75, 100}) {
             Button size = add(sizes, R.string.reset, () -> {
-                width.setText(Integer.toString(Math.max(1, Math.round(scene.width() * percent / 100f))));
-                height.setText(Integer.toString(Math.max(1, Math.round(scene.height() * percent / 100f))));
+                width.setText(getString(R.string.numeric_value,
+                        Math.max(1, Math.round(scene.width() * percent / 100f))));
+                height.setText(getString(R.string.numeric_value,
+                        Math.max(1, Math.round(scene.height() * percent / 100f))));
             });
             size.setText(java.text.NumberFormat.getPercentInstance().format(percent / 100.0));
             equalWidth(size);
@@ -3146,7 +3148,7 @@ public final class MainActivity extends Activity implements EditorCanvas.Listene
         EditText field = new EditText(this);
         field.setContentDescription(getText(label));
         field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        field.setText(Integer.toString(initial));
+        field.setText(getString(R.string.numeric_value, initial));
         options.addView(field);
         return field;
     }
