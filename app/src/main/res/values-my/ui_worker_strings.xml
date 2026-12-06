@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_expand_canvas">ကင်းဗတ်စ်ကို ချဲ့ရန်</string>
+    <string name="ui_exit_expanded_canvas">ချဲ့ထားသော ကင်းဗတ်စ်မှ ထွက်ရန်</string>
+    <string name="ui_all_filters">စစ်ထုတ်မှုအားလုံး</string>
+    <string name="ui_favorites">အကြိုက်ဆုံးများ</string>
+    <string name="ui_add_favorite">အကြိုက်ဆုံးထည့်ရန်</string>
+    <string name="ui_remove_favorite">အကြိုက်ဆုံးဖယ်ရန်</string>
+    <string name="ui_no_favorites">အကြိုက်ဆုံး စစ်ထုတ်မှု မရှိပါ</string>
+    <string name="ui_export_preview">ထုတ်ယူမည့်ပုံ အစမ်းကြည့်ရန်</string>
+    <string name="ui_no_gallery_results">ကိုက်ညီသောအရာ မရှိပါ</string>
+    <string name="ui_text_presets">စာသားပုံစံများ</string>
+    <string name="ui_preset_clean">ရိုးရှင်း</string>
+    <string name="ui_preset_editorial">စာစောင်ပုံစံ</string>
+    <string name="ui_preset_outline">အနားသတ်</string>
+    <string name="ui_preset_caption">နောက်ခံပါစာသား</string>
+    <string name="ui_export_rendering">ပုံဖန်တီးနေသည်…</string>
+    <string name="ui_export_encoding">ပုံဖိုင်ပြောင်းနေသည်…</string>
+    <string name="ui_export_writing">ရွေးထားသောဖိုင်သို့ ရေးနေသည်…</string>
+    <string name="ui_export_cancelling">လက်ရှိအဆင့်ပြီးလျှင် ပယ်ဖျက်မည်…</string>
+    <string name="ui_export_cancelled">ထုတ်ယူမှု ပယ်ဖျက်ပြီးပါပြီ။ ရွေးထားသောဖိုင်မှာ ဗလာဖြစ်နိုင်သည်။</string>
+    <string name="ui_export_destination_failed">ထုတ်ယူမှု မအောင်မြင်ပါ။ ရွေးထားသောဖိုင် မပြည့်စုံနိုင်ပါ။</string>
+    <string name="ui_eyedropper">ကင်းဗတ်စ်မှ အရောင်ယူရန်</string>
+    <string name="ui_sample_x">အလျားလိုက်နေရာ</string>
+    <string name="ui_sample_y">ဒေါင်လိုက်နေရာ</string>
+    <string name="ui_transparent_sample">အရောင်မရှိပါ — မြင်ရသောနေရာ ရွေးပါ</string>
+    <string name="ui_brush_settings">စုတ်တံ ဆက်တင်များ</string>
+    <string name="ui_brush_opacity">စုတ်တံ အလင်းပိတ်နှုန်း</string>
+    <string name="ui_brush_hardness">လေမှုတ်စုတ်တံ မာကျောမှု</string>
+    <string name="ui_brush_symmetry">အချိုးညီရေးဆွဲခြင်း</string>
+    <string name="ui_symmetry_horizontal">ဘယ်နှင့်ညာ</string>
+    <string name="ui_symmetry_vertical">အပေါ်နှင့်အောက်</string>
+    <string name="ui_symmetry_quad">လေးဘက်</string>
+    <string name="ui_text_gradient">စာသား အရောင်အဆင့်ဆင့်</string>
+    <string name="ui_gradient_start">အစအရောင်</string>
+    <string name="ui_gradient_end">အဆုံးအရောင်</string>
+    <string name="ui_text_shadow">စာသားအရိပ်</string>
+    <string name="ui_shadow_radius">အရိပ်ဝါးနှုန်း</string>
+    <string name="ui_shadow_x">အလျားလိုက်အရွေ့</string>
+    <string name="ui_shadow_y">ဒေါင်လိုက်အရွေ့</string>
+    <string name="ui_shadow_color">အရိပ်အရောင်</string>
+</resources>

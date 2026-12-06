@@ -37,6 +37,18 @@ final class EditorCanvas extends View {
     private float brushSize = 8;
     private String brush = "pen";
 
+    private int brushOpacity = 100;
+    private int brushHardness = 100;
+    private String brushSymmetry = "none";
+
+    void setBrushOptions(int opacity, int hardness, String symmetry) {
+        brushOpacity = Math.max(0, Math.min(100, opacity));
+        brushHardness = Math.max(5, Math.min(100, hardness));
+        brushSymmetry = "horizontal".equals(symmetry) || "vertical".equals(symmetry)
+                || "quad".equals(symmetry) ? symmetry : "none";
+        invalidate();
+    }
+
     void setBrush(String style, int color, float size) {
         brush = style;
         brushColor = color;
@@ -194,6 +206,11 @@ final class EditorCanvas extends View {
         Scene.put(layer, "strokeWidth", brushSize);
         Scene.put(layer, "color", brushColor);
         Scene.put(layer, "brush", brush);
+        if (brushOpacity != 100) Scene.put(layer, "opacity", brushOpacity / 100.0);
+        if ("airbrush".equals(brush) && brushHardness != 100) {
+            Scene.put(layer, "brushHardness", brushHardness / 100.0);
+        }
+        if (!"none".equals(brushSymmetry)) Scene.put(layer, "symmetry", brushSymmetry);
         return layer;
     }
 

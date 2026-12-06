@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_expand_canvas">Expand canvas</string>
+    <string name="ui_exit_expanded_canvas">Exit expanded canvas</string>
+    <string name="ui_all_filters">All filters</string>
+    <string name="ui_favorites">Favorites</string>
+    <string name="ui_add_favorite">Add favorite</string>
+    <string name="ui_remove_favorite">Remove favorite</string>
+    <string name="ui_no_favorites">No favorite filters</string>
+    <string name="ui_export_preview">Export composition preview</string>
+    <string name="ui_no_gallery_results">No matching items</string>
+    <string name="ui_text_presets">Text presets</string>
+    <string name="ui_preset_clean">Clean</string>
+    <string name="ui_preset_editorial">Editorial</string>
+    <string name="ui_preset_outline">Outline</string>
+    <string name="ui_preset_caption">Caption badge</string>
+    <string name="ui_export_rendering">Rendering image…</string>
+    <string name="ui_export_encoding">Encoding image…</string>
+    <string name="ui_export_writing">Writing selected file…</string>
+    <string name="ui_export_cancelling">Cancelling after current step…</string>
+    <string name="ui_export_cancelled">Export cancelled. The selected destination may be empty.</string>
+    <string name="ui_export_destination_failed">Export failed. Check the selected file for incomplete data.</string>
+    <string name="ui_eyedropper">Pick from canvas</string>
+    <string name="ui_sample_x">Horizontal position</string>
+    <string name="ui_sample_y">Vertical position</string>
+    <string name="ui_transparent_sample">Transparent — choose a visible pixel</string>
+    <string name="ui_brush_settings">Brush settings</string>
+    <string name="ui_brush_opacity">Brush opacity</string>
+    <string name="ui_brush_hardness">Airbrush hardness</string>
+    <string name="ui_brush_symmetry">Symmetry</string>
+    <string name="ui_symmetry_horizontal">Left and right</string>
+    <string name="ui_symmetry_vertical">Top and bottom</string>
+    <string name="ui_symmetry_quad">Four-way</string>
+    <string name="ui_text_gradient">Text gradient</string>
+    <string name="ui_gradient_start">Start color</string>
+    <string name="ui_gradient_end">End color</string>
+    <string name="ui_text_shadow">Text shadow</string>
+    <string name="ui_shadow_radius">Shadow blur</string>
+    <string name="ui_shadow_x">Horizontal offset</string>
+    <string name="ui_shadow_y">Vertical offset</string>
+    <string name="ui_shadow_color">Shadow color</string>
+</resources>
