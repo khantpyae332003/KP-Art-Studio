@@ -9,6 +9,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Build;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -833,11 +834,25 @@ public class EditorTest {
                 awaitText(instrumentation, activity, activity.getString(R.string.dimensions, 21, 29));
                 click(instrumentation, activity, R.string.photo_tools);
                 click(instrumentation, activity, R.string.filters);
+                // Filter thumbnails are rendered on the background executor; wait off the UI thread.
+                long thumbnailDeadline = SystemClock.uptimeMillis() + 5000;
+                boolean thumbnailReady = false;
+                while (!thumbnailReady && SystemClock.uptimeMillis() < thumbnailDeadline) {
+                    final boolean[] ready = {false};
+                    instrumentation.runOnMainSync(() -> {
+                        Button candidate = findButton(activity.getWindow().getDecorView(),
+                                activity.getString(R.string.invert));
+                        ready[0] = candidate != null && candidate.getCompoundDrawables()[1] != null;
+                    });
+                    thumbnailReady = ready[0];
+                    if (!thumbnailReady) SystemClock.sleep(50);
+                }
+                assertTrue("Filter preview thumbnail should load asynchronously", thumbnailReady);
                 instrumentation.runOnMainSync(() -> {
-                    Button invert = findButton(activity.getWindow().getDecorView(), activity.getString(R.string.invert));
+                    Button invert = findButton(activity.getWindow().getDecorView(),
+                            activity.getString(R.string.invert));
                     assertNotNull(invert);
                     assertTrue(invert.isShown());
-                    assertNotNull("Thumbnail must be present", invert.getCompoundDrawables()[1]);
                     assertTrue(invert.performClick());
                     assertTrue(invert.isSelected());
                 });
